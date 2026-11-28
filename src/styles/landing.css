@@ -740,3 +740,16 @@ mark.hl { color: inherit; background: linear-gradient(rgb(242 179 61 / 0.55), rg
 .in-more ol { margin: 0.25rem 0 0.6rem; padding-left: 1.3rem; display: grid; gap: 0.4rem; }
 .in-more p { margin: 0; font-size: 0.92rem; }
 .in-more[open] > :not(summary) { animation: l-in calc(var(--dur-card) * var(--speed)) var(--ease) both; }
+
+/* ---------- Personal from the first question (src/components/landing/StartCard.tsx) ---------- */
+.st { display: grid; gap: 0.9rem; padding: 1.25rem; max-width: 560px; }
+.st .eyebrow { margin: 0; }
+.st-answers { display: grid; gap: 0.5rem; margin: 0; }
+.st-answers div { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 0.75rem; align-items: baseline; }
+.st-answers dt { font-size: 0.85rem; font-weight: 500; color: var(--text-soft); }
+.st-answers dd { margin: 0; font-weight: 600; }
+.st-taku { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0; padding: 0.85rem 1rem; border-radius: var(--radius-sm); background: var(--band); line-height: 1.5; }
+.st-taku svg { flex: none; margin-top: 0.2rem; color: var(--ink); }
+.st-next { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.st-next li { padding: 0.4rem 0.85rem; border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--raised); font-size: 0.9rem; font-weight: 600; }
+@media (max-width: 479px) { .st-answers div { grid-template-columns: 1fr; gap: 0.1rem; } }

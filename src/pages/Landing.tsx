@@ -33,9 +33,10 @@ function seeItWork(e: MouseEvent<HTMLAnchorElement>) {
 }
 
 /**
- * The public front door, for learners about 15 to 40, anywhere: the hero
- * with its live tour, How Taku works in two parts (Learn from your own notes,
- * It learns with you), the marketplace, schools, the FAQ and the final call. Copy is
+ * The public front door, for anyone who wants to study, at any level: the
+ * hero with its live tour, How Taku works in two parts (It learns with you,
+ * then Learn from your own notes), the marketplace, schools, the FAQ and the
+ * final call. Copy is
  * copy.landing; styles are src/styles/landing.css.
  */
 export default function Landing() {
@@ -61,14 +62,6 @@ export default function Landing() {
                 {t.hero.see}
               </a>
             </div>
-            <ul className="l-quiet">
-              {t.hero.quiet.map((q) => (
-                <li key={q}>
-                  <Check size={16} aria-hidden="true" />
-                  {q}
-                </li>
-              ))}
-            </ul>
           </div>
           <div id="demo" className="l-hero-demo">
             <HeroDemo
@@ -86,12 +79,12 @@ export default function Landing() {
 
       <CurriculumStrip region={region} />
 
-      <section id="learners" className="l-section l-story" aria-labelledby="l-notes-title">
-        <HowItWorks part="notes" signUp={SIGN_UP} />
+      <section id="learners" className="l-section l-story" aria-labelledby="l-learns-title">
+        <HowItWorks part="learns" signUp={SIGN_UP} />
       </section>
 
-      <section className="l-section l-story l-band" aria-labelledby="l-learns-title">
-        <HowItWorks part="learns" signUp={SIGN_UP} />
+      <section id="notes" className="l-section l-story l-band" aria-labelledby="l-notes-title">
+        <HowItWorks part="notes" signUp={SIGN_UP} />
       </section>
 
       <section id="marketplace" className="l-section reveal" aria-labelledby="l-market-title">
@@ -137,6 +130,7 @@ export default function Landing() {
           <MarketSale />
           <div className="mk-foot">
             <SoonCard photo="spot-study-groups" title={t.market.groups.title} tag={t.market.groups.tag} line={t.market.groups.line} />
+            <SoonCard photo="market-worked-example" title={t.market.tutoring.title} tag={t.market.tutoring.tag} line={t.market.tutoring.line} />
             <p className="mk-note soft small-text">{t.market.note}</p>
           </div>
         </div>

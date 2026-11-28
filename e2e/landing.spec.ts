@@ -15,7 +15,7 @@ const isPhone = (info: TestInfo) => info.project.name === "phone";
 async function openLanding(page: Page, info: TestInfo) {
   await page.setViewportSize(isPhone(info) ? PHONE : DESKTOP);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "The AI that studies with you" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "You're smarter than your marks say" })).toBeVisible();
 }
 
 /** Highlights a chapter of How Taku works by tapping its card. */

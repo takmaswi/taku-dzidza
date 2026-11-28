@@ -8,6 +8,7 @@ import { LandingPhoto } from "./LandingPhoto";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { isStill } from "./motion";
 import { ProgressCard } from "./ProgressCard";
+import { StartCard } from "./StartCard";
 import { ToolBento } from "./ToolBento";
 import { Try } from "./Try";
 
@@ -35,6 +36,7 @@ const PHOTOS: Record<Chapter["id"], LandingPhotoSlug> = {
   practise: "market-notebook-stack",
   gaps: "spot-learns-with-you",
   adapt: "market-worked-example",
+  start: "notes-economics",
 };
 
 const SOON_PHOTOS: Record<Part, LandingPhotoSlug> = { notes: "spot-listening", learns: "spot-study-groups" };
@@ -59,6 +61,8 @@ function Visual({ id, signUp }: { id: Chapter["id"]; signUp: string }): ReactNod
           <ModeSwitcher />
         </Try>
       );
+    case "start":
+      return <StartCard />;
   }
 }
 

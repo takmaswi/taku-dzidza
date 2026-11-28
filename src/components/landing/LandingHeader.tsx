@@ -10,7 +10,7 @@ const COMPACT_OFF = 8;
 
 /**
  * The landing page's own top bar: the mark and name, links to the page's
- * sections, Sign in and Start free. Once scrolled it gains a soft shadow;
+ * sections, Sign in and Start studying. Once scrolled it gains a soft shadow;
  * its height never changes. On a phone the links fold into a sheet menu.
  */
 export function LandingHeader() {

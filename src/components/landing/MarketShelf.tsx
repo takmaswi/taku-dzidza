@@ -50,8 +50,8 @@ export function MarketShelf() {
 /**
  * How a sale works, played once when it comes on screen: the preview a buyer
  * reads first, then a notebook travels from the seller's card to a buyer's
- * library and "80% to the seller" comes up. Its final look is the notebook
- * in the library with the 80% shown.
+ * library and "Sold" comes up. Its final look is the notebook
+ * in the library with "Sold" shown.
  */
 export function MarketSale() {
   const t = copy.landing.market;
