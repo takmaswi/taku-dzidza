@@ -17,6 +17,7 @@ import type * as accounts_devices from "../accounts/devices.js";
 import type * as accounts_mail from "../accounts/mail.js";
 import type * as accounts_migrations from "../accounts/migrations.js";
 import type * as accounts_outbox from "../accounts/outbox.js";
+import type * as accounts_personal from "../accounts/personal.js";
 import type * as accounts_profiles from "../accounts/profiles.js";
 import type * as accounts_progress from "../accounts/progress.js";
 import type * as accounts_sms from "../accounts/sms.js";
@@ -131,6 +132,7 @@ declare const fullApi: ApiFromModules<{
   "accounts/mail": typeof accounts_mail;
   "accounts/migrations": typeof accounts_migrations;
   "accounts/outbox": typeof accounts_outbox;
+  "accounts/personal": typeof accounts_personal;
   "accounts/profiles": typeof accounts_profiles;
   "accounts/progress": typeof accounts_progress;
   "accounts/sms": typeof accounts_sms;

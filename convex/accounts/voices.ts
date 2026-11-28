@@ -35,11 +35,6 @@ export function needs(profile: { support?: readonly SupportNeed[] }, need: Suppo
   return (profile.support ?? []).includes(need);
 }
 
-/** The study mode a device starts in before the learner picks one. */
-export function defaultStudyMode(profile: { support?: readonly SupportNeed[] }): StudyMode {
-  return needs(profile, "focus") ? "sprint" : "learn";
-}
-
 /** No countdowns, and scores shown only at the end, for a learner who said tests make them anxious. */
 export function calmTests(profile: { support?: readonly SupportNeed[] }): boolean {
   return needs(profile, "anxious");

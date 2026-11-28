@@ -21,6 +21,7 @@ import { calmTests } from "../../convex/accounts/voices";
 import { testScore } from "../../convex/chat/testTurns";
 import { StudyBar, TestMark, TestQuestion } from "../components/StudyBar";
 import { useSprinting, useStudyMode } from "../components/studySession";
+import { personalOpening } from "../components/personal";
 import { MathText } from "../components/MathText";
 import { NotebookPickerSheet, NotebooksChip, PickedChips } from "../components/NotebookPicker";
 import type { Citation } from "./notebook/NotebookChat";
@@ -83,7 +84,9 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [wide, listOpen, setListPref]);
   const messages = data?.messages ?? [];
-  const starters = copy.home.starters[profile.studyingFor ?? "olevel"];
+  // Suggested first steps from sign up come first, when there are any (src/components/personal.ts).
+  const personal = personalOpening(profile);
+  const starters = personal === null ? copy.home.starters[profile.studyingFor ?? "olevel"] : personal.suggestions.flatMap((s) => (s.ask === null ? [] : [s.ask]));
   const last = messages[messages.length - 1];
   const empty = id === undefined && messages.length === 0 && pending === null;
   const latestTaku = messages.findLastIndex((m) => m.role !== "learner");

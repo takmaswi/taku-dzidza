@@ -15,6 +15,9 @@ export const studyModeValidator = v.union(v.literal("learn"), v.literal("test"),
 export const supportNeedValidator = v.union(v.literal("focus"), v.literal("reading"), v.literal("anxious"), v.literal("english"), v.literal("clearer"));
 export const studyingForValidator = v.union(v.literal("olevel"), v.literal("alevel"), v.literal("university"), v.literal("professional"), v.literal("learning"));
 export const answerModeValidator = v.union(v.literal("answer"), v.literal("guide"));
+/** How a learner likes to study, from onboarding (convex/accounts/personal.ts). */
+export const studyPrefValidator = v.union(v.literal("bursts"), v.literal("deep"), v.literal("practice"), v.literal("explain"), v.literal("listen"));
+export const examDateValidator = v.object({ label: v.string(), date: v.string() });
 export const consentStateValidator = v.union(v.literal("not_needed"), v.literal("pending"), v.literal("given"), v.literal("withdrawn"));
 export const accessibilityValidator = v.object({
   dyslexia: v.boolean(),
@@ -72,8 +75,16 @@ export default defineSchema({
     accessibility: accessibilityValidator,
     answerMode: answerModeValidator,
     language: v.union(v.literal("en"), v.literal("sn")),
-    /** From onboarding; tunes the starters on the home page. */
+    /** From onboarding; tunes the starters on the home page. Set from `studying` when the learner types their own answer. */
     studyingFor: v.optional(studyingForValidator),
+    /** What they are studying, in their words or a suggestion: "A Level", "BCom Accounting". Shapes the first session (convex/accounts/personal.ts). */
+    studying: v.optional(v.string()),
+    /** Subjects or papers. */
+    subjects: v.optional(v.array(v.string())),
+    /** Exams and deadlines, YYYY-MM-DD. */
+    examDates: v.optional(v.array(examDateValidator)),
+    /** How they like to study: up to two. */
+    studyPrefs: v.optional(v.array(studyPrefValidator)),
     consentState: consentStateValidator,
     /** Adults only: said yes to counting which features are used, with no content (convex/analytics.ts). */
     analyticsConsent: v.optional(v.boolean()),

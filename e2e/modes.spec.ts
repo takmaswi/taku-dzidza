@@ -63,9 +63,12 @@ test("Sprint: a timed bar, short answers, the chats panel folded, then a break p
 test("onboarding: losing focus starts in Sprint, and test anxiety hides the countdown", async ({ page }, info) => {
   await signUp(page, freshEmail(info.project.name, "e2e-support"));
   await setUp(page, "Nyasha", new Date().getFullYear() - 19);
-  await page.getByRole("button", { name: /University or college/ }).click();
+  await page.getByRole("button", { name: "University degree" }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("I lose focus easily").check();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("ADHD, or I lose focus easily").check();
   await page.getByLabel("Tests make me anxious").check();
   await expect(page.getByTestId("support-sentence")).toHaveText(
     "We will start you with Sprint mode with short answers and break reminders and a gentle voice, no timers and scores only at the end. You can change any of it in Settings.",

@@ -349,3 +349,19 @@ describe("first run checklist", () => {
     expect(await p.as.query(api.accounts.progress.firstRun, {})).toMatchObject({ asked: true, madeCards: false });
   });
 });
+
+describe("sign up answers (28 November 2026)", () => {
+  test("answers are saved one step at a time, cleaned, and listening turns on read aloud at the end", async () => {
+    const t = makeT();
+    const p = await makeLearner(t, 19);
+    await p.as.mutation(api.accounts.profiles.setPersonal, { studying: "  A Level ", subjects: ["Biology", "biology", " Chemistry "] });
+    await p.as.mutation(api.accounts.profiles.setPersonal, { examDates: [{ label: "Chemistry", date: "2027-06-10" }, { label: "Biology Paper 1", date: "2027-05-20" }], studyPrefs: ["listen", "explain"] });
+    await expect(p.as.mutation(api.accounts.profiles.setPersonal, { examDates: [{ label: "", date: "2027-01-01" }] })).rejects.toThrow(/dates/);
+    await expect(p.as.mutation(api.accounts.profiles.setPersonal, { studyPrefs: ["listen", "explain", "deep"] })).rejects.toThrow(/up to 2/);
+    await p.as.mutation(api.accounts.profiles.finishOnboarding, { support: ["reading"] });
+    const { profile } = (await p.as.query(api.accounts.profiles.me, {}))!;
+    expect(profile).toMatchObject({ studying: "A Level", studyingFor: "alevel", subjects: ["Biology", "Chemistry"], studyPrefs: ["explain", "listen"], answerMode: "answer", styleChosen: true });
+    expect(profile?.examDates?.map((d) => d.label)).toEqual(["Biology Paper 1", "Chemistry"]);
+    expect(profile?.accessibility).toMatchObject({ readAloud: true, dyslexia: true });
+  });
+});

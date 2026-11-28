@@ -12,13 +12,16 @@ test("an adult signs up, says what gets in the way, changes settings and deletes
   await signUp(page, email);
   await setUp(page, "Chipo", year - 30);
 
-  await expect(page.getByRole("heading", { name: "What are you studying for?" })).toBeVisible();
-  await page.getByRole("button", { name: /A professional exam/ }).click();
+  await expect(page.getByRole("heading", { name: "What are you studying?" })).toBeVisible();
+  await page.getByRole("button", { name: "ACCA", exact: true }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("button", { name: "Not now" }).click();
   await expect(page.getByRole("heading", { name: "Where do you study?" })).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("heading", { name: "What gets in the way when you study?" })).toBeVisible();
   await expect(page.getByTestId("support-sentence")).toContainText("Nothing changes for now");
-  await page.getByLabel("Reading takes me a long time").check();
+  await page.getByLabel("Dyslexia, or reading takes me a long time").check();
   await expect(page.getByTestId("support-sentence")).toHaveText("We will start you with spaced out, larger text and read aloud. You can change any of it in Settings.");
   await page.getByRole("button", { name: "Let's go" }).click();
 
@@ -83,15 +86,15 @@ test("a 14 year old waits for a guardian, who consents from the link with a phon
   await guardianContext.close();
 
   // The learner's page updates by itself.
-  await expect(page.getByRole("heading", { name: "What are you studying for?" })).toBeVisible();
-  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByRole("heading", { name: "What are you studying?" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(page.getByRole("heading", { name: "What are we studying today, Tafara?" })).toBeVisible();
 });
 
 test("under 12 is pointed to Amai Learn", async ({ page }, info) => {
   await signUp(page, freshEmail(info.project.name));
   await setUp(page, "Kuda", new Date().getFullYear() - 11);
-  await expect(page.getByRole("heading", { name: "Takudzidza starts at Form 1" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Takudzidza starts at age 12" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Go to Amai Learn" })).toHaveAttribute("href", "https://amayi-learn.vercel.app");
 });
 

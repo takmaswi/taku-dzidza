@@ -132,3 +132,14 @@
 
 /* The landing page's styles are in landing.css. */
 #prerender ~ #root .app-loading { display: none; }
+
+/* Sign up answers (src/components/PersonalFields.tsx) and Taku's opening on Home (src/components/personal.ts). */
+.chip[aria-pressed="true"], .chip.on { border-color: var(--ink); background: var(--tint); color: var(--on-tint); font-weight: 600; }
+.picked-subjects { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.inline-add { display: flex; gap: 0.5rem; align-items: center; }
+.inline-add input { flex: 1; min-width: 0; }
+.date-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem) auto; gap: 0.5rem; align-items: end; }
+@media (max-width: 479px) { .date-row { grid-template-columns: minmax(0, 1fr) auto; } .date-row .field:first-child { grid-column: 1 / -1; } }
+.taku-opening { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
+.taku-opening .eyebrow { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; }
+.taku-opening .lead { margin: 0; max-width: 62ch; }

@@ -1,8 +1,10 @@
 import { ConvexError, v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { mutation, query } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { profileOf, requireProfile, requireUser } from "../lib/access";
-import { accessibilityValidator, answerModeValidator, studyingForValidator, supportNeedValidator, voiceValidator } from "../schema";
+import { accessibilityValidator, answerModeValidator, examDateValidator, studyingForValidator, studyPrefValidator, supportNeedValidator, voiceValidator } from "../schema";
+import { inferStudyingFor, MAX_EXAM_DATES, MAX_LABEL, MAX_PREFS, MAX_STUDYING, MAX_SUBJECTS, STUDY_PREFS, type ExamDate, type StudyPref } from "./personal";
 import { checkBirth } from "./age";
 import { cleanNeeds, defaultVoice, supportSettings, voiceOf } from "./voices";
 
@@ -80,7 +82,72 @@ export const finishOnboarding = mutation({
     const { profile } = await requireProfile(ctx);
     const support = cleanNeeds(args.support);
     const next = supportSettings(support, { accessibility: profile.accessibility, voice: voiceOf(profile) });
-    await ctx.db.patch(profile._id, { support, accessibility: next.accessibility, voice: next.voice, styleChosen: true });
+    // How they like to study switches on what helps, once: listening turns on read aloud, explanations first shows full working.
+    const prefs = profile.studyPrefs ?? [];
+    const accessibility = prefs.includes("listen") ? { ...next.accessibility, readAloud: true } : next.accessibility;
+    await ctx.db.patch(profile._id, { support, accessibility, voice: next.voice, styleChosen: true, ...(prefs.includes("explain") ? { answerMode: "answer" as const } : {}) });
+  },
+});
+
+export const PERSONAL_ERRORS = {
+  studying: `Keep what you study under ${MAX_STUDYING} characters.`,
+  subjects: `Add up to ${MAX_SUBJECTS} subjects, each under ${MAX_LABEL} characters.`,
+  dates: `Add up to ${MAX_EXAM_DATES} dates, each with a name and a day.`,
+  prefs: `Pick up to ${MAX_PREFS}.`,
+} as const;
+
+function cleanList(raw: readonly string[], max: number, message: string): string[] {
+  const out: string[] = [];
+  for (const item of raw) {
+    const s = item.trim().replace(/\s+/g, " ");
+    if (s === "") continue;
+    if (s.length > MAX_LABEL) throw new ConvexError(message);
+    if (!out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s);
+  }
+  if (out.length > max) throw new ConvexError(message);
+  return out;
+}
+
+export function cleanExamDates(raw: readonly ExamDate[]): ExamDate[] {
+  if (raw.length > MAX_EXAM_DATES) throw new ConvexError(PERSONAL_ERRORS.dates);
+  return raw
+    .map((d) => ({ label: d.label.trim().replace(/\s+/g, " "), date: d.date.trim() }))
+    .filter((d) => d.label !== "" || d.date !== "")
+    .map((d) => {
+      if (d.label.length < 1 || d.label.length > MAX_LABEL || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || Number.isNaN(Date.parse(d.date))) throw new ConvexError(PERSONAL_ERRORS.dates);
+      return d;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * What they study, their subjects, exam dates and how they like to study:
+ * from onboarding (one step at a time) and Settings. Only the fields sent change.
+ */
+export const setPersonal = mutation({
+  args: {
+    studying: v.optional(v.string()),
+    subjects: v.optional(v.array(v.string())),
+    examDates: v.optional(v.array(examDateValidator)),
+    studyPrefs: v.optional(v.array(studyPrefValidator)),
+  },
+  handler: async (ctx, args) => {
+    const { profile } = await requireProfile(ctx);
+    const patch: Partial<Doc<"profiles">> = {};
+    if (args.studying !== undefined) {
+      const studying = args.studying.trim().replace(/\s+/g, " ");
+      if (studying.length > MAX_STUDYING) throw new ConvexError(PERSONAL_ERRORS.studying);
+      patch.studying = studying;
+      if (studying !== "") patch.studyingFor = inferStudyingFor(studying);
+    }
+    if (args.subjects !== undefined) patch.subjects = cleanList(args.subjects, MAX_SUBJECTS, PERSONAL_ERRORS.subjects);
+    if (args.examDates !== undefined) patch.examDates = cleanExamDates(args.examDates);
+    if (args.studyPrefs !== undefined) {
+      const prefs = STUDY_PREFS.filter((p): p is StudyPref => args.studyPrefs!.includes(p));
+      if (prefs.length > MAX_PREFS) throw new ConvexError(PERSONAL_ERRORS.prefs);
+      patch.studyPrefs = prefs;
+    }
+    await ctx.db.patch(profile._id, patch);
   },
 });
 

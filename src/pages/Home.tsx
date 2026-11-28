@@ -12,6 +12,7 @@ import { AppShell } from "../components/Layout";
 import { ObjectArt } from "../components/ObjectArt";
 import { skyFor } from "../components/sky";
 import { useStudyMode } from "../components/studySession";
+import { personalOpening, type Suggestion } from "../components/personal";
 import { prettyPlain } from "../components/math";
 import { copy } from "../copy/en";
 
@@ -46,6 +47,8 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const [newOpen, setNewOpen] = useState(false);
   const [pickFor, setPickFor] = useState<"cards" | null>(null);
   const starters = t.starters[profile.studyingFor ?? "olevel"];
+  // What they told Taku at sign up shapes this first: Taku's opening and suggested first steps.
+  const [personal] = useState(() => personalOpening(profile));
   const readyNotebooks = (notebooks ?? []).filter((n) => n.sourceCount > 0);
   const lastNotebook = [...(notebooks ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)[0];
   const lastChat = chats[0];
@@ -64,6 +67,11 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
       setError(errorText(e, copy.errors.generic));
       setBusy(false);
     }
+  };
+
+  const suggest = (s: Suggestion) => {
+    if (s.ask !== null) void ask(s.ask);
+    else setNewOpen(true);
   };
 
   const openCards = () => {
@@ -140,6 +148,22 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               </button>
             </div>
           </form>
+        )}
+
+        {personal !== null && (
+          <section className="panel taku-opening rise" aria-labelledby="taku-opening">
+            <span id="taku-opening" className="eyebrow">
+              <Sparkles size={14} aria-hidden="true" /> {copy.personal.eyebrow}
+            </span>
+            <p className="lead">{personal.opening}</p>
+            <div className="chips" role="group" aria-label={copy.personal.nextLabel}>
+              {personal.suggestions.map((s) => (
+                <button key={s.kind} type="button" className="chip" onClick={() => suggest(s)} disabled={busy}>
+                  {s.label} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
         <div className="home-grid">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { defaultStudyMode, STUDY_MODES, type StudyMode, type SupportNeed } from "../../convex/accounts/voices";
+import { recommendedMode, type Personal } from "../../convex/accounts/personal";
+import { STUDY_MODES, type StudyMode } from "../../convex/accounts/voices";
 
 /**
  * The study mode and any running sprint, kept on this device (localStorage).
@@ -41,10 +42,15 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-/** The mode this device studies in. Before the learner picks one, Sprint for someone who loses focus easily, else Learn. */
-export function useStudyMode(profile: { support?: readonly SupportNeed[] }): [StudyMode, (mode: StudyMode) => void] {
+/**
+ * The mode this device studies in. Before the learner picks one, the mode
+ * their sign up answers recommend (convex/accounts/personal.ts): Sprint for
+ * short bursts or finding focus hard, Exam prep with an exam within two weeks,
+ * Test me for practice first, else Learn.
+ */
+export function useStudyMode(profile: Pick<Personal, "support" | "studyPrefs" | "examDates">): [StudyMode, (mode: StudyMode) => void] {
   const stored = useSyncExternalStore(subscribe, () => read(MODE_KEY), () => null);
-  const mode = (STUDY_MODES as readonly string[]).includes(stored ?? "") ? (stored as StudyMode) : defaultStudyMode(profile);
+  const mode = (STUDY_MODES as readonly string[]).includes(stored ?? "") ? (stored as StudyMode) : recommendedMode(profile);
   const set = useCallback((next: StudyMode) => {
     write(MODE_KEY, next);
     if (next !== "sprint") write(SPRINT_KEY, null);

@@ -13,6 +13,7 @@ import { Menu, Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { day } from "../market/format";
 import { deviceId } from "../device";
+import { toolOrder } from "../../convex/accounts/personal";
 import { EmptyNotebook } from "./notebook/EmptyNotebook";
 import { NotebookChat, type Citation } from "./notebook/NotebookChat";
 import { SourcePage } from "./notebook/SourcePage";
@@ -118,7 +119,7 @@ export default function Notebook({ profile }: { profile: Doc<"profiles"> }) {
   const sourceList = (
     <SourceList notebookId={notebookId} list={data.sources} sources={sources} header={packLine} onRead={read} />
   );
-  const studyPanel = <StudyPanel notebookId={notebookId} sources={data.sources} readAloud={profile.accessibility.readAloud} initialTool={initialTool} />;
+  const studyPanel = <StudyPanel notebookId={notebookId} sources={data.sources} readAloud={profile.accessibility.readAloud} initialTool={initialTool} order={toolOrder(profile)} />;
 
   return (
     <AppShell scroll="panes" tabs={false} bar={<NotebookBar notebook={notebook} count={data.sources.length} wide={wide} railOpen={railOpen} toolsOpen={toolsOpen} onSources={() => (wide ? setRail(railOpen ? "folded" : "open") : setSheet("sources"))} onTools={toggleTools} />}>

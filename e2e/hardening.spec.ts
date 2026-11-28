@@ -56,7 +56,7 @@ test.describe("accounts", () => {
     await page.getByLabel("Code from the email").fill(await outboxCode(email));
     await page.getByRole("button", { name: "Confirm" }).click();
     await setUp(page, "Tino", new Date().getFullYear() - 25);
-    await expect(page.getByRole("heading", { name: "What are you studying for?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What are you studying?" })).toBeVisible();
   });
 
   test("the first run checklist follows what the learner has done, and an adult can switch on usage counts", async ({ page }, info) => {

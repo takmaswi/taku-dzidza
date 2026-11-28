@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { ageOn, checkBirth } from "../../convex/accounts/age";
-import { cleanNeeds, defaultStudyMode, defaultVoice, supportSettings, voiceOf } from "../../convex/accounts/voices";
+import { cleanNeeds, defaultVoice, supportSettings, voiceOf } from "../../convex/accounts/voices";
+import { firstSession, inferStudyingFor, nextExam, recommendedMode, toolOrder } from "../../convex/accounts/personal";
+import { personalOpening } from "../../src/components/personal";
 import { extractTest, stripTestBlock, testScore } from "../../convex/chat/testTurns";
 
 const NOW = new Date(Date.UTC(2026, 9, 29));
@@ -52,9 +54,9 @@ describe("support preferences", () => {
     expect(supportSettings(["focus"], { accessibility: on, voice: "direct" }).accessibility.readAloud).toBe(true);
   });
   test("Sprint is the first mode for someone who loses focus easily, else Learn", () => {
-    expect(defaultStudyMode({ support: ["focus"] })).toBe("sprint");
-    expect(defaultStudyMode({ support: ["reading"] })).toBe("learn");
-    expect(defaultStudyMode({})).toBe("learn");
+    expect(recommendedMode({ support: ["focus"] })).toBe("sprint");
+    expect(recommendedMode({ support: ["reading"] })).toBe("learn");
+    expect(recommendedMode({})).toBe("learn");
   });
   test("only known needs are kept, once each", () => {
     expect(cleanNeeds(["english", "diagnosis", "focus", "english"])).toEqual(["focus", "english"]);
@@ -87,5 +89,44 @@ describe("Test me blocks", () => {
       { studyMode: "test", test: { correct: false } },
     ];
     expect(testScore(turns)).toEqual({ right: 1, marked: 2 });
+  });
+});
+describe("sign up answers shape the first session (28 November 2026)", () => {
+  const now = Date.parse("2026-11-28T09:00:00Z");
+
+  test("free text is grouped for suggestions and the marketplace", () => {
+    expect(inferStudyingFor("A Level")).toBe("alevel");
+    expect(inferStudyingFor("IGCSE")).toBe("olevel");
+    expect(inferStudyingFor("BCom Accounting at university")).toBe("university");
+    expect(inferStudyingFor("ACCA")).toBe("professional");
+    expect(inferStudyingFor("Spanish for fun")).toBe("learning");
+  });
+
+  test("the nearest future exam, and the mode it recommends", () => {
+    const dates = [
+      { label: "Old mock", date: "2026-11-01" },
+      { label: "Biology Paper 1", date: "2026-12-05" },
+      { label: "Chemistry", date: "2027-01-20" },
+    ];
+    expect(nextExam(dates, now)).toMatchObject({ label: "Biology Paper 1", days: 7 });
+    expect(recommendedMode({ examDates: dates }, now)).toBe("exam");
+    expect(recommendedMode({ examDates: [{ label: "Far", date: "2027-06-01" }], studyPrefs: ["practice"] }, now)).toBe("test");
+    expect(recommendedMode({ studyPrefs: ["bursts"], examDates: dates }, now)).toBe("sprint");
+  });
+
+  test("how they like to study orders the tools", () => {
+    expect(toolOrder({ studyPrefs: ["practice"] }).slice(0, 2)).toEqual(["quiz", "flashcards"]);
+    expect(toolOrder({ studyPrefs: ["explain"] })[0]).toBe("summarise");
+    expect(toolOrder({}).length).toBe(6);
+  });
+
+  test("Taku's opening and first steps follow the answers; nothing told means no opening", () => {
+    expect(firstSession({ displayName: "Rudo" }, now).personal).toBe(false);
+    expect(personalOpening({ displayName: "Rudo" }, now)).toBeNull();
+    const o = personalOpening({ displayName: "Rudo Moyo", studying: "A Level", subjects: ["Biology"], examDates: [{ label: "Biology Paper 1", date: "2026-12-05" }], studyPrefs: ["practice"] }, now);
+    expect(o?.opening).toBe("Hi Rudo. Biology Paper 1 is in 7 days. Let's practise the way the exam asks, and mark it the way examiners do.");
+    expect(o?.suggestions.map((s) => s.label)).toEqual(["Make me a plan for the next 7 days", "Quiz me on Biology", "Add my Biology notes"]);
+    const sprint = personalOpening({ displayName: "Tino", subjects: ["Maths"], support: ["focus"] }, now);
+    expect(sprint?.suggestions[0]).toMatchObject({ kind: "sprint", label: "Start a 10 minute sprint on Maths" });
   });
 });

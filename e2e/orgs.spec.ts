@@ -129,7 +129,10 @@ test("an adult sets up a school, the owner lists it; a learner finds it by type 
   const learner = await otherPage(browser, info);
   await signUp(learner, freshEmail(info.project.name, "e2e-org-learner"));
   await setUp(learner, "Nyasha", new Date().getFullYear() - 19);
-  await learner.getByRole("button", { name: /A Level/ }).click();
+  await learner.getByRole("button", { name: "A Level", exact: true }).click();
+  await learner.getByRole("button", { name: "Next" }).click();
+  await learner.getByRole("button", { name: "Not now" }).click();
+  await learner.getByRole("button", { name: "Not now" }).click();
   await expect(learner.getByRole("heading", { name: "Where do you study?" })).toBeVisible();
   await learner.getByLabel("Search by name").fill(word);
   const results = learner.getByRole("list", { name: "Results" });

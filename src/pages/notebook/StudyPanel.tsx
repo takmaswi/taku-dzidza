@@ -13,15 +13,14 @@ import { PANEL_KINDS } from "./tools";
 
 const MODE_ICONS: Record<string, typeof Brain> = { summarise: Sparkles, flashcards: Layers, quiz: ListChecks, "mind-map": Network, scroll: ScrollText, "study-guide": BookMarked };
 const KIND_ICONS: Record<string, typeof Brain> = { summary: Sparkles, cards: Layers, quiz: ListChecks, mindmap: Network, scroll: ScrollText, widget: Brain };
-/** The order of the tool grid. Step by step widgets come last, across the full width. */
-const ORDER = ["summarise", "flashcards", "quiz", "mind-map", "scroll", "study-guide"];
 
 /**
  * Study tools for one notebook: the tool grid, cards due, and what was made.
  * Summaries, mind maps and widgets open here; practice papers, Scroll and
  * flashcard review open in focus mode.
  */
-export function StudyPanel({ notebookId, sources, readAloud, initialTool }: { notebookId: Id<"notebooks">; sources: Doc<"sources">[]; readAloud: boolean; initialTool: string | null }) {
+/** order: the tool grid's order, from how the learner likes to study (convex/accounts/personal.ts, toolOrder). Step by step widgets come last, across the full width. */
+export function StudyPanel({ notebookId, sources, readAloud, initialTool, order }: { notebookId: Id<"notebooks">; sources: Doc<"sources">[]; readAloud: boolean; initialTool: string | null; order: readonly string[] }) {
   const ready = sources.filter((s) => s.status === "ready" && s.pageCount > 0);
   const t = copy.tools;
   const modes = useQuery(api.study.tools.modes);
@@ -71,7 +70,7 @@ export function StudyPanel({ notebookId, sources, readAloud, initialTool }: { no
 
   if (view !== null) return <PanelOutput outputId={view} notebookId={notebookId} readAloud={readAloud} onBack={() => setView(null)} />;
 
-  const sorted = [...(modes ?? [])].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
+  const sorted = [...(modes ?? [])].sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
   const openMode = sorted.find((m) => m.slug === open);
   const dueNow = due?.cards.length ?? 0;
   return (
