@@ -24,3 +24,14 @@ Features promised in the app, on the landing page or on plan cards that are not 
 13. Verified by institution badge.
 14. Teacher mode and institution plans (schools pay for their learners).
 15. Fable 5.2 as a pay per use extra above Deep study, if Pro users ask for more power.
+
+## Polish found in the 29 November screen check
+16. Answer mode menu (Fast, Smart, Deep study) on Home opens upward and is cut off at the top of the screen, hiding Fast and Smart. Open it downward or flip when there is no room.
+17. Upgrade screen shows only "Plans are not open yet" while PLANS_MODE is off. Testers should still see the plan cards with demo checkout; only the limits should be switched off.
+18. Onboarding image on "Tell us about you" is a secondary school learner in uniform. Use an image that fits every learner (adult or neutral), since the app is for anyone.
+19. Onboarding counts "Step 1 of 2" and then restarts at "Step 1 of 5". Use one continuous count.
+20. Deadlines step placeholder says "Biology Paper 1" even after picking ACCA. Base it on what the learner picked (for example "Financial Reporting exam"). Style the date field to match the other inputs.
+21. Accessibility step uses small unstyled browser checkboxes; style them like the study style cards.
+22. Home composer placeholder says "Paste a homework question"; use wording that fits adults too, for example "Paste a question or ask for an explanation".
+23. Home sun object looks like the clay style Takunda rejected; replace with a batch 7 style photographed object or remove it.
+24. Pricing: mark Pro as the recommended plan, say "Everything in Standard, plus" on Pro, and list study tools on paid cards.
