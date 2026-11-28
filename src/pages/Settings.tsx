@@ -178,6 +178,7 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
             </div>
           )}
           <p className="actions" style={{ marginTop: "1rem" }}>
+            <Link to="/upgrade">{copy.plans.title}</Link>
             <Link to="/privacy">{copy.legal.privacyLink}</Link>
             <Link to="/terms">{copy.legal.termsLink}</Link>
           </p>

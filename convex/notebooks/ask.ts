@@ -16,6 +16,8 @@ import { notebookSources, packScope } from "../packs/scope";
 import { examFor, EXAM_TEXT, SIMPLE_ENGLISH } from "../ai/promptLines";
 import { originValidator, studyModeValidator, testTurnValidator, widgetValidator } from "../schema";
 import { widgetFromText, type StoredWidget } from "../widgets/inline";
+import { depthValidator, tierOf, type TakeResult } from "../plans/gate";
+import { QUESTION_MAX_CHARS } from "../plans/config";
 
 /**
  * Ask Taku about a notebook (SPEC.md 2.2 and 3.2). In order:
@@ -35,7 +37,7 @@ import { widgetFromText, type StoredWidget } from "../widgets/inline";
  * are kept in the notebook, which the learner owns.
  */
 
-export const MAX_QUESTION = 2000;
+export const MAX_QUESTION = QUESTION_MAX_CHARS;
 const TOP_CHUNKS = 8;
 /** Matches asked of each search before the two lists are merged. */
 const SEARCH_EACH = 16;
@@ -51,6 +53,7 @@ export const REPLIES = {
   deploymentCap: "Taku is very busy and has reached today's limit for everyone. It comes back at 2am Harare time.",
   busy: "That is a lot at once. Wait a minute, then ask again.",
   nothingFound: "Your material does not seem to cover this.",
+  tooLong: `That is a lot for one question. Keep it under ${QUESTION_MAX_CHARS.toLocaleString("en")} characters, or add the text to a notebook and ask about it.`,
 } as const;
 
 export function capReply(reason: "learner_cap" | "deployment_cap" | "busy"): string {
@@ -383,13 +386,13 @@ async function checkedAnswer(ctx: ActionCtx, c: AnswerContext, question: string,
  */
 export async function answerFromPages(
   ctx: ActionCtx,
-  a: { c: AnswerContext; question: string; mode: StudyMode; asked: AskContext["asked"]; pages: Retrieved[]; cardNotebookId?: Id<"notebooks">; onStage?: (stage: "writing" | "checking") => Promise<void>; fixtureExtra?: Record<string, string> },
+  a: { c: AnswerContext; question: string; mode: StudyMode; tier?: "fast" | "smart" | "deep"; asked: AskContext["asked"]; pages: Retrieved[]; cardNotebookId?: Id<"notebooks">; onStage?: (stage: "writing" | "checking") => Promise<void>; fixtureExtra?: Record<string, string> },
 ): Promise<AskReply> {
   const { c, question, mode, asked, pages } = a;
   await a.onStage?.("writing");
   const sourceBlock = pages.map((p) => `<source ref="${p.ref}" title="${asData(p.title).replace(/"/g, "'")}" page="${p.page}">\n${asData(p.text)}\n</source>`).join("\n");
   const result = await ctx.runAction(internal.ai.router.call, {
-    tier: "main",
+    tier: a.tier ?? "fast",
     purpose: "taku_answer",
     messages: [
       { role: "system", content: systemPrompt(c, mode) },
@@ -432,14 +435,16 @@ export async function answerFromPages(
 }
 
 export const ask = action({
-  args: { notebookId: v.id("notebooks"), question: v.string(), studyMode: v.optional(studyModeValidator) },
+  args: { notebookId: v.id("notebooks"), question: v.string(), studyMode: v.optional(studyModeValidator), depth: v.optional(depthValidator) },
   handler: async (ctx, args): Promise<{ kind: string }> => {
     await requireLearnerInAction(ctx);
     const c: AskContext = await ctx.runQuery(internal.notebooks.ask.context, { notebookId: args.notebookId });
     const mode: StudyMode = args.studyMode ?? "learn";
+    const tier = tierOf(args.depth);
     const asked = mode === "test" ? c.asked : null;
-    const question = args.question.trim().slice(0, MAX_QUESTION);
+    const question = args.question.trim();
     if (question.length === 0) throw new ConvexError("Type a question first.");
+    if (question.length > MAX_QUESTION) throw new ConvexError(REPLIES.tooLong);
     const messageId: Id<"messages"> = await ctx.runMutation(internal.notebooks.ask.begin, { notebookId: args.notebookId, question, sourceMode: c.sourceMode, answerMode: c.answerMode, studyMode: mode });
     const reply = async (r: AskReply) => {
       await ctx.runMutation(internal.notebooks.ask.finish, { messageId, reply: r });
@@ -456,6 +461,9 @@ export const ask = action({
       // Spending limits (convex/ai/usage.ts).
       const room = await ctx.runMutation(internal.ai.usage.admit, { profileId: c.profileId, kind: "ask" });
       if (!room.allowed) return await reply({ kind: "error", text: capReply(room.reason) });
+      // The learner's plan (convex/plans/gate.ts): one question in this mode.
+      const plan: TakeResult = await ctx.runMutation(internal.plans.gate.take, { profileId: c.profileId, meter: tier });
+      if (!plan.ok) return await reply({ kind: "error", text: plan.message });
 
       // Every learner, whatever age they gave (audit S5). Fail closed: no clear allow, no answer.
       const verdict = await inputCheck(ctx, { profileId: c.profileId, question });
@@ -468,7 +476,7 @@ export const ask = action({
       const pages: Retrieved[] = await retrievePages(ctx, { notebookId: args.notebookId, profileId: c.profileId, question: asked === null ? question : `${asked.question} ${question}` });
       if (pages.length === 0) return await reply({ kind: "answer", text: REPLIES.nothingFound, parts: [], note: "Try other words, or add material that covers this." });
 
-      return await reply(await answerFromPages(ctx, { c, question, mode, asked, pages, cardNotebookId: args.notebookId, onStage: async (stage) => {
+      return await reply(await answerFromPages(ctx, { c, question, mode, tier, asked, pages, cardNotebookId: args.notebookId, onStage: async (stage) => {
             await ctx.runMutation(internal.notebooks.ask.setStage, { messageId, stage });
           },
         }));

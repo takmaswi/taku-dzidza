@@ -1,5 +1,10 @@
-import { ArrowUp, BookOpen, ChevronDown, Lightbulb, Target } from "lucide-react";
+import { useQuery } from "convex/react";
+import { ArrowUp, BookOpen, ChevronDown, Gauge, Lightbulb, Target } from "lucide-react";
+import { Link } from "react-router";
+import { api } from "../../convex/_generated/api";
 import { STUDY_MODES, type StudyMode } from "../../convex/accounts/voices";
+import { DEPTHS, QUESTION_MAX_CHARS } from "../../convex/plans/config";
+import { useDepth } from "./studySession";
 import { useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { copy } from "../copy/en";
 import { Menu, MenuChoice } from "./ui";
@@ -22,7 +27,8 @@ function ChipText({ full, short }: { full: string; short: string }) {
 /**
  * The question box: a textarea and three chips. "Only my notes" or "My notes
  * plus Taku's ideas" (notebooks only), "Show me the answer" or "Guide me",
- * the study mode (Learn, Test me, Sprint, Exam prep), and in Ask Taku the
+ * the study mode (Learn, Test me, Sprint, Exam prep), how hard Taku thinks
+ * (Fast, Smart, Deep study, kept on this device: useDepth), and in Ask Taku the
  * notebooks Taku answers from (`notebooks`). Each chip opens a
  * small menu with a one line explanation and the full name. Enter sends,
  * Shift and Enter makes a new line.
@@ -65,6 +71,9 @@ export function Composer({
 }) {
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
+  const [depth, setDepth] = useDepth();
+  const plan = useQuery(api.plans.gate.status);
+  const locked = (d: (typeof DEPTHS)[number]) => plan?.on === true && d !== "fast" && !plan.depths.includes(d);
   const empty = value.trim().length === 0;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -89,7 +98,7 @@ export function Composer({
         rows={1}
         value={value}
         placeholder={placeholder}
-        maxLength={2000}
+        maxLength={QUESTION_MAX_CHARS}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
           if (e.key === "Enter" && !e.shiftKey) {
@@ -148,6 +157,29 @@ export function Composer({
               <MenuChoice key={m} checked={studyMode === m} name={copy.study.modes[m].name} line={copy.study.modes[m].line} onPick={() => (onStudyMode(m), close(), area.current?.focus())} />
             ))
           }
+        </Menu>
+        <Menu
+          className="chip-menu"
+          up
+          label={`${t.depthLabel}: ${t.depth[depth].name}`}
+          button={
+            <span className="chip" data-testid="depth-chip">
+              <Gauge size={15} aria-hidden="true" /> <ChipText full={t.depth[depth].name} short={t.depth[depth].short} /> <ChevronDown size={14} aria-hidden="true" />
+            </span>
+          }
+        >
+          {(close) => (
+            <>
+              {DEPTHS.map((d) => (
+                <MenuChoice key={d} checked={depth === d} name={t.depth[d].name} line={locked(d) && d !== "fast" ? `${t.depth[d].line} ${t.depthLocked[d]}` : t.depth[d].line} onPick={() => (setDepth(d), close(), area.current?.focus())} />
+              ))}
+              {plan?.on === true && (
+                <Link className="menu-choice menu-link" to="/upgrade" onClick={close}>
+                  <b>{t.seePlans}</b>
+                </Link>
+              )}
+            </>
+          )}
         </Menu>
         {notebooks}
         <span className="spacer" />

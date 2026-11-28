@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { recommendedMode, type Personal } from "../../convex/accounts/personal";
 import { STUDY_MODES, type StudyMode } from "../../convex/accounts/voices";
+import { DEPTHS, type Depth } from "../../convex/plans/config";
 
 /**
  * The study mode and any running sprint, kept on this device (localStorage).
@@ -9,6 +10,7 @@ import { STUDY_MODES, type StudyMode } from "../../convex/accounts/voices";
  */
 
 const MODE_KEY = "takudzidza-study-mode";
+const DEPTH_KEY = "takudzidza-depth";
 const SPRINT_KEY = "takudzidza-sprint";
 const EVENT = "takudzidza-session";
 
@@ -56,6 +58,14 @@ export function useStudyMode(profile: Pick<Personal, "support" | "studyPrefs" | 
     if (next !== "sprint") write(SPRINT_KEY, null);
   }, []);
   return [mode, set];
+}
+
+/** Fast, Smart or Deep study (convex/plans/config.ts), kept on this device. Fast until the learner picks another. */
+export function useDepth(): [Depth, (depth: Depth) => void] {
+  const stored = useSyncExternalStore(subscribe, () => read(DEPTH_KEY), () => null);
+  const depth = (DEPTHS as readonly string[]).includes(stored ?? "") ? (stored as Depth) : "fast";
+  const set = useCallback((next: Depth) => write(DEPTH_KEY, next), []);
+  return [depth, set];
 }
 
 function parseSprint(raw: string | null): Sprint | null {

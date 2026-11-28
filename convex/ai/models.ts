@@ -4,8 +4,14 @@
  * testable.
  */
 
-/** "fast" for safety checks and small classifications, "main" for Taku. */
-export type Tier = "fast" | "main";
+/**
+ * "fast" for safety checks, small classifications and Fast questions; "main"
+ * for Taku's own work that no learner picks (study tools, reading pages);
+ * "smart" and "deep" for questions in Smart and Deep study
+ * (convex/plans/config.ts).
+ */
+export type Tier = "fast" | "main" | "smart" | "deep";
+export const TIERS = ["fast", "main", "smart", "deep"] as const;
 
 export const PURPOSES = [
   // Safety checks on learner input and on Taku's output.
@@ -44,18 +50,30 @@ function env(name: string): string | undefined {
 }
 
 /**
- * Default chain for both tiers: the model Amayi Learn checked against the
- * OpenRouter models endpoint on 12 October 2026 (it exists, has zero data
- * retention endpoints and supports structured outputs). Re check on the day
- * live calls start (SPEC.md section 5) and override with
- * `npx convex env set MODEL_MAIN <id>[,<id>]` or MODEL_FAST.
+ * Default chains: the models Amayi Learn checked against the OpenRouter
+ * models endpoint (exist, have zero data retention endpoints and support
+ * structured outputs). Override with `npx convex env set MODEL_FAST <id>[,<id>]`,
+ * MODEL_SMART, MODEL_DEEP or MODEL_MAIN. main falls back to MODEL_FAST.
  */
 export const DEFAULT_CHAIN: readonly string[] = ["anthropic/claude-haiku-5.5"];
+export const DEFAULT_CHAINS: Record<Tier, readonly string[]> = {
+  fast: DEFAULT_CHAIN,
+  main: DEFAULT_CHAIN,
+  smart: ["anthropic/claude-sonnet-5.5"],
+  deep: ["anthropic/claude-opus-5.5"],
+};
+const TIER_ENV: Record<Tier, readonly string[]> = { fast: ["MODEL_FAST"], main: ["MODEL_MAIN", "MODEL_FAST"], smart: ["MODEL_SMART"], deep: ["MODEL_DEEP"] };
+
+function chainFrom(raw: string | undefined): string[] {
+  return [...new Set((raw ?? "").split(",").map((m) => m.trim()).filter((m) => m.length > 0))];
+}
 
 export function modelChain(tier: Tier): string[] {
-  const raw = env(tier === "main" ? "MODEL_MAIN" : "MODEL_FAST");
-  const fromEnv = (raw ?? "").split(",").map((m) => m.trim()).filter((m) => m.length > 0);
-  return fromEnv.length > 0 ? [...new Set(fromEnv)] : [...DEFAULT_CHAIN];
+  for (const name of TIER_ENV[tier]) {
+    const chain = chainFrom(env(name));
+    if (chain.length > 0) return chain;
+  }
+  return [...DEFAULT_CHAINS[tier]];
 }
 
 /**
@@ -116,6 +134,9 @@ export function priceFromPerMillion(promptPerM: number, cachedPerM: number, comp
 export const SEED_PRICES_PER_MILLION: Record<string, { prompt: number; cached: number; completion: number }> = {
   // Read from the OpenRouter models endpoint on 12 October 2026.
   "anthropic/claude-haiku-5.5": { prompt: 0.1, cached: 0.01, completion: 0.5 },
+  // Read from the OpenRouter models endpoint on 28 November 2026, for Smart and Deep study.
+  "anthropic/claude-sonnet-5.5": { prompt: 2, cached: 0.1, completion: 10 },
+  "anthropic/claude-opus-5.5": { prompt: 4, cached: 0.2, completion: 20 },
 };
 
 /**

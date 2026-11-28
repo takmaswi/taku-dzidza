@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { requireLearner } from "../lib/access";
+import { takeAllowance } from "../plans/gate";
 import { boughtInfo } from "../market/reader";
 import { activePurchase, notebookSources, packScope } from "../packs/scope";
 import { startPurge } from "../privacy/purge";
@@ -49,6 +50,9 @@ export const create = mutation({
   args: { title: v.string() },
   handler: async (ctx, args) => {
     const { profile } = await requireLearner(ctx);
+    // The trial includes one notebook (convex/plans/config.ts). The sample, bought notebooks and course packs do not count.
+    const plan = await takeAllowance(ctx, profile._id, "notebooks");
+    if (!plan.ok) throw new ConvexError(plan.message);
     const now = Date.now();
     return await ctx.db.insert("notebooks", { profileId: profile._id, title: cleanTitle(args.title), sourceMode: "mine_plus", createdAt: now, updatedAt: now });
   },

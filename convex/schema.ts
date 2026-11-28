@@ -726,7 +726,47 @@ export default defineSchema({
   badgeAwards: defineTable({ sellerId: v.id("sellers"), badge: v.string(), earnedAt: v.number(), revokedAt: v.optional(v.number()) }).index("by_seller", ["sellerId", "badge"]),
 
   /** Free Standard months earned by contributing good free notes, granted once each (convex/plans uses them). */
-  rewards: defineTable({ profileId: v.id("profiles"), kind: v.union(v.literal("reads_100"), v.literal("top_contributor")), months: v.number(), grantedAt: v.number() }).index("by_profile", ["profileId", "kind"]),
+  rewards: defineTable({ profileId: v.id("profiles"), kind: v.union(v.literal("reads_100"), v.literal("top_contributor")), months: v.number(), grantedAt: v.number(), usedAt: v.optional(v.number()) }).index("by_profile", ["profileId", "kind"]),
+
+  /** A paid plan (a demo: no money moves) or a reward month in use (convex/plans/gate.ts). The latest that has not ended applies. */
+  subscriptions: defineTable({
+    profileId: v.id("profiles"),
+    plan: v.union(v.literal("weekly"), v.literal("standard"), v.literal("pro")),
+    startsAt: v.number(),
+    endsAt: v.number(),
+    source: v.union(v.literal("demo"), v.literal("reward")),
+    createdAt: v.number(),
+  }).index("by_profile", ["profileId", "endsAt"]),
+
+  /** One trial per mailbox and per device (convex/plans/gate.ts). mailbox and deviceHash are SHA 256 hashes. ended says why it stopped early. */
+  trials: defineTable({
+    profileId: v.id("profiles"),
+    mailbox: v.string(),
+    deviceHash: v.optional(v.string()),
+    startsAt: v.number(),
+    endsAt: v.number(),
+    ended: v.optional(v.union(v.literal("email"), v.literal("device"), v.literal("disposable"), v.literal("unverified"))),
+  })
+    .index("by_profile", ["profileId"])
+    .index("by_mailbox", ["mailbox"])
+    .index("by_device", ["deviceHash"]),
+
+  /** What a learner used of their plan: one row per period ("p:<start>") and one per UTC day ("d:<day>"). */
+  planUsage: defineTable({
+    profileId: v.id("profiles"),
+    key: v.string(),
+    fast: v.optional(v.number()),
+    smart: v.optional(v.number()),
+    deep: v.optional(v.number()),
+    tools: v.optional(v.number()),
+    pages: v.optional(v.number()),
+    audio: v.optional(v.number()),
+    notebooks: v.optional(v.number()),
+    spendUsd: v.optional(v.number()),
+  }).index("by_profile_key", ["profileId", "key"]),
+
+  /** Guest questions on /try, by hashed device ("device:<hash>") and by hashed network and day ("net:<hash>:<day>"). */
+  guestUsage: defineTable({ key: v.string(), count: v.number(), updatedAt: v.number() }).index("by_key", ["key"]),
 
   /** Reads per day by subject, course and institution, for the owner. Counts only, no learners. */
   readStats: defineTable({ day: v.string(), dim: v.union(v.literal("subject"), v.literal("course"), v.literal("institution")), key: v.string(), reads: v.number() })

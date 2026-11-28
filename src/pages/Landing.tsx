@@ -212,6 +212,7 @@ export default function Landing() {
             <Link to="/contact">{copy.menu.help}</Link>
             <Link to="/privacy">{copy.legal.privacyLink}</Link>
             <Link to="/terms">{copy.legal.termsLink}</Link>
+            <Link to="/pricing">{t.footer.pricing}</Link>
           </nav>
           <label className="l-region">
             <span>{t.footer.region}</span>

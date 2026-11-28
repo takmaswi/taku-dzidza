@@ -41,7 +41,7 @@ export const create = mutation({
     const now = Date.now();
     const notebookId = await ctx.db.insert("notebooks", { profileId: profile._id, title: SAMPLE_TITLE, sourceMode: "mine_plus", createdAt: now, updatedAt: now });
     const sourceId = await ctx.db.insert("sources", { notebookId, profileId: profile._id, kind: "text", title: "Biology notes", status: "reading", pageCount: 0, createdAt: now });
-    await writePages(ctx, sourceId, SAMPLE_PAGES);
+    await writePages(ctx, sourceId, SAMPLE_PAGES, undefined, false);
     return notebookId;
   },
 });

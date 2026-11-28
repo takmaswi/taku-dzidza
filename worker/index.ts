@@ -1,15 +1,17 @@
+import { guestAsk, guestPolicy, type GuestEnv } from "./guest";
 import { SECURITY_HEADERS } from "./headers";
 import { SHARE_PATH, withoutLanding, withPreview, type Og } from "./og";
 
 /**
  * The Worker in front of the static app (wrangler.jsonc). It runs first only
- * for share paths (/u/<handle>, /notes/<id>, /badge/<id>); everything else is
- * served straight from the assets. For a share path it asks Convex for the
+ * for share paths (/u/<handle>, /notes/<id>, /badge/<id>), the guest try page
+ * (/try) and its question endpoint (/api/guest, worker/guest.ts); everything
+ * else is served straight from the assets. For a share path it asks Convex for the
  * preview (GET <CONVEX_SITE_URL>/og) and writes it into index.html. If Convex
  * is slow or says no, the plain page is served: a share link never breaks.
  */
 
-type Env = { ASSETS: { fetch(request: Request): Promise<Response> }; CONVEX_SITE_URL?: string };
+type Env = GuestEnv & { ASSETS: { fetch(request: Request): Promise<Response> } };
 
 const OG_TIMEOUT_MS = 2500;
 
@@ -33,7 +35,15 @@ async function preview(env: Env, path: string): Promise<Og | null> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/api/guest") return await guestAsk(request, env);
     const page = await env.ASSETS.fetch(request);
+    if (url.pathname.replace(/\/$/, "") === "/try" && (page.headers.get("Content-Type") ?? "").includes("text/html")) {
+      const headers = new Headers(page.headers);
+      headers.delete("Content-Length");
+      for (const [name, value] of SECURITY_HEADERS) headers.set(name, value);
+      headers.set("Content-Security-Policy", guestPolicy());
+      return new Response(withoutLanding(await page.text()), { status: 200, headers });
+    }
     if (!SHARE_PATH.test(url.pathname) || !(page.headers.get("Content-Type") ?? "").includes("text/html")) return page;
     const html = await page.text();
     const path = url.pathname.replace(/\/$/, "");

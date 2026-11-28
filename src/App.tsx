@@ -1,5 +1,5 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { Authenticated, AuthLoading, Unauthenticated, useQuery } from "convex/react";
+import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { api } from "../convex/_generated/api";
@@ -8,6 +8,7 @@ import { canStudyState } from "./access";
 import { storedJoinCode, useClearStoredJoin, useFlagsLoaded } from "./classes/flags";
 import { copy } from "./copy/en";
 import { applyTheme } from "./theme";
+import { deviceId } from "./device";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const SignIn = lazy(() => import("./pages/SignIn"));
@@ -44,10 +45,14 @@ const SellerTerms = lazy(() => import("./market/SellerTerms"));
 const OwnerMarket = lazy(() => import("./market/OwnerMarket"));
 const PublicProfile = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicProfile })));
 const BadgePage = lazy(() => import("./market/BadgePage"));
+const Upgrade = lazy(() => import("./plans/Upgrade"));
+const Pricing = lazy(() => import("./plans/Pricing"));
+const GuestTry = lazy(() => import("./plans/GuestTry"));
 const PublicNotebook = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicNotebook })));
 
 /**
  * Takudzidza routes. Public: "/", "/signin", "/contact" (and "/help", which goes there), "/privacy", "/terms",
+ * "/pricing", the guest try page "/try" (only when the build opens it),
  * a seller's profile "/u/:handle", a notebook "/notes/:listingId" and
  * "/consent/:token" (a guardian's page, opened on their own phone). Signed in learners move
  * through setup, guardian consent (under 18), the optional onboarding, then
@@ -62,6 +67,8 @@ export default function App() {
         <Route path="/consent/:token" element={<Consent />} />
         <Route path="/privacy" element={<Legal page="privacy" />} />
         <Route path="/terms" element={<Legal page="terms" />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/try" element={<GuestTry />} />
         <Route path="/u/:handle" element={<PublicProfile />} />
         <Route path="/notes/:listingId" element={<PublicNotebook />} />
         <Route path="/badge/:awardId" element={<BadgePage />} />
@@ -119,6 +126,11 @@ function SignedIn() {
 
 function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string }) {
   const flags = useFlagsLoaded();
+  // Starts the trial on first visit, and tells the plan gate this device (convex/plans/gate.ts, start).
+  const startPlan = useMutation(api.plans.gate.start);
+  useEffect(() => {
+    void startPlan({ device: deviceId() }).catch(() => undefined);
+  }, [startPlan]);
   const { pathname } = useLocation();
   // With classes off there is no join page, so a waiting code is dropped.
   useClearStoredJoin(flags !== null && !flags.teacher);
@@ -130,6 +142,7 @@ function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string
     <Routes>
       <Route path="/" element={<Home profile={profile} />} />
       <Route path="/settings" element={<Settings profile={profile} email={email} />} />
+      <Route path="/upgrade" element={<Upgrade />} />
       <Route path="/chat" element={<Chat profile={profile} />} />
       <Route path="/chat/:chatId" element={<Chat profile={profile} />} />
       <Route path="/notebooks" element={<Notebooks />} />

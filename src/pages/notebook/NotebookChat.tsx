@@ -14,6 +14,7 @@ import { WidgetHost } from "../../widgets/WidgetHost";
 import { calmTests, type StudyMode } from "../../../convex/accounts/voices";
 import { testScore } from "../../../convex/chat/testTurns";
 import { StudyBar, TestMark, TestQuestion } from "../../components/StudyBar";
+import { useDepth } from "../../components/studySession";
 
 type Origin = { kind: "source"; sourceId: string; page: number; quote: string } | { kind: "added"; unchecked?: boolean };
 export type Citation = { sourceId: Id<"sources">; page: number; quote: string };
@@ -40,6 +41,7 @@ export function NotebookChat({
 }) {
   const t = copy.notebook;
   const ask = useAction(api.notebooks.ask.ask);
+  const [depth] = useDepth();
   const generate = useAction(api.study.tools.generate);
   const navigate = useNavigate();
   const [paperBusy, setPaperBusy] = useState(false);
@@ -60,7 +62,7 @@ export function NotebookChat({
     track("question_asked");
     setQuestion("");
     try {
-      await ask({ notebookId: notebook._id, question: text, studyMode });
+      await ask({ notebookId: notebook._id, question: text, studyMode, depth });
     } catch (e) {
       setQuestion(text);
       setError(errorText(e, copy.errors.generic));

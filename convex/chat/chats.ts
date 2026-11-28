@@ -10,6 +10,8 @@ import { answerFromPages, asData, capReply, cleanDashes, REPLIES, type AskReply 
 import { BLOCKED_REPLY, inputCheck, outputAllowed } from "../safety/checks";
 import { prefilter, type Audience } from "../safety/prefilter";
 import { originValidator, studyModeValidator, testTurnValidator, widgetValidator } from "../schema";
+import { depthValidator, tierOf, type TakeResult } from "../plans/gate";
+import { QUESTION_MAX_CHARS } from "../plans/config";
 import { citedTitles, readableNotebooks, retrieveAcross, scopeOf, type NotebookScope } from "./fromNotebooks";
 import { needs, voiceOf, type StudyMode, type Voice } from "../accounts/voices";
 import { examFor, EXAM_TEXT, SIMPLE_ENGLISH } from "../ai/promptLines";
@@ -27,7 +29,7 @@ import { extractWidget, stripWidgetBlock, widgetFromText, type StoredWidget } fr
  * check, and only then is shown (audit S6).
  */
 
-export const MAX_MESSAGE = 2000;
+export const MAX_MESSAGE = QUESTION_MAX_CHARS;
 const HISTORY = 10;
 const TITLE_CHARS = 60;
 const REMOVE_BATCH = 300;
@@ -246,13 +248,15 @@ async function settleTest(ctx: ActionCtx, c: ChatContext, turn: TestTurn | null)
 }
 
 export const send = action({
-  args: { chatId: v.optional(v.id("chats")), message: v.string(), studyMode: v.optional(studyModeValidator) },
+  args: { chatId: v.optional(v.id("chats")), message: v.string(), studyMode: v.optional(studyModeValidator), depth: v.optional(depthValidator) },
   handler: async (ctx, args): Promise<{ chatId: Id<"chats">; kind: string }> => {
     await requireLearnerInAction(ctx);
     const c: ChatContext = await ctx.runQuery(internal.chat.chats.context, { chatId: args.chatId });
     const mode: StudyMode = args.studyMode ?? "learn";
-    const question = args.message.trim().slice(0, MAX_MESSAGE);
+    const tier = tierOf(args.depth);
+    const question = args.message.trim();
     if (question.length === 0) throw new ConvexError("Type a message first.");
+    if (question.length > MAX_MESSAGE) throw new ConvexError(REPLIES.tooLong);
     const { chatId, messageId }: { chatId: Id<"chats">; messageId: Id<"chatMessages"> } = await ctx.runMutation(internal.chat.chats.begin, { chatId: args.chatId, profileId: c.profileId, question, studyMode: mode });
     const reply = async (r: { kind: ReplyKind; text: string; widget?: StoredWidget; test?: AskReply["test"]; parts?: AskReply["parts"]; note?: string }) => {
       await ctx.runMutation(internal.chat.chats.finish, { messageId, ...r });
@@ -267,6 +271,9 @@ export const send = action({
 
       const room = await ctx.runMutation(internal.ai.usage.admit, { profileId: c.profileId, kind: "ask" });
       if (!room.allowed) return await reply({ kind: "error", text: capReply(room.reason) });
+      // The learner's plan (convex/plans/gate.ts): one question in this mode.
+      const plan: TakeResult = await ctx.runMutation(internal.plans.gate.take, { profileId: c.profileId, meter: tier });
+      if (!plan.ok) return await reply({ kind: "error", text: plan.message });
 
       // Every learner, whatever age they gave (audit S5). Fail closed: no clear allow, no answer.
       const verdict = await inputCheck(ctx, { profileId: c.profileId, question });
@@ -280,12 +287,12 @@ export const send = action({
         const asked = mode === "test" ? c.asked : null;
         const pages = await retrieveAcross(ctx, { profileId: c.profileId, question: asked === null ? question : `${asked.question} ${question}`, notebookIds: c.notebooks.picked.map((p) => p.notebookId) });
         if (pages.length === 0) return await reply({ kind: "answer", text: REPLIES.nothingFound, parts: [], note: "Try other words, or pick notebooks that cover this." });
-        const answer = await answerFromPages(ctx, { c: { ...c, sourceMode: c.notebooks.sourceMode }, question, mode, asked, pages, fixtureExtra: { from: "chat" } });
+        const answer = await answerFromPages(ctx, { c: { ...c, sourceMode: c.notebooks.sourceMode }, question, mode, tier, asked, pages, fixtureExtra: { from: "chat" } });
         return await reply(answer);
       }
 
       const result = await ctx.runAction(internal.ai.router.call, {
-        tier: "main",
+        tier,
         purpose: "taku_chat",
         messages: [
           { role: "system", content: chatPrompt(c, mode) },

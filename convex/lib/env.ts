@@ -38,6 +38,11 @@ export function embeddingsOn(): boolean {
   return envString("EMBEDDINGS_MODE") === "on";
 }
 
+/** Plans and their limits (convex/plans). Off unless PLANS_MODE is "on": off means the daily spending caps alone. */
+export function plansOn(): boolean {
+  return envString("PLANS_MODE") === "on";
+}
+
 /** The licensed book shelf (Stage 4). Off unless BOOKS_MODE is "on". */
 export function booksModeOn(): boolean {
   return envString("BOOKS_MODE") === "on";

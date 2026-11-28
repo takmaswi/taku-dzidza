@@ -7,6 +7,7 @@ import type { LinkOutcome } from "../sources/linkGuard";
 import { SOURCE_LIMITS } from "../sources/limits";
 import { ADULT_AGE, ageOn } from "../accounts/age";
 import { embeddingsOn } from "../lib/env";
+import { takeAllowance } from "../plans/gate";
 import { sourceAllowed } from "../safety/checks";
 import { prefilter } from "../safety/prefilter";
 import { chunkPage, findSections, htmlToText, linkProblem, splitPages } from "../sources/text";
@@ -18,9 +19,19 @@ import { chunkPage, findSections, htmlToText, linkProblem, splitPages } from "..
  * they go through the router (mock fixtures in tests).
  */
 
-export async function writePages(ctx: MutationCtx, sourceId: Id<"sources">, pages: readonly string[], title?: string): Promise<void> {
+/**
+ * Saves a source's pages and search chunks. The pages count against the
+ * owner's plan (convex/plans/gate.ts): only pages beyond what the source had
+ * before, and never for the sample notebook (`metered` false).
+ */
+export async function writePages(ctx: MutationCtx, sourceId: Id<"sources">, pages: readonly string[], title?: string, metered = true): Promise<void> {
   const source = await ctx.db.get(sourceId);
   if (source === null || source.deletingAt !== undefined) return;
+  if (metered && source.profileId !== undefined) {
+    const extra = Math.min(pages.length, SOURCE_LIMITS.maxPages) - (source.pageCount ?? 0);
+    const plan = await takeAllowance(ctx, source.profileId, "pages", extra);
+    if (!plan.ok) return void (await ctx.db.patch(sourceId, { status: "failed", error: plan.message }));
+  }
   for (const row of await ctx.db.query("chunks").withIndex("by_source", (q) => q.eq("sourceId", sourceId)).collect()) await ctx.db.delete(row._id);
   for (const row of await ctx.db.query("pages").withIndex("by_source_page", (q) => q.eq("sourceId", sourceId)).collect()) await ctx.db.delete(row._id);
   const kept = pages.slice(0, SOURCE_LIMITS.maxPages);

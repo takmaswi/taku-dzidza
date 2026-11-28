@@ -8,6 +8,7 @@ import { needs, voiceOf, type Voice } from "../accounts/voices";
 import { secondOpinion } from "../ai/secondOpinion";
 import { MODES, PROMPTS } from "../data/generated";
 import { requireLearner, requireLearnerInAction } from "../lib/access";
+import type { TakeResult } from "../plans/gate";
 import type { OutputKind } from "../modes/package";
 import { cleanDashes } from "../notebooks/ask";
 import { ownNotebook } from "../notebooks/notebooks";
@@ -336,6 +337,9 @@ export async function makeTool(ctx: ActionCtx, c: Plan, args: { notebookId: Id<"
   if (c.ranges.length === 0) return { ok: false, message: TOOL_MESSAGES.noSources };
   const room = await ctx.runMutation(internal.ai.usage.admit, { profileId: c.profileId, kind: "ask" });
   if (!room.allowed) return { ok: false, message: capMessage(room.reason) };
+  // The learner's plan counts study tools (convex/plans/gate.ts).
+  const plan: TakeResult = await ctx.runMutation(internal.plans.gate.take, { profileId: c.profileId, meter: "tools" });
+  if (!plan.ok) return { ok: false, message: plan.message };
 
   const kind = mode.frontmatter.output as OutputKind;
   const { sections, complete } = await readSections(ctx, c.ranges);

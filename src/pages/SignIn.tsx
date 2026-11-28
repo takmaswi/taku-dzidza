@@ -7,6 +7,7 @@ import { errorText } from "../access";
 import { Cutout } from "../components/Art";
 import { Layout } from "../components/Layout";
 import { copy } from "../copy/en";
+import { GUEST_OPEN } from "../plans/guestOpen";
 
 type Step = "form" | "verify" | "forgot" | "reset";
 
@@ -133,6 +134,12 @@ export default function SignIn() {
                   )}
                 </div>
               </form>
+              {GUEST_OPEN && (
+                // A plain link: /try loads afresh, with the policy that lets Turnstile run (worker/guest.ts).
+                <p className="small-text">
+                  <a href="/try">{copy.guest.tryLink}</a>
+                </p>
+              )}
               {mode === "signUp" && (
                 <p className="soft small-text">
                   {t.agreeStart} <Link to="/terms">{copy.legal.termsLink}</Link> {t.agreeAnd} <Link to="/privacy">{copy.legal.privacyLink}</Link>.

@@ -11,7 +11,7 @@ import { HomeClasses } from "../classes/HomeClasses";
 import { AppShell } from "../components/Layout";
 import { ObjectArt } from "../components/ObjectArt";
 import { skyFor } from "../components/sky";
-import { useStudyMode } from "../components/studySession";
+import { useDepth, useStudyMode } from "../components/studySession";
 import { personalOpening, type Suggestion } from "../components/personal";
 import { prettyPlain } from "../components/math";
 import { copy } from "../copy/en";
@@ -34,6 +34,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const track = useTrack();
   const setAnswerMode = useMutation(api.accounts.profiles.setAnswerMode);
   const [studyMode, setStudyMode] = useStudyMode(profile);
+  const [depth] = useDepth();
   const createNotebook = useMutation(api.notebooks.notebooks.create);
   const createSample = useMutation(api.notebooks.sample.create);
   const notebooks = useQuery(api.notebooks.notebooks.list);
@@ -61,7 +62,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
       track("chat_sent");
       // Open the chat straight away and let the reply arrive there.
       const chatId = await start({ message: text });
-      void send({ chatId, message: text, studyMode }).catch(() => undefined);
+      void send({ chatId, message: text, studyMode, depth }).catch(() => undefined);
       navigate(`/chat/${chatId}`);
     } catch (e) {
       setError(errorText(e, copy.errors.generic));

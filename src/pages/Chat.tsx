@@ -20,7 +20,7 @@ import { WidgetHost } from "../widgets/WidgetHost";
 import { calmTests } from "../../convex/accounts/voices";
 import { testScore } from "../../convex/chat/testTurns";
 import { StudyBar, TestMark, TestQuestion } from "../components/StudyBar";
-import { useSprinting, useStudyMode } from "../components/studySession";
+import { useDepth, useSprinting, useStudyMode } from "../components/studySession";
 import { personalOpening } from "../components/personal";
 import { MathText } from "../components/MathText";
 import { NotebookPickerSheet, NotebooksChip, PickedChips } from "../components/NotebookPicker";
@@ -55,6 +55,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   // The past chats panel: open by default on wide screens, folded away when the learner wants the whole width. Kept on this device.
   const [listPref, setListPref] = useStored("takudzidza-chat-list");
   const [studyMode, setStudyMode] = useStudyMode(profile);
+  const [depth] = useDepth();
   // A sprint folds the side panel away without changing the learner's own choice.
   const sprinting = useSprinting(studyMode);
   const listOpen = listPref !== "closed" && !sprinting;
@@ -107,7 +108,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
         setDraftIds([]);
         navigate(`/chat/${newId}`, { replace: true });
       }
-      await send({ chatId: newId, message: q, studyMode });
+      await send({ chatId: newId, message: q, studyMode, depth });
     } catch (e) {
       setError(errorText(e, copy.errors.generic));
       setMessage(q);

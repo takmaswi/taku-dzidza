@@ -2,13 +2,14 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "taku-dzidza",
   "compatibility_date": "2026-11-26",
-  // Only share paths run the Worker (Open Graph previews, worker/index.ts); everything else is plain static assets.
+  // Only share paths (Open Graph previews) and the guest try page run the Worker (worker/index.ts); everything else is plain static assets.
+  // Secrets for /try, set with `npx wrangler secret put`: TURNSTILE_SECRET_KEY and GUEST_PROXY_SECRET (the same value as on Convex).
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/u/*", "/notes/*", "/badge/*"]
+    "run_worker_first": ["/u/*", "/notes/*", "/badge/*", "/try", "/api/*"]
   },
   "vars": {
     // The production Convex deployment's HTTP address (public, not a secret).

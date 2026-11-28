@@ -19,6 +19,7 @@ import {
   seedPrice,
   sseEvents,
   STRUCTURED_OUTPUT_PROVIDERS,
+  TIERS,
   type Usage,
 } from "./models";
 
@@ -181,7 +182,7 @@ export function wireMessages(messages: RouterMessage[], primaryModel: string, st
 
 export const call = internalAction({
   args: {
-    tier: v.union(v.literal("fast"), v.literal("main")),
+    tier: v.union(v.literal("fast"), v.literal("main"), v.literal("smart"), v.literal("deep")),
     messages: v.array(messageValidator),
     purpose: purposeValidator,
     jsonSchema: v.optional(v.any()),
@@ -506,7 +507,7 @@ export const refreshPrices = internalAction({
     const payload = (await response.json()) as {
       data?: { id: string; pricing?: { prompt?: string; completion?: string; input_cache_read?: string } }[];
     };
-    const wanted = new Set([...modelChain("fast"), ...modelChain("main")]);
+    const wanted = new Set(TIERS.flatMap((t) => modelChain(t)));
     let updated = 0;
     for (const model of payload.data ?? []) {
       if (!wanted.has(model.id)) continue;

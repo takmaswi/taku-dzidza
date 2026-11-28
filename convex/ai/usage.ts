@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, type QueryCtx } from "../_generated/server";
 import { envNumber } from "../lib/env";
+import { addSpend, planDailyCapUsd } from "../plans/gate";
 
 /**
  * Spending limits (SPEC.md Phase 7, from Takubasa convex/ai/budget.ts).
  * Checked before every model call that a learner starts. Both are in US
  * dollars per UTC day, because a 20 page scan costs far more than a question:
- *   LEARNER_DAILY_USD_CAP   one learner
+ *   LEARNER_DAILY_USD_CAP   one learner (with PLANS_MODE on, their plan's daily cap, convex/plans/config.ts)
  *   AI_DAILY_USD_CAP        the whole deployment
  * record also keeps the cost per tool, so pricing can be set from real
  * numbers. admit writes one spendAlerts row the first time each day the
@@ -63,7 +64,8 @@ async function underCaps(ctx: QueryCtx, profileId: string): Promise<{ verdict: U
   const allUsd = (await scopeTotal(ctx, day, "all")).costUsd;
   if (allUsd >= envNumber("AI_DAILY_USD_CAP", DEFAULT_DAILY_USD_CAP)) return { verdict: { allowed: false, reason: "deployment_cap" }, allUsd };
   const mine = await ctx.db.query("aiUsageDaily").withIndex("by_day_scope", (q) => q.eq("day", day).eq("scope", profileId)).unique();
-  if ((mine?.costUsd ?? 0) >= envNumber("LEARNER_DAILY_USD_CAP", DEFAULT_LEARNER_DAILY_USD_CAP)) return { verdict: { allowed: false, reason: "learner_cap" }, allUsd };
+  const learnerCap = (await planDailyCapUsd(ctx, profileId)) ?? envNumber("LEARNER_DAILY_USD_CAP", DEFAULT_LEARNER_DAILY_USD_CAP);
+  if ((mine?.costUsd ?? 0) >= learnerCap) return { verdict: { allowed: false, reason: "learner_cap" }, allUsd };
   return { verdict: { allowed: true }, allUsd };
 }
 
@@ -110,6 +112,8 @@ export const record = internalMutation({
       if (row === null) await ctx.db.insert("aiUsageDaily", { day, scope, calls: 1, costUsd: args.costUsd });
       else await ctx.db.patch(row._id, { calls: row.calls + 1, costUsd: row.costUsd + args.costUsd });
     }
+    // The learner's plan period too, for its spend cap.
+    await addSpend(ctx, args.profileId, args.costUsd);
   },
 });
 
