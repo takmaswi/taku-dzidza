@@ -88,7 +88,7 @@ export const GUEST = {
 } as const;
 
 /** The longest question, in characters, on every plan and for guests. Longer is cut in the box and refused on the server. */
-export const QUESTION_MAX_CHARS = 2000;
+export const QUESTION_MAX_CHARS = 6000;
 
 /** Throwaway email domains that never get a trial. Not complete: it stops the common ones. */
 export const DISPOSABLE_DOMAINS: readonly string[] = [

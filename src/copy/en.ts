@@ -1641,7 +1641,7 @@ export const copy = {
       pages: (n: number) => `${n.toLocaleString("en")} pages of notes`,
       notebook: "1 notebook",
       tools: (n: number) => `${n} study tools`,
-      audio: (n: number) => `${n} audio summaries a month`,
+      audio: (n: number) => `${n} audio summaries a month, coming soon`,
       fastDaily: "Fast questions every day, with a generous daily limit",
     },
     rewardsTitle: "Your rewards",

@@ -171,7 +171,7 @@ describe("plans", () => {
     const t = makeT();
     const p = await makeLearner(t, 20);
     await verified(t, p);
-    await expect(p.as.action(api.chat.chats.send, { message: "a".repeat(2001) })).rejects.toThrow(/under 2,000 characters/);
+    await expect(p.as.action(api.chat.chats.send, { message: "a".repeat(6001) })).rejects.toThrow(/under 6,000 characters/);
   });
 });
 

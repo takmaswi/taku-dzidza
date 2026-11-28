@@ -13,7 +13,7 @@
   },
   "vars": {
     // The production Convex deployment's HTTP address (public, not a secret).
-    "CONVEX_SITE_URL": "https://disciplined-condor-946.convex.site"
+    "CONVEX_SITE_URL": "https://disciplined-condor-946.eu-west-1.convex.site"
   },
   "observability": {
     "enabled": true
