@@ -12,6 +12,7 @@ import { useSprinting, useStudyMode } from "../components/studySession";
 import { Menu, Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { day } from "../market/format";
+import { deviceId } from "../device";
 import { EmptyNotebook } from "./notebook/EmptyNotebook";
 import { NotebookChat, type Citation } from "./notebook/NotebookChat";
 import { SourcePage } from "./notebook/SourcePage";
@@ -35,6 +36,7 @@ export default function Notebook({ profile }: { profile: Doc<"profiles"> }) {
   useEffect(() => {
     if (stale) void syncPack({ notebookId });
   }, [stale, notebookId, syncPack]);
+  useStudyTime(notebookId, data?.bought != null && data.bought.access !== "ended");
   const sources = useSources(notebookId);
   const wide = useMedia(WIDE);
   const xwide = useMedia(XWIDE);
@@ -200,6 +202,27 @@ export default function Notebook({ profile }: { profile: Doc<"profiles"> }) {
       {askedForTools && <ClearParams onDone={() => setParams({}, { replace: true })} />}
     </AppShell>
   );
+}
+
+const STUDY_TICK_MS = 30_000;
+
+/**
+ * While a bought or free notebook from the marketplace is open and in view,
+ * reports study time every half minute (convex/market/reads.ts). Past ten
+ * minutes the learner may review a free notebook, and the read counts for the seller.
+ */
+function useStudyTime(notebookId: Id<"notebooks">, on: boolean) {
+  const progress = useMutation(api.market.reads.progress);
+  useEffect(() => {
+    if (!on) return;
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      void progress({ notebookId, seconds: STUDY_TICK_MS / 1000, device: deviceId() }).catch(() => undefined);
+    };
+    tick();
+    const timer = window.setInterval(tick, STUDY_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [notebookId, on, progress]);
 }
 
 /** A bought or rented notebook: "Bought", "Rented until <date>", or ended with a way to renew; and the practice paper's author. */

@@ -181,10 +181,14 @@ async function purgeMarketData(ctx: MutationCtx, profile: Doc<"profiles">, budge
     (n) => ctx.db.query("reviews").withIndex("by_profile", (q) => q.eq("profileId", me)).take(n),
     async (r) => {
       const listing = await ctx.db.get(r.listingId);
-      if (listing !== null) await ctx.db.patch(listing._id, { ratingSum: Math.max(0, listing.ratingSum - r.stars), ratingCount: Math.max(0, listing.ratingCount - 1) });
+      // Held back reviews were never counted, so nothing comes off.
+      if (listing !== null && r.ignored === undefined) await ctx.db.patch(listing._id, { ratingSum: Math.max(0, listing.ratingSum - r.stars), ratingCount: Math.max(0, listing.ratingCount - 1) });
     },
   );
   if (!reviewsDone) return false;
+  if (!(await drain(ctx, budget, (n) => ctx.db.query("listingReads").withIndex("by_profile", (q) => q.eq("profileId", me)).take(n)))) return false;
+  if (!(await drain(ctx, budget, (n) => ctx.db.query("devices").withIndex("by_profile", (q) => q.eq("profileId", me)).take(n)))) return false;
+  if (!(await drain(ctx, budget, (n) => ctx.db.query("rewards").withIndex("by_profile", (q) => q.eq("profileId", me)).take(n)))) return false;
   const seller = await ctx.db.query("sellers").withIndex("by_profile", (q) => q.eq("profileId", me)).first();
   if (seller === null) return true;
   const now = Date.now();

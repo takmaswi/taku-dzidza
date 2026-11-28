@@ -1,5 +1,5 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, Award, Star } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -87,6 +87,17 @@ export function PublicProfile() {
             <p className="small-text">
               <b>{t.institutions}</b> {p.institutions.join(", ")}
             </p>
+          )}
+          {p.badges.length > 0 && (
+            <ul className="badge-list" aria-label={copy.badges.title}>
+              {p.badges.map((b) => (
+                <li key={b.awardId}>
+                  <Link to={`/badge/${b.awardId}`} className="tag badge-tag" title={b.line}>
+                    <Award size={14} aria-hidden="true" /> {b.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
           <ShareButtons path={`/u/${p.handle}`} text={t.shareProfile(p.name)} />
         </header>

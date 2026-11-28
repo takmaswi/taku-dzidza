@@ -11,6 +11,7 @@ import { Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { day, dollars } from "./format";
 import { ShareButtons } from "./Share";
+import { deviceId } from "../device";
 
 /** A listing (Step 9): previews, author, sales, ratings and reviews, prices, Buy, Rent and Report. */
 export default function ListingPage() {
@@ -24,6 +25,8 @@ export default function ListingPage() {
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
   const start = (kind: "buy" | "rent", days?: number) =>
     void checkout({ listingId: id, kind, ...(days === undefined ? {} : { days }) })
       .then((checkoutId) => navigate(`/market/checkout/${checkoutId}`))
@@ -82,6 +85,7 @@ export default function ListingPage() {
               </section>
             )}
             <Reviews listingId={id} reviews={l.reviews} canReview={l.canReview} />
+            {l.reviewBlock !== null && <p className="soft small-text">{t.reviewAfterStudy}</p>}
           </div>
           <aside className="panel stack buy-box" aria-label={t.checkoutTitle}>
             {l.access !== null && (
@@ -126,9 +130,29 @@ export default function ListingPage() {
                 {t.reported}
               </p>
             )}
+            {l.canAskRefund && !asked && (
+              <button type="button" className="pill small ghost" onClick={() => setAsking(true)}>
+                {t.askRefund}
+              </button>
+            )}
+            {(asked || l.refundAsked) && (
+              <p className="notice" role="status">
+                {t.refundAsked}
+              </p>
+            )}
           </aside>
         </div>
       </div>
+      {asking && (
+        <RefundSheet
+          listingId={id}
+          onClose={() => setAsking(false)}
+          onSent={() => {
+            setAsking(false);
+            setAsked(true);
+          }}
+        />
+      )}
       {reporting && (
         <ReportSheet
           listingId={id}
@@ -144,6 +168,41 @@ export default function ListingPage() {
 }
 
 const REASONS = ["copyright", "exam_paper", "wrong", "harmful"] as const;
+
+/** A buyer says the notes do not match their preview: a refund ask for the owner. */
+function RefundSheet({ listingId, onClose, onSent }: { listingId: Id<"listings">; onClose: () => void; onSent: () => void }) {
+  const t = copy.market;
+  const report = useMutation(api.market.reports.report);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Sheet title={t.askRefundTitle} onClose={onClose} testId="refund-sheet">
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void report({ listingId, reason: "not_as_described", note })
+            .then(onSent)
+            .catch((err: unknown) => setError(errorText(err, copy.errors.generic)));
+        }}
+      >
+        <p className="soft small-text">{t.askRefundLine}</p>
+        <div className="field">
+          <label htmlFor="refund-note">{t.askRefundNote}</label>
+          <textarea id="refund-note" rows={3} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
+        <button type="submit" className="pill">
+          {t.sendRefundAsk}
+        </button>
+        {error !== null && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+    </Sheet>
+  );
+}
 
 function ReportSheet({ listingId, onClose, onSent }: { listingId: Id<"listings">; onClose: () => void; onSent: () => void }) {
   const t = copy.market;
@@ -214,7 +273,7 @@ function Reviews({ listingId, reviews, canReview }: { listingId: Id<"listings">;
           className="panel stack-tight"
           onSubmit={(e) => {
             e.preventDefault();
-            void post({ listingId, stars, text }).catch((err: unknown) => setError(errorText(err, copy.errors.generic)));
+            void post({ listingId, stars, text, device: deviceId() }).catch((err: unknown) => setError(errorText(err, copy.errors.generic)));
           }}
         >
           <h3>{t.writeReview}</h3>

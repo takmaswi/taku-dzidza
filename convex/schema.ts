@@ -625,6 +625,8 @@ export default defineSchema({
     endsAt: v.optional(v.number()),
     status: v.union(v.literal("active"), v.literal("ended"), v.literal("refunded")),
     refundedAt: v.optional(v.number()),
+    /** SHA 256 of the buyer's device id, for the fraud guards (convex/market/badges.ts). */
+    deviceHash: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_buyer", ["buyerProfileId", "createdAt"])
@@ -663,6 +665,9 @@ export default defineSchema({
     profileId: v.id("profiles"),
     stars: v.number(),
     text: v.string(),
+    /** Held back by the fraud guards: not counted in the rating and not shown. */
+    ignored: v.optional(v.union(v.literal("burst"), v.literal("cluster"))),
+    deviceHash: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_listing", ["listingId", "createdAt"])
@@ -673,13 +678,47 @@ export default defineSchema({
     listingId: v.id("listings"),
     /** Unset once the reporter's account is deleted. */
     profileId: v.optional(v.id("profiles")),
-    reason: v.union(v.literal("copyright"), v.literal("exam_paper"), v.literal("wrong"), v.literal("harmful")),
+    /** not_as_described: a buyer says a paid notebook does not match its preview. It asks for a refund and does not hide the listing. */
+    reason: v.union(v.literal("copyright"), v.literal("exam_paper"), v.literal("wrong"), v.literal("harmful"), v.literal("not_as_described")),
     note: v.string(),
+    /** For not_as_described: the purchase the buyer wants refunded. */
+    purchaseId: v.optional(v.id("purchases")),
     createdAt: v.number(),
     decidedAt: v.optional(v.number()),
-    decision: v.optional(v.union(v.literal("restored"), v.literal("removed"))),
+    decision: v.optional(v.union(v.literal("restored"), v.literal("removed"), v.literal("refunded"), v.literal("declined"))),
   })
     .index("by_listing", ["listingId", "createdAt"])
     .index("by_decided", ["decidedAt", "createdAt"])
     .index("by_profile", ["profileId"]),
+
+  /** Devices an account used, by the SHA 256 of a random id the browser keeps. For the fraud guards and one trial per device. */
+  devices: defineTable({ profileId: v.id("profiles"), deviceHash: v.string(), firstAt: v.number(), lastAt: v.number() })
+    .index("by_profile", ["profileId", "lastAt"])
+    .index("by_device", ["deviceHash", "profileId"]),
+
+  /** Time a learner studied in a bought or free notebook. Past READ_QUALIFY_SECONDS it is a read (convex/market/reads.ts). */
+  listingReads: defineTable({
+    listingId: v.id("listings"),
+    sellerId: v.id("sellers"),
+    profileId: v.id("profiles"),
+    activeSeconds: v.number(),
+    lastAt: v.number(),
+    qualifiedAt: v.optional(v.number()),
+    deviceHash: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_listing_profile", ["listingId", "profileId"])
+    .index("by_seller", ["sellerId", "qualifiedAt"])
+    .index("by_profile", ["profileId"]),
+
+  /** A badge a seller earned (convex/market/badgeRules.ts). Kept when lost, with revokedAt, so a shared badge page can say so. */
+  badgeAwards: defineTable({ sellerId: v.id("sellers"), badge: v.string(), earnedAt: v.number(), revokedAt: v.optional(v.number()) }).index("by_seller", ["sellerId", "badge"]),
+
+  /** Free Standard months earned by contributing good free notes, granted once each (convex/plans uses them). */
+  rewards: defineTable({ profileId: v.id("profiles"), kind: v.union(v.literal("reads_100"), v.literal("top_contributor")), months: v.number(), grantedAt: v.number() }).index("by_profile", ["profileId", "kind"]),
+
+  /** Reads per day by subject, course and institution, for the owner. Counts only, no learners. */
+  readStats: defineTable({ day: v.string(), dim: v.union(v.literal("subject"), v.literal("course"), v.literal("institution")), key: v.string(), reads: v.number() })
+    .index("by_day_dim_key", ["day", "dim", "key"])
+    .index("by_dim_day", ["dim", "day"]),
 });

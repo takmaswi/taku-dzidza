@@ -9,6 +9,7 @@ import { requireMarket } from "./access";
 import { forSale } from "./listings";
 import { isPayMethod, paymentProvider } from "./payments";
 import { aiMode } from "../lib/env";
+import { deviceHashOf, noteDevice } from "../accounts/devices";
 import { DAY_MS, isRentDays, priceOf, split } from "./rules";
 
 /**
@@ -67,7 +68,7 @@ async function ensureNotebook(ctx: MutationCtx, listing: Doc<"listings">, profil
 }
 
 /** A paid checkout becomes a purchase, a ledger row and access. */
-async function complete(ctx: MutationCtx, c: Doc<"checkouts">, profile: Doc<"profiles">, method: string, reference: string): Promise<Id<"notebooks">> {
+async function complete(ctx: MutationCtx, c: Doc<"checkouts">, profile: Doc<"profiles">, method: string, reference: string, deviceHash: string | null): Promise<Id<"notebooks">> {
   const listing = await ctx.db.get(c.listingId);
   if (listing === null || listing.notebookId === undefined) throw new ConvexError(CHECKOUT_ERRORS.gone);
   const now = Date.now();
@@ -84,8 +85,10 @@ async function complete(ctx: MutationCtx, c: Doc<"checkouts">, profile: Doc<"pro
     startsAt: now,
     ...(endsAt === undefined ? {} : { endsAt }),
     status: "active",
+    ...(deviceHash === null ? {} : { deviceHash }),
     createdAt: now,
   });
+  await ctx.scheduler.runAfter(0, internal.market.badges.recompute, { sellerId: listing.sellerId });
   const { commissionCents, sellerCents } = split(c.amountCents);
   await ctx.db.insert("ledger", { purchaseId, listingId: listing._id, sellerId: listing.sellerId, buyerProfileId: profile._id, amountCents: c.amountCents, commissionCents, sellerCents, provider: c.provider, status: "paid", createdAt: now });
   await ctx.db.patch(listing._id, { sales: listing.sales + 1 });
@@ -104,15 +107,17 @@ export type PayResult = { ok: true; notebookId: Id<"notebooks"> } | { ok: false;
  * (succeed false). A free listing needs no payment and completes at once.
  */
 export const pay = mutation({
-  args: { checkoutId: v.id("checkouts"), method: v.string(), succeed: v.boolean() },
+  args: { checkoutId: v.id("checkouts"), method: v.string(), succeed: v.boolean(), device: v.optional(v.string()) },
   handler: async (ctx, args): Promise<PayResult> => {
     const { profile } = await requireMarket(ctx);
+    const deviceHash = await deviceHashOf(args.device);
+    await noteDevice(ctx, profile._id, deviceHash);
     const c = await ctx.db.get(args.checkoutId);
     if (c === null || c.buyerProfileId !== profile._id) throw new ConvexError("Checkout not found.");
     if (c.status !== "open") throw new ConvexError("This checkout is finished. Start again from the listing.");
     const listing = await ctx.db.get(c.listingId);
     if (listing === null || !forSale(listing, profile)) throw new ConvexError(CHECKOUT_ERRORS.gone);
-    if (c.amountCents === 0) return { ok: true, notebookId: await complete(ctx, c, profile, "free", "FREE") };
+    if (c.amountCents === 0) return { ok: true, notebookId: await complete(ctx, c, profile, "free", "FREE", deviceHash) };
     if (!isPayMethod(args.method)) throw new ConvexError("Pick how to pay.");
     const provider = paymentProvider();
     if (provider.name !== c.provider) throw new ConvexError("This checkout is finished. Start again from the listing.");
@@ -121,7 +126,7 @@ export const pay = mutation({
       await ctx.db.patch(c._id, { status: "failed" });
       return { ok: false, message: settled.reason };
     }
-    return { ok: true, notebookId: await complete(ctx, c, profile, args.method, settled.reference) };
+    return { ok: true, notebookId: await complete(ctx, c, profile, args.method, settled.reference, deviceHash) };
   },
 });
 

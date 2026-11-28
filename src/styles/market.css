@@ -84,3 +84,9 @@
 .share-row .pill { display: inline-flex; align-items: center; gap: 0.35rem; }
 .public-profile .lead, .public-notebook .listing-description { max-width: 62ch; }
 .public-profile header p, .public-notebook header p { margin: 0; }
+
+/* Badges on a profile, and the badge page (src/market/BadgePage.tsx). */
+.badge-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; }
+.badge-tag { text-decoration: none; }
+.badge-page { text-align: left; }
+.badge-medal { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--band, #fff8ec); border: 4px solid var(--honey); color: var(--ink); }

@@ -9,6 +9,7 @@ import { errorText } from "../access";
 import { AppShell } from "../components/Layout";
 import { copy } from "../copy/en";
 import { dollars } from "./format";
+import { deviceId } from "../device";
 
 /** Checkout (Step 9). Only the demo provider exists: a clear banner, a choice of method, and a button that succeeds or fails. */
 export default function Checkout() {
@@ -25,7 +26,7 @@ export default function Checkout() {
   const run = (succeed: boolean) => {
     setBusy(true);
     setError(null);
-    void pay({ checkoutId: id, method, succeed })
+    void pay({ checkoutId: id, method, succeed, device: deviceId() })
       .then((r) => (r.ok ? navigate(`/n/${r.notebookId}`) : setError(r.message)))
       .catch((err: unknown) => setError(errorText(err, copy.errors.generic)))
       .finally(() => setBusy(false));

@@ -29,9 +29,11 @@ function OwnerParts() {
     <>
         <Queue />
         <Reports />
+        <RefundAsks />
         <Owed />
         <Refunds />
         <LedgerCsv />
+        <Insights />
     </>
   );
 }
@@ -154,6 +156,66 @@ function Reports() {
         </article>
       ))}
       {shown}
+    </section>
+  );
+}
+
+function RefundAsks() {
+  const t = copy.market;
+  const rows = useQuery(api.market.reports.refundAsks);
+  const decide = useMutation(api.market.reports.decideRefund);
+  const { fail, shown } = useError();
+  if (rows === undefined) return null;
+  return (
+    <section className="panel stack" aria-label={t.refundAsksTitle}>
+      <h2>{t.refundAsksTitle}</h2>
+      {rows.length === 0 && <p className="soft">{t.refundAsksEmpty}</p>}
+      {rows.map((r) => (
+        <article key={r.reportId} className="owner-item stack-tight" aria-label={r.title}>
+          <b>{r.title}</b>
+          <span className="small-text">{t.refundAskLine(r.buyer, dollars(r.amountCents), day(r.boughtAt))}</span>
+          {r.note !== "" && <p className="small-text">{r.note}</p>}
+          <div className="actions">
+            <button type="button" className="pill small" onClick={() => void decide({ reportId: r.reportId, refund: true }).catch(fail)}>
+              {t.giveRefund}
+            </button>
+            <button type="button" className="pill small ghost" onClick={() => void decide({ reportId: r.reportId, refund: false }).catch(fail)}>
+              {t.declineRefund}
+            </button>
+          </div>
+        </article>
+      ))}
+      {shown}
+    </section>
+  );
+}
+
+function Insights() {
+  const t = copy.market;
+  const data = useQuery(api.market.badges.readInsights);
+  if (data === undefined) return null;
+  const list = (title: string, rows: { key: string; reads: number }[]) => (
+    <div className="stack-tight">
+      <h3>{title}</h3>
+      {rows.length === 0 ? (
+        <p className="soft small-text">{t.insightsEmpty}</p>
+      ) : (
+        <ol className="small-text">
+          {rows.map((r) => (
+            <li key={r.key}>
+              {r.key}, {t.readsCount(r.reads)}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+  return (
+    <section className="panel stack" aria-label={t.insightsTitle}>
+      <h2>{t.insightsTitle}</h2>
+      {list(t.insightsSubjects, data.subjects)}
+      {list(t.insightsCourses, data.courses)}
+      {list(t.insightsInstitutions, data.institutions)}
     </section>
   );
 }

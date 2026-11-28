@@ -43,6 +43,7 @@ const Sell = lazy(() => import("./market/Sell"));
 const SellerTerms = lazy(() => import("./market/SellerTerms"));
 const OwnerMarket = lazy(() => import("./market/OwnerMarket"));
 const PublicProfile = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicProfile })));
+const BadgePage = lazy(() => import("./market/BadgePage"));
 const PublicNotebook = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicNotebook })));
 
 /**
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="/terms" element={<Legal page="terms" />} />
         <Route path="/u/:handle" element={<PublicProfile />} />
         <Route path="/notes/:listingId" element={<PublicNotebook />} />
+        <Route path="/badge/:awardId" element={<BadgePage />} />
         <Route
           path="*"
           element={

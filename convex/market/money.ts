@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type QueryCtx } from "../_generated/server";
+import { internal } from "../_generated/api";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { aiMode } from "../lib/env";
 import { isAdminUser } from "../lib/features";
 import { requireMarket, requireMarketOwner, sellerOf } from "./access";
@@ -170,17 +171,29 @@ export const refund = mutation({
     const p = await ctx.db.get(args.purchaseId);
     if (p === null) throw new ConvexError("Purchase not found.");
     if (p.status === "refunded") throw new ConvexError("This was refunded already.");
+    if (p.createdAt < Date.now() - REFUND_DAYS * DAY_MS) throw new ConvexError(MONEY_ERRORS.window);
+    await refundPurchase(ctx, p);
+    return null;
+  },
+});
+
+/**
+ * A reversing ledger row, the purchase marked refunded (access ends) and one
+ * sale off the listing. The owner's refund keeps to REFUND_DAYS; a report that
+ * the notes do not match their preview may be refunded later (reports.ts).
+ */
+export async function refundPurchase(ctx: MutationCtx, p: Doc<"purchases">): Promise<void> {
+  {
     const now = Date.now();
-    if (p.createdAt < now - REFUND_DAYS * DAY_MS) throw new ConvexError(MONEY_ERRORS.window);
     const paid = await ctx.db.query("ledger").withIndex("by_purchase", (q) => q.eq("purchaseId", p._id)).first();
     if (paid === null) throw new ConvexError("Purchase not found.");
     await ctx.db.insert("ledger", { purchaseId: p._id, listingId: paid.listingId, sellerId: paid.sellerId, ...(p.buyerProfileId === undefined ? {} : { buyerProfileId: p.buyerProfileId }), amountCents: -paid.amountCents, commissionCents: -paid.commissionCents, sellerCents: -paid.sellerCents, provider: paid.provider, status: "refund", createdAt: now });
     await ctx.db.patch(p._id, { status: "refunded", refundedAt: now });
     const listing = await ctx.db.get(p.listingId);
     if (listing !== null) await ctx.db.patch(listing._id, { sales: Math.max(0, listing.sales - 1) });
-    return null;
-  },
-});
+    await ctx.scheduler.runAfter(0, internal.market.badges.recompute, { sellerId: paid.sellerId });
+  }
+}
 
 /**
  * Tests only (mock mode, like the mock outbox): moves a listing's sales back

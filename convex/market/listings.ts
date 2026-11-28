@@ -7,6 +7,7 @@ import { MAX_NOTEBOOKS } from "../notebooks/notebooks";
 import { activePurchase, listingNotebook } from "../packs/scope";
 import { requireMarket, requireSeller } from "./access";
 import { publicListing, publicNameOf } from "./profiles";
+import { REVIEW_ERRORS, reviewVerdict } from "./reports";
 import { SELLER_ERRORS } from "./sellers";
 import { authorLabel, freeChapterCount, lowestPrice, MAX_FREE_CHAPTERS, MAX_PREVIEW_PAGES, MAX_PRICE_CENTS, pricingOf, priceOf, RENT_DAYS, type Prices, type Pricing } from "./rules";
 
@@ -317,8 +318,10 @@ export const page = query({
     if (!entitled && !reporter) throw new ConvexError("Listing not found.");
     const author = await authorOf(ctx, listing.sellerId);
     const sellerRow = await ctx.db.get(listing.sellerId);
-    const reviews = await ctx.db.query("reviews").withIndex("by_listing", (q) => q.eq("listingId", listing._id)).order("desc").take(MAX_REVIEWS);
-    const mineReviewed = (await ctx.db.query("reviews").withIndex("by_profile", (q) => q.eq("profileId", profile._id).eq("listingId", listing._id)).first()) !== null;
+    // Held back reviews (convex/market/reports.ts) are not shown.
+    const reviews = (await ctx.db.query("reviews").withIndex("by_listing", (q) => q.eq("listingId", listing._id)).order("desc").take(MAX_REVIEWS * 2)).filter((r) => r.ignored === undefined).slice(0, MAX_REVIEWS);
+    const verdict = await reviewVerdict(ctx, listing, profile._id);
+    const refundAsked = (await ctx.db.query("reports").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).take(200)).some((r) => r.listingId === listing._id && r.reason === "not_as_described" && r.decidedAt === undefined);
     const reviewers = new Map<string, string>();
     for (const r of reviews) if (!reviewers.has(r.profileId)) reviewers.set(r.profileId, ((await ctx.db.get(r.profileId))?.displayName ?? "").split(" ")[0]);
     const tools = [];
@@ -351,7 +354,10 @@ export const page = query({
       adultsOnly: listing.adultsOnly === true,
       access: purchase === null ? null : { kind: purchase.kind, endsAt: purchase.endsAt ?? null },
       notebookId: notebook?._id ?? null,
-      canReview: everBought && !mineReviewed && !isSeller,
+      canReview: verdict.ok,
+      reviewBlock: !verdict.ok && verdict.reason === REVIEW_ERRORS.studied ? verdict.reason : null,
+      canAskRefund: pricingOf(listing) === "paid" && purchase !== null && purchase.amountCents > 0 && !refundAsked,
+      refundAsked,
       isSeller,
       handle: sellerRow?.deletedAt === undefined ? (sellerRow?.handle ?? null) : null,
       shareable: publicListing(listing),

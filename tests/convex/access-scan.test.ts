@@ -19,7 +19,7 @@ function allowlistFromSpec(): string[] {
   return [...listPart.matchAll(/`([\w/]+:\w+)`/g)].map((m) => m[1]).sort();
 }
 
-const ALLOWLIST = ["accounts/authOptions:available", "accounts/consent:decideClass", "accounts/consent:give", "accounts/consent:requestDeletion", "accounts/consent:requestInfo", "accounts/consent:sendApprovalCode", "accounts/consent:sendCode", "accounts/consent:withdraw", "auth:isAuthenticated", "auth:signIn", "auth:signOut", "flags:get", "market/profiles:byHandle", "market/profiles:listing"];
+const ALLOWLIST = ["accounts/authOptions:available", "accounts/consent:decideClass", "accounts/consent:give", "accounts/consent:requestDeletion", "accounts/consent:requestInfo", "accounts/consent:sendApprovalCode", "accounts/consent:sendCode", "accounts/consent:withdraw", "auth:isAuthenticated", "auth:signIn", "auth:signOut", "flags:get", "market/badges:award", "market/profiles:byHandle", "market/profiles:listing"];
 
 describe("access scan", () => {
   test("the allowlist is exactly the one in docs/ACCESS.md", () => {

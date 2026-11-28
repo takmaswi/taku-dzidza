@@ -4,6 +4,8 @@ import { internalMutation, internalQuery, mutation, query, type MutationCtx, typ
 import { isAdult } from "../classes/access";
 import { featureOn } from "../lib/features";
 import { requireSeller } from "./access";
+import { badgesOf, type BadgeView } from "./badges";
+import { BADGES, badgeImage, type BadgeSlug } from "./badgeRules";
 import { freeChapterCount, lowestPrice, pricingOf } from "./rules";
 
 /**
@@ -169,6 +171,7 @@ export type PublicProfile = {
   subjects: string[];
   institutions: string[];
   listings: PublicCard[];
+  badges: BadgeView[];
   rating: { stars: number | null; reviews: number };
   sales: number;
 };
@@ -188,6 +191,7 @@ async function profileView(ctx: QueryCtx, seller: Doc<"sellers">): Promise<Publi
     subjects: seller.subjects ?? [],
     institutions: adult ? (seller.institutions ?? []) : [],
     listings: rows.map(publicCard),
+    badges: await badgesOf(ctx, seller._id),
     rating: { stars: stars({ ratingSum, ratingCount }), reviews: ratingCount },
     sales: rows.reduce((n, l) => n + l.sales, 0),
   };
@@ -267,6 +271,15 @@ export const og = internalQuery({
       const author = await publicNameOf(ctx, l.sellerId);
       const price = pricingOf(l) === "free" ? "Free" : "Paid notes";
       return { title: `${l.title} by ${author}`, description: `${[l.subject, l.level].filter((s) => s !== "").join(", ")}. ${price}. ${starsLine(stars(l), l.ratingCount)}.`, image: "notebook" };
+    }
+    if (kind === "badge" && key !== undefined) {
+      const id = ctx.db.normalizeId("badgeAwards", key);
+      const award = id === null ? null : await ctx.db.get(id);
+      if (award === null || award.revokedAt !== undefined || !(award.badge in BADGES)) return null;
+      const seller = await ctx.db.get(award.sellerId);
+      if (seller === null || seller.deletedAt !== undefined) return null;
+      const slug = award.badge as BadgeSlug;
+      return { title: `${await publicNameOf(ctx, seller._id)} earned ${BADGES[slug].name} on Takudzidza`, description: BADGES[slug].line, image: badgeImage(slug) };
     }
     return null;
   },

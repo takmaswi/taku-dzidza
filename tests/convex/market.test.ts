@@ -276,7 +276,7 @@ describe("buying, reading and renting", () => {
       const { listingId } = await liveListing(t, o);
       const buyer = await makeLearner(t, 21);
       const other = await makeLearner(t, 22);
-      await expect(other.as.mutation(api.market.reports.review, { listingId, stars: 5, text: "Great" })).rejects.toThrow(/Only buyers/);
+      await expect(other.as.mutation(api.market.reports.review, { listingId, stars: 5, text: "Great" })).rejects.toThrow(/Only learners who bought/);
       const notebookId = await buy(buyer, listingId);
       await buyer.as.mutation(api.market.reports.review, { listingId, stars: 4, text: "Clear and short." });
       await expect(buyer.as.mutation(api.market.reports.review, { listingId, stars: 5, text: "Again" })).rejects.toThrow(/already/);
@@ -492,6 +492,106 @@ describe("seller profiles and share links (28 November 2026)", () => {
       await teen.as.mutation(api.market.profiles.update, { displayName: "Tinashe Moyo the Great", bio: "Maths notes", subjects: ["Maths"], institutions: ["Prince Edward School"] });
       expect(await teen.as.query(api.market.profiles.mine, {})).toMatchObject({ handle: "tinashem", publicName: "Tinashe M", displayName: null, institutions: [], minor: true });
       expect(await t.query(api.market.profiles.byHandle, { handle: "tinashem" })).toMatchObject({ name: "Tinashe M", institutions: [] });
+    });
+  });
+});
+
+describe("reviews, badges, rewards and refund asks (28 November 2026)", () => {
+  test("badge and reward rules are hard to meet and read from one config", async () => {
+    const { earnedBadges, REWARDS } = await import("../../convex/market/badgeRules");
+    const base = { sales: 0, freeReads: 0, reviews: 0, stars: null, freeReviews: 0, freeStars: null, freeNotebooks: 0, firstLiveAt: null };
+    const now = Date.now();
+    expect(earnedBadges(base, now)).toEqual([]);
+    expect(earnedBadges({ ...base, sales: 60, reviews: 12, stars: 4.2 }, now)).toEqual(["top_seller"]);
+    expect(earnedBadges({ ...base, sales: 60, reviews: 12, stars: 3.9 }, now)).toEqual([]);
+    expect(earnedBadges({ ...base, reviews: 25, stars: 4.7, sales: 25, firstLiveAt: now - DAY }, now)).toEqual(["highly_rated", "rising_star"]);
+    expect(earnedBadges({ ...base, freeNotebooks: 2, freeReads: 1200, freeReviews: 30, freeStars: 4.6, reviews: 30, stars: 4.6 }, now)).toEqual(["highly_rated", "open_contributor", "top_contributor"]);
+    expect(REWARDS.reads_100.earned({ ...base, freeReads: 100, freeReviews: 5, freeStars: 4 }, [])).toBe(true);
+    expect(REWARDS.reads_100.earned({ ...base, freeReads: 100, freeReviews: 2, freeStars: 5 }, [])).toBe(false);
+  });
+
+  test("free notebooks are reviewed only after real study; the seller never reviews their own", async () => {
+    const t = makeT();
+    const o = await owner(t);
+    await withEnv({ ADMIN_EMAILS: o.email, MARKETPLACE_MODE: "on" }, async () => {
+      const { seller, listingId } = await liveListing(t, o, undefined, undefined, { buyCents: 0 });
+      const reader = await makeLearner(t, 21);
+      const notebookId = await buy(reader, listingId);
+      await expect(reader.as.mutation(api.market.reports.review, { listingId, stars: 5, text: "" })).rejects.toThrow(/Study these notes/);
+      await expect(seller.as.mutation(api.market.reports.review, { listingId, stars: 5, text: "" })).rejects.toThrow(/your own notes/);
+      // Ten minutes of study, reported the way the page does.
+      await reader.as.mutation(api.market.reads.progress, { notebookId, seconds: 30, device: "readerdevice0000001" });
+      await t.run(async (ctx) => {
+        const row = (await ctx.db.query("listingReads").collect())[0];
+        await ctx.db.patch(row._id, { activeSeconds: 599, lastAt: Date.now() - 60_000 });
+      });
+      await reader.as.mutation(api.market.reads.progress, { notebookId, seconds: 30, device: "readerdevice0000001" });
+      await settle(t);
+      await reader.as.mutation(api.market.reports.review, { listingId, stars: 4, text: "Clear", device: "readerdevice0000001" });
+      expect(await t.run(async (ctx) => await ctx.db.get(listingId))).toMatchObject({ ratingSum: 4, ratingCount: 1 });
+      expect((await t.run(async (ctx) => await ctx.db.query("readStats").collect())).map((r) => r.dim).sort()).toEqual(["course", "subject"]);
+    });
+  });
+
+  test("a review from a device the seller used is held back, and a refund ask goes to the owner", async () => {
+    const t = makeT();
+    const o = await owner(t);
+    await withEnv({ ADMIN_EMAILS: o.email, MARKETPLACE_MODE: "on" }, async () => {
+      const { seller, listingId } = await liveListing(t, o);
+      const sellerProfile = await profileIdOf(t, seller);
+      await t.run(async (ctx) => await ctx.db.insert("devices", { profileId: sellerProfile, deviceHash: "shared", firstAt: Date.now(), lastAt: Date.now() }));
+      const sock = await makeLearner(t, 25);
+      await buy(sock, listingId);
+      const sockProfile = await profileIdOf(t, sock);
+      await t.run(async (ctx) => await ctx.db.insert("devices", { profileId: sockProfile, deviceHash: "shared", firstAt: Date.now(), lastAt: Date.now() }));
+      await sock.as.mutation(api.market.reports.review, { listingId, stars: 5, text: "Best ever" });
+      expect(await t.run(async (ctx) => await ctx.db.get(listingId))).toMatchObject({ ratingCount: 0 });
+      expect((await sock.as.query(api.market.listings.page, { listingId })).reviews).toEqual([]);
+
+      // An honest buyer says the notes do not match the preview.
+      const buyer = await makeLearner(t, 30);
+      await buy(buyer, listingId);
+      expect((await buyer.as.query(api.market.listings.page, { listingId })).canAskRefund).toBe(true);
+      await buyer.as.mutation(api.market.reports.report, { listingId, reason: "not_as_described", note: "Only two pages" });
+      await expect(buyer.as.mutation(api.market.reports.report, { listingId, reason: "not_as_described", note: "" })).rejects.toThrow(/asked already/);
+      // The listing stays up for others.
+      expect(await t.run(async (ctx) => (await ctx.db.get(listingId))?.hiddenAt === undefined)).toBe(true);
+      const [ask] = await o.as.query(api.market.reports.refundAsks, {});
+      expect(ask).toMatchObject({ note: "Only two pages", amountCents: 500 });
+      expect(await o.as.query(api.market.reports.open, {})).toEqual([]);
+      await o.as.mutation(api.market.reports.decideRefund, { reportId: ask.reportId, refund: true });
+      expect(await o.as.query(api.market.reports.refundAsks, {})).toEqual([]);
+      expect((await buyer.as.query(api.market.purchases.mine, {}))[0].state).toBe("refunded");
+    });
+  });
+
+  test("badges have their own share page, are taken back when unearned, and rewards are granted once", async () => {
+    const t = makeT();
+    const o = await owner(t);
+    await withEnv({ ADMIN_EMAILS: o.email, MARKETPLACE_MODE: "on" }, async () => {
+      const { listingId } = await liveListing(t, o, undefined, undefined, { buyCents: 0 });
+      const sellerId = await t.run(async (ctx) => (await ctx.db.get(listingId))!.sellerId);
+      // 120 readers who studied it, and 6 reviews averaging 4.5.
+      await t.run(async (ctx) => {
+        const now = Date.now();
+        for (let i = 0; i < 120; i++) {
+          const userId = await ctx.db.insert("users", { email: `r${i}@example.com` });
+          const profileId = await ctx.db.insert("profiles", { userId, displayName: `R${i}`, birthYear: 1990, birthMonth: 1, styleChosen: true, accessibility: { dyslexia: false, largeText: false, readAloud: false, shortChunks: false, highContrast: false, reducedMotion: false }, answerMode: "answer", language: "en", consentState: "not_needed", createdAt: now });
+          await ctx.db.insert("listingReads", { listingId, sellerId, profileId, activeSeconds: 700, lastAt: now, qualifiedAt: now, createdAt: now });
+          if (i < 6) await ctx.db.insert("reviews", { listingId, profileId, stars: i % 2 === 0 ? 5 : 4, text: "", createdAt: now });
+        }
+      });
+      await t.mutation(internal.market.badges.recompute, { sellerId });
+      await t.mutation(internal.market.badges.recompute, { sellerId });
+      const rewards = await t.run(async (ctx) => await ctx.db.query("rewards").collect());
+      expect(rewards.map((r) => [r.kind, r.months])).toEqual([["reads_100", 1]]);
+      // New, read by 120 learners at 4.5 stars: Rising star, and nothing harder.
+      expect((await t.query(api.market.profiles.byHandle, { handle: "chipodube" }))?.badges.map((b) => b.slug)).toEqual(["rising_star"]);
+      const award = await t.run(async (ctx) => await ctx.db.insert("badgeAwards", { sellerId, badge: "open_contributor", earnedAt: Date.now() }));
+      expect(await t.query(api.market.badges.award, { awardId: award })).toMatchObject({ name: "Open contributor", holder: "Chipo Dube", handle: "chipodube" });
+      expect(await t.query(internal.market.profiles.og, { path: `/badge/${award}` })).toMatchObject({ title: "Chipo Dube earned Open contributor on Takudzidza", image: "badge-open-contributor" });
+      await t.mutation(internal.market.badges.recompute, { sellerId });
+      expect(await t.query(api.market.badges.award, { awardId: award })).toBeNull();
     });
   });
 });
