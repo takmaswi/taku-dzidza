@@ -194,7 +194,8 @@ async function purgeMarketData(ctx: MutationCtx, profile: Doc<"profiles">, budge
   }
   if (budget.left <= 0) return false;
   const sold = (await ctx.db.query("ledger").withIndex("by_seller", (q) => q.eq("sellerId", seller._id)).first()) !== null;
-  await ctx.db.patch(seller._id, { profileId: undefined, deletedAt: now, ...(sold ? {} : { realName: "Deleted seller", payoutNumber: "" }) });
+  // The public profile goes at once; only what paying the seller needs stays while money is owed.
+  await ctx.db.patch(seller._id, { profileId: undefined, deletedAt: now, handle: undefined, displayName: undefined, bio: undefined, subjects: undefined, institutions: undefined, ...(sold ? {} : { realName: "Deleted seller", payoutNumber: "" }) });
   budget.left -= 1;
   return true;
 }

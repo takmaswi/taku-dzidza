@@ -2,9 +2,17 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "taku-dzidza",
   "compatibility_date": "2026-11-26",
+  // Only share paths run the Worker (Open Graph previews, worker/index.ts); everything else is plain static assets.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/u/*", "/notes/*", "/badge/*"]
+  },
+  "vars": {
+    // The production Convex deployment's HTTP address (public, not a secret).
+    "CONVEX_SITE_URL": "https://disciplined-condor-946.convex.site"
   },
   "observability": {
     "enabled": true

@@ -5,6 +5,7 @@ import { normalisePhone } from "../accounts/sms";
 import { isAdult, requireGuardian } from "../classes/access";
 import { decidesFor } from "../classes/guardians";
 import { requireMarket, sellerOf } from "./access";
+import { ensureHandle } from "./profiles";
 import { COMMISSION_PERCENT, SELLER_TERMS_VERSION } from "./rules";
 
 /**
@@ -65,7 +66,10 @@ export const become = mutation({
       return existing._id;
     }
     const now = Date.now();
-    return await ctx.db.insert("sellers", { profileId: profile._id, realName, payoutNumber, rightsAgreedAt: now, termsVersion: SELLER_TERMS_VERSION, createdAt: now });
+    const id = await ctx.db.insert("sellers", { profileId: profile._id, realName, payoutNumber, rightsAgreedAt: now, termsVersion: SELLER_TERMS_VERSION, createdAt: now });
+    const row = await ctx.db.get(id);
+    if (row !== null) await ensureHandle(ctx, row);
+    return id;
   },
 });
 

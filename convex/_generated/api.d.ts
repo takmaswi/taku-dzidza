@@ -61,6 +61,7 @@ import type * as market_checks from "../market/checks.js";
 import type * as market_listings from "../market/listings.js";
 import type * as market_money from "../market/money.js";
 import type * as market_payments from "../market/payments.js";
+import type * as market_profiles from "../market/profiles.js";
 import type * as market_publish from "../market/publish.js";
 import type * as market_purchases from "../market/purchases.js";
 import type * as market_reader from "../market/reader.js";
@@ -170,6 +171,7 @@ declare const fullApi: ApiFromModules<{
   "market/listings": typeof market_listings;
   "market/money": typeof market_money;
   "market/payments": typeof market_payments;
+  "market/profiles": typeof market_profiles;
   "market/publish": typeof market_publish;
   "market/purchases": typeof market_purchases;
   "market/reader": typeof market_reader;

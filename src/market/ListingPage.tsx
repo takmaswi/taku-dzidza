@@ -10,6 +10,7 @@ import { MathText } from "../components/MathText";
 import { Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { day, dollars } from "./format";
+import { ShareButtons } from "./Share";
 
 /** A listing (Step 9): previews, author, sales, ratings and reviews, prices, Buy, Rent and Report. */
 export default function ListingPage() {
@@ -38,10 +39,11 @@ export default function ListingPage() {
           <h1>{l.title}</h1>
           <p className="soft">{[l.subject, l.level, l.exam].filter((s) => s !== "").join(", ")}</p>
           <p>
-            {t.by(l.author)}. {t.sales(l.sales)}. {l.stars !== null ? t.stars(l.stars, l.ratingCount) : t.noReviews}
+            {l.handle === null ? t.by(l.author) : <Link to={`/u/${l.handle}`}>{t.by(l.author)}</Link>}. {t.sales(l.sales)}. {l.stars !== null ? t.stars(l.stars, l.ratingCount) : t.noReviews}
           </p>
           {l.pricing === "free" && <span className="tag">{t.freeTag}</span>}
           {l.adultsOnly && <span className="tag">{t.adultsOnly}</span>}
+          {l.shareable && <ShareButtons path={`/notes/${l._id}`} text={t.shareText(l.title)} />}
         </header>
         <div className="listing-grid">
           <div className="stack">

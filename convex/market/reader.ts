@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { Shared } from "../packs/scope";
+import { publicName } from "./profiles";
 import { authorLabel } from "./rules";
 
 /**
@@ -29,7 +30,7 @@ export async function boughtInfo(ctx: QueryCtx, notebook: Doc<"notebooks">, shar
   const seller = await ctx.db.get(listing.sellerId);
   const profile = await ctx.db.get(notebook.profileId);
   const user = profile === null ? null : await ctx.db.get(profile.userId);
-  const author = seller?.realName ?? "";
+  const author = seller === null ? "" : publicName(seller, seller.profileId === undefined ? null : await ctx.db.get(seller.profileId));
   const purchase = shared?.purchase ?? null;
   return {
     listingId: listing._id,

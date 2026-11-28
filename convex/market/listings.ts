@@ -6,6 +6,7 @@ import { isAdminUser } from "../lib/features";
 import { MAX_NOTEBOOKS } from "../notebooks/notebooks";
 import { activePurchase, listingNotebook } from "../packs/scope";
 import { requireMarket, requireSeller } from "./access";
+import { publicListing, publicNameOf } from "./profiles";
 import { SELLER_ERRORS } from "./sellers";
 import { authorLabel, freeChapterCount, lowestPrice, MAX_FREE_CHAPTERS, MAX_PREVIEW_PAGES, MAX_PRICE_CENTS, pricingOf, priceOf, RENT_DAYS, type Prices, type Pricing } from "./rules";
 
@@ -226,8 +227,9 @@ function card(l: Doc<"listings">, author: string) {
   };
 }
 
+/** The public name: under 18s show first name and initial only (convex/market/profiles.ts). */
 async function authorOf(ctx: QueryCtx, sellerId: Id<"sellers">): Promise<string> {
-  return (await ctx.db.get(sellerId))?.realName ?? "";
+  return await publicNameOf(ctx, sellerId);
 }
 
 /**
@@ -314,6 +316,7 @@ export const page = query({
     const reporter = !entitled && listing.hiddenAt !== undefined && (await ctx.db.query("reports").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).take(200)).some((r) => r.listingId === listing._id);
     if (!entitled && !reporter) throw new ConvexError("Listing not found.");
     const author = await authorOf(ctx, listing.sellerId);
+    const sellerRow = await ctx.db.get(listing.sellerId);
     const reviews = await ctx.db.query("reviews").withIndex("by_listing", (q) => q.eq("listingId", listing._id)).order("desc").take(MAX_REVIEWS);
     const mineReviewed = (await ctx.db.query("reviews").withIndex("by_profile", (q) => q.eq("profileId", profile._id).eq("listingId", listing._id)).first()) !== null;
     const reviewers = new Map<string, string>();
@@ -350,6 +353,8 @@ export const page = query({
       notebookId: notebook?._id ?? null,
       canReview: everBought && !mineReviewed && !isSeller,
       isSeller,
+      handle: sellerRow?.deletedAt === undefined ? (sellerRow?.handle ?? null) : null,
+      shareable: publicListing(listing),
     };
   },
 });

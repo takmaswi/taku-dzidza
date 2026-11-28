@@ -446,3 +446,52 @@ describe("paid or free, free chapters and the seller's cut (28 November 2026)", 
     });
   });
 });
+
+describe("seller profiles and share links (28 November 2026)", () => {
+  test("names: under 18s show first name and initial only, and handles are letters and digits", async () => {
+    const { firstAndInitial, handleBase } = await import("../../convex/market/profiles");
+    expect(firstAndInitial("Tinashe  Moyo")).toBe("Tinashe M");
+    expect(firstAndInitial("Rudo")).toBe("Rudo");
+    expect(handleBase("Chipo Dube")).toBe("chipodube");
+    expect(handleBase("Al")).toBe("selleral");
+  });
+
+  test("a public profile and notebook open without an account and feed the share preview", async () => {
+    const t = makeT();
+    const o = await owner(t);
+    await withEnv({ ADMIN_EMAILS: o.email, MARKETPLACE_MODE: "on" }, async () => {
+      const { seller, listingId } = await liveListing(t, o);
+      await seller.as.mutation(api.market.profiles.update, { displayName: "Chipo D", bio: "Biology notes from Harare.", subjects: ["Biology", "biology", "Chemistry"], institutions: ["UZ"] });
+      const mine = await seller.as.query(api.market.profiles.mine, {});
+      expect(mine).toMatchObject({ handle: "chipodube", publicName: "Chipo D", subjects: ["Biology", "Chemistry"], institutions: ["UZ"], minor: false });
+      const p = await t.query(api.market.profiles.byHandle, { handle: "ChipoDube" });
+      expect(p).toMatchObject({ name: "Chipo D", bio: "Biology notes from Harare.", institutions: ["UZ"], listings: [expect.objectContaining({ _id: listingId })] });
+      const n = await t.query(api.market.profiles.listing, { listingId });
+      expect(n).toMatchObject({ author: "Chipo D", handle: "chipodube", pricing: "paid" });
+      expect(await t.query(api.market.profiles.listing, { listingId: "nonsense" })).toBeNull();
+      const og = await t.query(internal.market.profiles.og, { path: `/notes/${listingId}` });
+      expect(og).toMatchObject({ title: "Form 4 Biology notes by Chipo D", image: "notebook" });
+      expect(await t.query(internal.market.profiles.og, { path: "/u/chipodube" })).toMatchObject({ title: "Chipo D on Takudzidza", image: "profile" });
+      // Kept for adults only: never on a public page.
+      await t.run(async (ctx) => await ctx.db.patch(listingId, { adultsOnly: true }));
+      expect(await t.query(api.market.profiles.listing, { listingId })).toBeNull();
+      expect((await t.query(api.market.profiles.byHandle, { handle: "chipodube" }))?.listings).toEqual([]);
+    });
+    // With the marketplace off nothing is public.
+    await withEnv({ MARKETPLACE_MODE: "off" }, async () => {
+      expect(await t.query(api.market.profiles.byHandle, { handle: "chipodube" })).toBeNull();
+    });
+  });
+
+  test("an under 18 seller's profile shows first name and initial, and no school", async () => {
+    const t = makeT();
+    await withEnv({ MARKETPLACE_MODE: "on" }, async () => {
+      const teen = await makeLearner(t, 16, "Tino");
+      await addConsent(t, teen);
+      await teen.as.mutation(api.market.sellers.become, { realName: "Tinashe Moyo", payoutNumber: "", rights: true });
+      await teen.as.mutation(api.market.profiles.update, { displayName: "Tinashe Moyo the Great", bio: "Maths notes", subjects: ["Maths"], institutions: ["Prince Edward School"] });
+      expect(await teen.as.query(api.market.profiles.mine, {})).toMatchObject({ handle: "tinashem", publicName: "Tinashe M", displayName: null, institutions: [], minor: true });
+      expect(await t.query(api.market.profiles.byHandle, { handle: "tinashem" })).toMatchObject({ name: "Tinashe M", institutions: [] });
+    });
+  });
+});

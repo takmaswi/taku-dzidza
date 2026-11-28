@@ -1270,6 +1270,33 @@ export const copy = {
   },
 
   /** The notes marketplace (Step 9). */
+  share: {
+    label: "Share",
+    copy: "Copy link",
+    copied: "Link copied",
+    whatsapp: "WhatsApp",
+    linkedin: "LinkedIn",
+  },
+
+  publicPages: {
+    sellerEyebrow: "Notes by",
+    paidEyebrow: "Paid notes",
+    subjects: "Subjects:",
+    institutions: "Studies at:",
+    notebooks: "Notebooks",
+    noNotebooks: "No notebooks to show yet.",
+    openInMarket: "Open in the marketplace",
+    signUpFree: "Sign up to read it",
+    signUpPaid: "Sign up to get these notes",
+    notFound: "This page is not available",
+    notFoundLine: "The link may be old, or the notes are no longer listed.",
+    home: "Go to Takudzidza",
+    profileTitle: (name: string) => `${name} on Takudzidza`,
+    notebookTitle: (title: string, author: string) => `${title} by ${author} on Takudzidza`,
+    shareProfile: (name: string) => `Notes by ${name} on Takudzidza`,
+    shareNotebook: (title: string) => `${title} on Takudzidza`,
+  },
+
   market: {
     nav: "Marketplace",
     navShort: "Market",
@@ -1460,6 +1487,18 @@ export const copy = {
       "If you delete your account, your listings stop selling. People who bought keep their copy and rentals run to their end. We keep your name and payout number only until we have paid what we owe you.",
       "These terms are a draft and will be checked by a lawyer before payments go live.",
     ],
+    profileTitle: "Your public profile",
+    profileLine: "Anyone with the link can see your public name, bio, subjects, notebooks, badges and rating. Your real name and number stay private.",
+    profileLineMinor: "Anyone with the link can see your first name and initial, bio, subjects, notebooks, badges and rating. No photo, school or contact details are shown.",
+    publicName: "Public name",
+    bio: "Bio (optional)",
+    subjectsField: "Subjects, separated by commas",
+    institutionsField: "Institutions, separated by commas (optional)",
+    saveProfile: "Save profile",
+    profileSaved: "Saved",
+    viewProfile: "See your public profile",
+    shareListing: "Share these notes",
+    shareText: (title: string) => `${title} on Takudzidza`,
     faqTitle: "Questions about selling and sharing",
     faq: [
       { q: "How much does Takudzidza keep?", a: "20% of each paid sale or rental. You get 80%. The sell screen shows what you receive at your price before you publish. Free notebooks are not charged." },

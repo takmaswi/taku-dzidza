@@ -78,3 +78,9 @@
 .market-faq summary::-webkit-details-marker { display: none; }
 .market-faq details[open] summary svg { transform: rotate(45deg); }
 .market-faq details p { margin: 0.5rem 0 0; }
+
+/* Share buttons and the public pages (src/market/Share.tsx, src/market/PublicPages.tsx). */
+.share-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.share-row .pill { display: inline-flex; align-items: center; gap: 0.35rem; }
+.public-profile .lead, .public-notebook .listing-description { max-width: 62ch; }
+.public-profile header p, .public-notebook header p { margin: 0; }

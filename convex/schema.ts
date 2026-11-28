@@ -520,7 +520,17 @@ export default defineSchema({
     termsVersion: v.string(),
     createdAt: v.number(),
     deletedAt: v.optional(v.number()),
-  }).index("by_profile", ["profileId"]),
+    /** The public profile at /u/<handle> (convex/market/profiles.ts). Lower case letters and digits. */
+    handle: v.optional(v.string()),
+    /** Adults may choose the name shown publicly; under 18s always show first name and initial. */
+    displayName: v.optional(v.string()),
+    bio: v.optional(v.string()),
+    subjects: v.optional(v.array(v.string())),
+    /** Adults only. An under 18's school or institution is never shown publicly, so none is kept. */
+    institutions: v.optional(v.array(v.string())),
+  })
+    .index("by_profile", ["profileId"])
+    .index("by_handle", ["handle"]),
 
   /**
    * A notebook made into something to buy or rent, published like a course

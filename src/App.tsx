@@ -42,9 +42,12 @@ const Checkout = lazy(() => import("./market/Checkout"));
 const Sell = lazy(() => import("./market/Sell"));
 const SellerTerms = lazy(() => import("./market/SellerTerms"));
 const OwnerMarket = lazy(() => import("./market/OwnerMarket"));
+const PublicProfile = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicProfile })));
+const PublicNotebook = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicNotebook })));
 
 /**
- * Takudzidza routes. Public: "/", "/signin", "/contact" (and "/help", which goes there), "/privacy", "/terms" and
+ * Takudzidza routes. Public: "/", "/signin", "/contact" (and "/help", which goes there), "/privacy", "/terms",
+ * a seller's profile "/u/:handle", a notebook "/notes/:listingId" and
  * "/consent/:token" (a guardian's page, opened on their own phone). Signed in learners move
  * through setup, guardian consent (under 18), the optional onboarding, then
  * the app.
@@ -58,6 +61,8 @@ export default function App() {
         <Route path="/consent/:token" element={<Consent />} />
         <Route path="/privacy" element={<Legal page="privacy" />} />
         <Route path="/terms" element={<Legal page="terms" />} />
+        <Route path="/u/:handle" element={<PublicProfile />} />
+        <Route path="/notes/:listingId" element={<PublicNotebook />} />
         <Route
           path="*"
           element={

@@ -10,6 +10,7 @@ import { AppShell } from "../components/Layout";
 import { copy } from "../copy/en";
 import { centsText, dollars, parseDollars } from "./format";
 import { MarketFaq } from "./MarketFaq";
+import { ShareButtons } from "./Share";
 
 /** Selling notes (Step 9): becoming a seller, then listings made from the seller's notebooks and sent for approval. */
 export default function Sell() {
@@ -27,6 +28,7 @@ export default function Sell() {
         {me === undefined && <p className="app-loading">{copy.loading}</p>}
         {me?.minor === true && <p className="soft small-text">{me.seller !== null && !me.seller.payoutsAllowed ? t.minorPayoutsWaiting : t.minorSell}</p>}
         {me !== undefined && me.seller === null && <BecomeSeller />}
+        {me?.seller != null && <ProfileEditor />}
         {me?.seller != null && <Listings commissionPercent={me.commissionPercent} />}
         <p className="small-text">
           <Link to="/market/terms">{t.readTerms}</Link>
@@ -70,6 +72,82 @@ export function BecomeSeller() {
       <button type="submit" className="pill">
         {t.become}
       </button>
+      {error !== null && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+const splitTags = (text: string): string[] => text.split(",").map((s) => s.trim()).filter((s) => s !== "");
+
+/** The seller's public profile: public name (adults), bio, subjects and institutions (adults), with a link to share. */
+function ProfileEditor() {
+  const t = copy.market;
+  const mine = useQuery(api.market.profiles.mine);
+  const update = useMutation(api.market.profiles.update);
+  const [draft, setDraft] = useState<{ displayName: string; bio: string; subjects: string; institutions: string } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (mine === undefined) return null;
+  const form = draft ?? { displayName: mine.displayName ?? "", bio: mine.bio, subjects: mine.subjects.join(", "), institutions: mine.institutions.join(", ") };
+  const set = (patch: Partial<typeof form>) => (setDraft({ ...form, ...patch }), setNote(null));
+  return (
+    <form
+      className="panel stack"
+      aria-label={t.profileTitle}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError(null);
+        void update({ ...(mine.minor ? {} : { displayName: form.displayName }), bio: form.bio, subjects: splitTags(form.subjects), institutions: mine.minor ? [] : splitTags(form.institutions) })
+          .then(() => (setDraft(null), setNote(t.profileSaved)))
+          .catch((err: unknown) => setError(errorText(err, copy.errors.generic)));
+      }}
+    >
+      <h2>{t.profileTitle}</h2>
+      <p className="soft small-text">{mine.minor ? t.profileLineMinor : t.profileLine}</p>
+      {mine.minor ? (
+        <p>
+          <b>{t.publicName}:</b> {mine.publicName}
+        </p>
+      ) : (
+        <div className="field">
+          <label htmlFor="seller-public-name">{t.publicName}</label>
+          <input id="seller-public-name" type="text" maxLength={40} value={form.displayName} onChange={(e) => set({ displayName: e.target.value })} />
+        </div>
+      )}
+      <div className="field">
+        <label htmlFor="seller-bio">{t.bio}</label>
+        <textarea id="seller-bio" rows={3} maxLength={300} value={form.bio} onChange={(e) => set({ bio: e.target.value })} />
+      </div>
+      <div className="field">
+        <label htmlFor="seller-subjects">{t.subjectsField}</label>
+        <input id="seller-subjects" type="text" value={form.subjects} onChange={(e) => set({ subjects: e.target.value })} />
+      </div>
+      {!mine.minor && (
+        <div className="field">
+          <label htmlFor="seller-institutions">{t.institutionsField}</label>
+          <input id="seller-institutions" type="text" value={form.institutions} onChange={(e) => set({ institutions: e.target.value })} />
+        </div>
+      )}
+      <div className="actions">
+        <button type="submit" className="pill small">
+          {t.saveProfile}
+        </button>
+        {mine.handle !== null && (
+          <Link to={`/u/${mine.handle}`} className="pill small ghost">
+            {t.viewProfile}
+          </Link>
+        )}
+      </div>
+      {mine.handle !== null && <ShareButtons path={`/u/${mine.handle}`} text={copy.publicPages.shareProfile(mine.publicName)} />}
+      {note !== null && (
+        <p className="notice" role="status">
+          {note}
+        </p>
+      )}
       {error !== null && (
         <p className="error" role="alert">
           {error}
