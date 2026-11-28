@@ -10,7 +10,7 @@ Copy rule for anything a user reads (UI, PDFs, listings, emails): no em dashes, 
 
 "Takudzidza" is ChiShona for "we are learning". Product name: **Takudzidza by Taku**. The repo and name stay; a rename may come later, so the name lives in one config constant, never hard coded across screens.
 
-A study platform for anyone from Form 1 upward:
+A study platform for anyone who wants to study, at any level, from age 12 (DECISIONS.md, 28 November 2026):
 
 - secondary learners on ZIMSEC O Level and A Level, and Cambridge (IGCSE, AS and A Level);
 - university and college students;
@@ -18,7 +18,7 @@ A study platform for anyone from Form 1 upward:
 
 Launch market Zimbabwe; built for Southern Africa and international growth (exam boards, languages and currencies are data, not code).
 
-Family: **Amai Learn** (amayi-learn.vercel.app, ECD to Grade 7) hands children over at Form 1. **Takubasa** (takubasa.vercel.app) is the adult work and agents platform. All three share Convex, OpenRouter and the same safety and privacy patterns.
+Family: **Amai Learn** (amayi-learn.vercel.app, ECD to Grade 7) hands children over when they start secondary school. **Takubasa** (takubasa.vercel.app) is the adult work and agents platform. All three share Convex, OpenRouter and the same safety and privacy patterns.
 
 ### 1.1 Pivot from the July 2026 design
 
@@ -131,8 +131,8 @@ These are diagrams and interactive tools, not generated photos.
 - Ordinary chats: stored only inside the learner's notebook (they own it); flagged safety messages kept 30 days as in Amai Learn.
 
 ### 3.9 Business
-- Free tier, student plan paid by EcoCash, school and university licences, telecom zero rating talks.
-- Price proposal (decision D2) is in section 9 with its evidence. No billing code until D2 is signed.
+- Plans (D2, decided 28 November 2026): a 14 day trial, Weekly USD 3, Standard USD 10 a month and Pro USD 20 a month, with limits and internal spend caps in `convex/plans/config.ts`. Payments are a demo until a real provider is chosen (Paynow first). School and university licences and telecom zero rating talks come later.
+- Learners pick Fast, Smart or Deep study; the Convex env maps each to a model (MODEL_FAST, MODEL_SMART, MODEL_DEEP). Learners never see model names, dollars or tokens.
 
 ### 3.10 Study styles and personalisation
 
@@ -216,7 +216,7 @@ Same stack as Amai Learn and Takubasa so code moves byte for byte:
 - Brains: port `takubasa/convex/ai/brains.ts` naming pattern and owner decisions; the brains console and admin console come in Phase 7. Model ids are chosen in Phase 1 by checking the OpenRouter models and ZDR endpoint list on that day, not from this document.
 - Jev decision scoring (`takubasa/convex/decisions/jev.ts`): optional, `JEV_MODE=off` by default; candidate use is classifying work type (studying or assessed).
 - Image brains and Studio: **not used** (no image generation in Takudzidza).
-- Hosting: Vercel (web), Convex cloud. Env vars from Takunda: `CONVEX_DEPLOY_KEY`, Vercel project, `OPENROUTER_API_KEY`. Until they exist everything runs in mock mode.
+- Hosting: Cloudflare Workers static assets with a small Worker for share previews and the guest try page (`wrangler.jsonc`, `worker/`), deployed by Workers Builds on every push to `main`; Convex cloud, deployed separately with `npx convex deploy`. Vercel was the first host and is no longer used.
 
 Data model (first cut): `users`, `profiles` (level, board, subjects, exam dates, language, work type default, birth year), `consents`, `notebooks`, `sources`, `pages`, `chunks`, `outputs` (summary, guide, quiz, cards, mindmap, audio), `cards` (FSRS state), `attempts`, `plans`, `classes`, `classShares`, `safetyFlags`, `aiUsageDaily`, `auditLog`.
 
@@ -284,7 +284,7 @@ Credit window: this cloud credit ends 5 November 2026, 09:59 Harare. Target insi
 
 ---
 
-## 9. Pricing evidence (decision D2 is open)
+## 9. Pricing evidence (decision D2 was decided on 28 November 2026; see section 3.9)
 
 Evidence available today (section 7 and 13): Khanmigo learners about USD 4 a month; Quizlet Plus about USD 35.99 a year; Econet mobile data reported at 1 GB for USD 1 (Techzim, date of offer to re check); Paynow lists an Econet private WiFi bundle of 4 GB plus 1 GB off peak for USD 9 for 30 days. No source found for what Zimbabwean learners pay for a revision app by EcoCash. AI cost per active learner is **unknown until Phase 2 live measurements**; the price must be re checked against it.
 
@@ -305,7 +305,7 @@ Payment provider options for EcoCash: Paynow, or EcoCash's own merchant API. Cho
 |---|---|---|
 | D1 | Tutor | Tools first, one tutor voice named **Taku** (name confirmed by Takunda again on 5 November 2026) |
 | D1b | Answers or guidance | Learner toggle; default "Show me the answer" with working, "Guide me" toggle |
-| D2 | Pricing | **Open.** Free tier at launch; no billing code until Takunda decides. Paid features planned: reels, podcast, story mode |
+| D2 | Pricing | **Decided 28 November 2026.** Trial, Weekly USD 3, Standard USD 10 a month, Pro USD 20 a month (`convex/plans/config.ts`); demo payments until a provider is live. Selling and sharing notes on every plan |
 | D3 | Exams | Any course works from uploads; first syllabus packs ZIMSEC O and A Level and Cambridge; ACCA next |
 | D4 | Launch subjects | Not needed; dropped |
 | D5 | Look | Approved as given; Ink Soft added for small secondary text |
