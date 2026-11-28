@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { Search, Star, Store } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
+import { MarketFaq } from "./MarketFaq";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { AppShell } from "../components/Layout";
@@ -10,7 +11,7 @@ import { dollars } from "./format";
 
 /** The marketplace tab (Step 9): search with filters, or the Popular, New and For your exam sections. */
 
-type Card = { _id: Id<"listings">; title: string; subject: string; level: string; exam: string; author: string; sales: number; stars: number | null; reviews: number; from: number | null };
+type Card = { _id: Id<"listings">; title: string; subject: string; level: string; exam: string; author: string; sales: number; stars: number | null; reviews: number; from: number | null; free: boolean; freeChapters: number };
 
 const PRICE_OPTIONS = [
   { value: "", label: copy.market.anyPrice },
@@ -108,6 +109,7 @@ export default function Market() {
         <p className="small-text">
           <Link to="/market/terms">{t.sellerTerms}</Link>
         </p>
+        <MarketFaq />
       </div>
     </AppShell>
   );
@@ -143,7 +145,8 @@ function Cards({ cards }: { cards: Card[] }) {
               )}
               <span>{t.sales(c.sales)}</span>
             </span>
-            {c.from !== null && <span className="listing-price">{c.from === 0 ? t.free : t.from(dollars(c.from))}</span>}
+            {c.from !== null && <span className="listing-price">{c.free || c.from === 0 ? t.free : t.from(dollars(c.from))}</span>}
+            {c.freeChapters > 0 && <span className="small-text">{t.freeChaptersTag(c.freeChapters)}</span>}
           </Link>
         </li>
       ))}

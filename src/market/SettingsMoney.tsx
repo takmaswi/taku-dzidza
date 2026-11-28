@@ -65,6 +65,7 @@ function Money() {
           )}
         </div>
       )}
+      {me?.minor === true && me.seller !== null && !me.seller.payoutsAllowed && <p className="soft small-text">{t.minorPayoutsWaiting}</p>}
       {me !== undefined && me.canSell && me.seller === null && (
         <Link to="/market/sell" className="pill small ghost">
           {t.becomeSeller}

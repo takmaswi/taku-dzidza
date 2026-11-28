@@ -4,6 +4,7 @@ import { internalMutation, mutation, query, type QueryCtx } from "../_generated/
 import { aiMode } from "../lib/env";
 import { isAdminUser } from "../lib/features";
 import { requireMarket, requireMarketOwner, sellerOf } from "./access";
+import { payoutsAllowed } from "./sellers";
 import { DAY_MS, REFUND_DAYS } from "./rules";
 
 /**
@@ -84,7 +85,8 @@ export const owed = query({
     for (const s of await ctx.db.query("sellers").take(MAX_SELLERS)) {
       const { rows, ...b } = await balanceOf(ctx, s._id, now);
       if (rows.length === 0 && b.paidCents === 0) continue;
-      out.push({ sellerId: s._id, name: s.realName, payoutNumber: s.payoutNumber, deleted: s.deletedAt !== undefined, ...b });
+      const profile = s.profileId === undefined ? null : await ctx.db.get(s.profileId);
+      out.push({ sellerId: s._id, name: s.realName, payoutNumber: s.payoutNumber, deleted: s.deletedAt !== undefined, payoutsAllowed: payoutsAllowed(s, profile), ...b });
     }
     return out.sort((a, b) => b.owedCents - a.owedCents);
   },
@@ -133,6 +135,8 @@ export const MONEY_ERRORS = {
   amount: "Enter an amount above $0, no more than what is owed.",
   date: "Enter the date you paid, like 2026-11-21.",
   reference: "Enter the payment reference.",
+  guardian: "This seller is under 18. A parent or guardian must allow payouts first.",
+  number: "This seller has no mobile money number yet.",
   window: `Refunds are possible for ${REFUND_DAYS} days after a sale.`,
 } as const;
 
@@ -143,6 +147,9 @@ export const markPaid = mutation({
     await requireMarketOwner(ctx);
     const s = await ctx.db.get(args.sellerId);
     if (s === null) throw new ConvexError("Seller not found.");
+    const owner = s.profileId === undefined ? null : await ctx.db.get(s.profileId);
+    if (!payoutsAllowed(s, owner)) throw new ConvexError(MONEY_ERRORS.guardian);
+    if (s.payoutNumber === "") throw new ConvexError(MONEY_ERRORS.number);
     const b = await balanceOf(ctx, s._id, Date.now());
     if (!Number.isInteger(args.amountCents) || args.amountCents <= 0 || args.amountCents > b.owedCents) throw new ConvexError(MONEY_ERRORS.amount);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(args.paidOn) || Number.isNaN(Date.parse(args.paidOn))) throw new ConvexError(MONEY_ERRORS.date);

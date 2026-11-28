@@ -173,7 +173,7 @@ function Owed() {
   );
 }
 
-function PayRow({ row }: { row: { sellerId: Id<"sellers">; name: string; payoutNumber: string; deleted: boolean; owedCents: number; pendingCents: number; paidCents: number } }) {
+function PayRow({ row }: { row: { sellerId: Id<"sellers">; name: string; payoutNumber: string; deleted: boolean; payoutsAllowed: boolean; owedCents: number; pendingCents: number; paidCents: number } }) {
   const t = copy.market;
   const markPaid = useMutation(api.market.money.markPaid);
   const [amount, setAmount] = useState("");
@@ -186,10 +186,11 @@ function PayRow({ row }: { row: { sellerId: Id<"sellers">; name: string; payoutN
         {row.name} {row.deleted && <span className="tag">{t.deletedSeller}</span>}
       </b>
       <span className="small-text">{row.payoutNumber}</span>
+      {!row.payoutsAllowed && <span className="tag">{t.needsGuardian}</span>}
       <span className="small-text">
         {t.balanceOwed}: <b>{dollars(row.owedCents)}</b>. {t.pending}: {dollars(row.pendingCents)}. {t.paidOut}: {dollars(row.paidCents)}
       </span>
-      {row.owedCents > 0 && (
+      {row.owedCents > 0 && row.payoutsAllowed && (
         <form
           className="pay-form"
           onSubmit={(e) => {

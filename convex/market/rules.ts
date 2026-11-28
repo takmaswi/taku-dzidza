@@ -3,8 +3,14 @@
  * (DECISIONS.md, Notes marketplace).
  */
 
-/** Takudzidza keeps 20%; the seller gets 80%. */
+/**
+ * Takudzidza keeps 20%; the seller gets 80%. Shown on the sell screen before
+ * publishing, in the seller terms and in the marketplace questions; never on
+ * the landing page.
+ */
 export const COMMISSION_PERCENT = 20;
+/** Most chapters (sources) of a paid listing that can be free to read. At least one chapter always stays paid. */
+export const MAX_FREE_CHAPTERS = 10;
 /** The owner can refund a sale within this many days; until then the seller's share is pending. */
 export const REFUND_DAYS = 7;
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -18,6 +24,25 @@ export const SELLER_TERMS_VERSION = "2026-11-21";
 export function split(amountCents: number): { commissionCents: number; sellerCents: number } {
   const commissionCents = Math.round((amountCents * COMMISSION_PERCENT) / 100);
   return { commissionCents, sellerCents: amountCents - commissionCents };
+}
+
+/** What the seller receives from one sale at this price, after the commission. */
+export function sellerReceives(amountCents: number): number {
+  return split(amountCents).sellerCents;
+}
+
+export type Pricing = "paid" | "free";
+
+/** Paid or free. Listings from before the choice existed are free when they cost nothing to buy and are not rented. */
+export function pricingOf(p: { pricing?: Pricing; buyCents?: number; rentCents?: object }): Pricing {
+  if (p.pricing !== undefined) return p.pricing;
+  return p.buyCents === 0 && p.rentCents === undefined ? "free" : "paid";
+}
+
+/** How many leading chapters of a paid listing are free to read, given how many it has. A free listing has none: it is all free. */
+export function freeChapterCount(p: { pricing?: Pricing; buyCents?: number; rentCents?: object; freeChapters?: number }, chapters: number): number {
+  if (pricingOf(p) === "free") return 0;
+  return Math.max(0, Math.min(p.freeChapters ?? 0, MAX_FREE_CHAPTERS, chapters - 1));
 }
 
 export function rentKey(days: RentDays): "d7" | "d30" | "d90" {

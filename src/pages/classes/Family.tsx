@@ -17,6 +17,7 @@ export default function Family() {
   const createCode = useMutation(api.classes.guardians.createChildCode);
   const consentLink = useMutation(api.classes.guardians.consentLink);
   const decide = useMutation(api.classes.guardians.decide);
+  const allowPayouts = useMutation(api.market.sellers.allowPayouts);
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [made, setMade] = useState<{ name: string; code: string } | null>(null);
@@ -64,6 +65,20 @@ export default function Family() {
                   </ul>
                 )}
               </>
+            )}
+            {c.decides && c.seller !== null && (
+              <div className="stack-tight">
+                <h3>{t.payoutsTitle}</h3>
+                <p className="soft">{t.payoutsLine(c.firstName)}</p>
+                <p className="small-text">
+                  <b>{c.seller.payoutsAllowed ? t.payoutsOn : t.payoutsOff}</b>
+                </p>
+                <div className="actions">
+                  <button type="button" className={c.seller.payoutsAllowed ? "pill small ghost" : "pill small"} onClick={() => void allowPayouts({ childProfileId: c.childProfileId, allow: !(c.seller?.payoutsAllowed ?? false) }).catch(fail)}>
+                    {c.seller.payoutsAllowed ? t.stopPayouts : t.allowPayouts}
+                  </button>
+                </div>
+              </div>
             )}
           </section>
         ))}

@@ -83,6 +83,13 @@ export const redeemChildCode = mutation({
   },
 });
 
+/** Whether a child sells notes, and whether payouts are allowed (convex/market/sellers.ts allowPayouts). */
+async function sellerSummary(ctx: QueryCtx, childProfileId: Id<"profiles">): Promise<{ payoutsAllowed: boolean } | null> {
+  const seller = await ctx.db.query("sellers").withIndex("by_profile", (q) => q.eq("profileId", childProfileId)).first();
+  if (seller === null || seller.deletedAt !== undefined) return null;
+  return { payoutsAllowed: seller.payoutsAllowedAt !== undefined };
+}
+
 /** The guardian's family page: linked children, their class requests, and codes not used yet. */
 export const family = query({
   args: {},
@@ -99,6 +106,7 @@ export const family = query({
         consentState: child.consentState,
         decides,
         requests: decides ? await pendingClassRequests(ctx, child._id) : [],
+        seller: await sellerSummary(ctx, child._id),
       });
     }
     const now = Date.now();

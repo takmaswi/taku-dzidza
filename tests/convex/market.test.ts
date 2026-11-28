@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { MARKET_OFF } from "../../convex/market/access";
 import { DELETED_ACCOUNT, MONEY_ERRORS } from "../../convex/market/money";
 import { CHECKOUT_ERRORS } from "../../convex/market/purchases";
-import { examPaperFlag, split } from "../../convex/market/rules";
+import { examPaperFlag, freeChapterCount, pricingOf, sellerReceives, split } from "../../convex/market/rules";
 import { SELLER_ERRORS } from "../../convex/market/sellers";
 import { addConsent, makeLearner, makeT, settle, type Person, type T } from "./people";
 
@@ -100,12 +100,13 @@ describe("MARKETPLACE_MODE and TEACHER_MODE take off, admins or on", () => {
 });
 
 describe("becoming a seller and listing notes", () => {
-  test("sellers are adults with a real name, a mobile money number and the rights tick", async () => {
+  test("sellers give a real name and the rights tick; under 18s may sell too", async () => {
     const t = makeT();
     const teen = await makeLearner(t, 16);
     await addConsent(t, teen);
-    expect(await teen.as.query(api.market.sellers.me, {})).toEqual({ canSell: false, seller: null });
-    await expect(teen.as.mutation(api.market.sellers.become, { realName: "Tino Moyo", payoutNumber: "0771234567", rights: true })).rejects.toThrow(SELLER_ERRORS.adult);
+    expect(await teen.as.query(api.market.sellers.me, {})).toMatchObject({ canSell: true, minor: true, commissionPercent: 20, seller: null });
+    await teen.as.mutation(api.market.sellers.become, { realName: "Tino Moyo", payoutNumber: "", rights: true });
+    expect(await teen.as.query(api.market.sellers.me, {})).toMatchObject({ seller: { realName: "Tino Moyo", payoutNumber: "", payoutsAllowed: false } });
     const adult = await makeLearner(t, 22);
     await expect(adult.as.mutation(api.market.sellers.become, { realName: "Tino", payoutNumber: "0771234567", rights: true })).rejects.toThrow(SELLER_ERRORS.name);
     await expect(adult.as.mutation(api.market.sellers.become, { realName: "Tino Moyo", payoutNumber: "12", rights: true })).rejects.toThrow(SELLER_ERRORS.number);
@@ -376,6 +377,72 @@ describe("deleting accounts", () => {
       expect((await keeper.as.query(api.notebooks.notebooks.get, { notebookId: keeperNotebook })).sources).toHaveLength(1);
       // Money is still owed, so the owner page keeps the seller's payout details.
       expect((await o.as.query(api.market.money.owed, {}))[0]).toMatchObject({ name: "Chipo Dube", deleted: true });
+    });
+  });
+});
+
+async function profileIdOf(t: T, p: Person): Promise<Id<"profiles">> {
+  return await t.run(async (ctx) => (await ctx.db.query("profiles").withIndex("by_user", (q) => q.eq("userId", p.userId)).unique())!._id);
+}
+
+describe("paid or free, free chapters and the seller's cut (28 November 2026)", () => {
+  test("rules: what a seller receives, paid or free, and how many chapters can be free", () => {
+    expect(sellerReceives(500)).toBe(400);
+    expect(sellerReceives(299)).toBe(239);
+    expect(pricingOf({ buyCents: 0 })).toBe("free");
+    expect(pricingOf({ buyCents: 0, rentCents: { d7: 100 } })).toBe("paid");
+    expect(pricingOf({ pricing: "free", buyCents: 0 })).toBe("free");
+    expect(freeChapterCount({ pricing: "paid", buyCents: 500, freeChapters: 2 }, 5)).toBe(2);
+    // At least one chapter always stays paid.
+    expect(freeChapterCount({ pricing: "paid", buyCents: 500, freeChapters: 4 }, 3)).toBe(2);
+    expect(freeChapterCount({ pricing: "free", buyCents: 0, freeChapters: 4 }, 3)).toBe(0);
+  });
+
+  test("a free listing costs nothing; a paid one needs prices above zero and a payout number", async () => {
+    const t = makeT();
+    await withEnv({ MARKETPLACE_MODE: "on" }, async () => {
+      const seller = await makeLearner(t, 30, "Chipo Dube");
+      await seller.as.mutation(api.market.sellers.become, { realName: "Chipo Dube", payoutNumber: "", rights: true });
+      const notebookId = await seller.as.mutation(api.notebooks.notebooks.create, { title: "My biology" });
+      await seller.as.mutation(api.notebooks.sources.addText, { notebookId, title: "Leaf notes", text: NOTES });
+      await settle(t);
+      const words = { title: "Free biology", subject: "Biology", level: "O Level", exam: "", description: DESCRIPTION, previewCount: 1 };
+      const base = { notebookId, ...words };
+      await expect(seller.as.mutation(api.market.listings.create, { ...base, pricing: "paid", buyCents: 500 })).rejects.toThrow(SELLER_ERRORS.numberForPaid);
+      const id = await seller.as.mutation(api.market.listings.create, { ...base, pricing: "free", buyCents: 900 });
+      const row = await t.run(async (ctx) => await ctx.db.get(id));
+      expect(row).toMatchObject({ pricing: "free", buyCents: 0, freeChapters: 0 });
+      expect(row?.rentCents).toBeUndefined();
+      await seller.as.mutation(api.market.sellers.become, { realName: "Chipo Dube", payoutNumber: "077 123 4567", rights: true });
+      await expect(seller.as.mutation(api.market.listings.edit, { listingId: id, ...words, pricing: "paid", buyCents: 0 })).rejects.toThrow(/above \$0/);
+      await seller.as.mutation(api.market.listings.edit, { listingId: id, ...words, pricing: "paid", freeChapters: 1, buyCents: 500 });
+      expect(await t.run(async (ctx) => await ctx.db.get(id))).toMatchObject({ pricing: "paid", freeChapters: 1, buyCents: 500 });
+    });
+  });
+
+  test("an under 18 seller is owed money but is paid out only once their guardian allows it", async () => {
+    const t = makeT();
+    const o = await owner(t);
+    await withEnv({ ADMIN_EMAILS: o.email, MARKETPLACE_MODE: "on", TEACHER_MODE: "on" }, async () => {
+      const teen = await makeLearner(t, 16, "Tino");
+      await addConsent(t, teen);
+      await teen.as.mutation(api.market.sellers.become, { realName: "Tino Moyo", payoutNumber: "077 123 4567", rights: true });
+      const sellerId = await t.run(async (ctx) => (await ctx.db.query("sellers").collect())[0]._id);
+      await expect(o.as.mutation(api.market.money.markPaid, { sellerId, amountCents: 100, paidOn: "2026-11-28", reference: "EC1" })).rejects.toThrow(MONEY_ERRORS.guardian);
+      // A guardian who did not give the consent cannot decide.
+      const stranger = await makeLearner(t, 45, "Stranger");
+      await expect(stranger.as.mutation(api.market.sellers.allowPayouts, { childProfileId: await profileIdOf(t, teen), allow: true })).rejects.toThrow(SELLER_ERRORS.guardian);
+      // The guardian whose consent stands allows payouts.
+      const mum = await makeLearner(t, 44, "Rudo");
+      const mumId = await profileIdOf(t, mum);
+      await t.run(async (ctx) => {
+        const consent = (await ctx.db.query("consents").collect())[0];
+        await ctx.db.patch(consent._id, { guardianProfileId: mumId });
+      });
+      await mum.as.mutation(api.market.sellers.allowPayouts, { childProfileId: await profileIdOf(t, teen), allow: true });
+      expect(await teen.as.query(api.market.sellers.me, {})).toMatchObject({ seller: { payoutsAllowed: true } });
+      // Now the only thing stopping a payout is the balance.
+      await expect(o.as.mutation(api.market.money.markPaid, { sellerId, amountCents: 100, paidOn: "2026-11-28", reference: "EC1" })).rejects.toThrow(MONEY_ERRORS.amount);
     });
   });
 });

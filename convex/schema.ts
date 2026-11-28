@@ -511,7 +511,11 @@ export default defineSchema({
     /** Unset once the seller's account is deleted. */
     profileId: v.optional(v.id("profiles")),
     realName: v.string(),
+    /** Mobile money number for payouts. Empty for a seller who only shares free notebooks; needed before a paid listing. */
     payoutNumber: v.string(),
+    /** Under 18s: when a guardian who gave their consent allowed payouts. Until then money is owed but not paid out. */
+    payoutsAllowedAt: v.optional(v.number()),
+    payoutsAllowedBy: v.optional(v.id("profiles")),
     rightsAgreedAt: v.number(),
     termsVersion: v.string(),
     createdAt: v.number(),
@@ -537,6 +541,10 @@ export default defineSchema({
     previewCount: v.number(),
     /** Price to buy, in US cents. Unset when it can only be rented; 0 means free. */
     buyCents: v.optional(v.number()),
+    /** Paid or free, as the seller chose. Unset on listings from before 28 November 2026: free when buyCents is 0 and nothing is rented. */
+    pricing: v.optional(v.union(v.literal("paid"), v.literal("free"))),
+    /** A paid listing's first chapters (sources) anyone may read in full before buying. */
+    freeChapters: v.optional(v.number()),
     /** Rental prices in US cents, by length. */
     rentCents: v.optional(v.object({ d7: v.optional(v.number()), d30: v.optional(v.number()), d90: v.optional(v.number()) })),
     masterNotebookId: v.optional(v.id("notebooks")),

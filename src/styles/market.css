@@ -68,3 +68,13 @@
 @media print {
   .protected { display: none !important; }
 }
+
+/* Paid or free on the sell form, and the questions about selling (src/market/MarketFaq.tsx). */
+.pricing-choice { border: 0; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.pricing-choice legend { font-weight: 600; margin-bottom: 0.35rem; }
+.market-faq { margin-top: 1rem; }
+.market-faq details { padding: 0.75rem 1rem; }
+.market-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-weight: 600; cursor: pointer; list-style: none; }
+.market-faq summary::-webkit-details-marker { display: none; }
+.market-faq details[open] summary svg { transform: rotate(45deg); }
+.market-faq details p { margin: 0.5rem 0 0; }

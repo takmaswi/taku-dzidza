@@ -40,6 +40,7 @@ export default function ListingPage() {
           <p>
             {t.by(l.author)}. {t.sales(l.sales)}. {l.stars !== null ? t.stars(l.stars, l.ratingCount) : t.noReviews}
           </p>
+          {l.pricing === "free" && <span className="tag">{t.freeTag}</span>}
           {l.adultsOnly && <span className="tag">{t.adultsOnly}</span>}
         </header>
         <div className="listing-grid">
@@ -61,6 +62,21 @@ export default function ListingPage() {
                     </div>
                   </figure>
                 ))}
+              </section>
+            )}
+            {l.freeChapters.length > 0 && (
+              <section className="stack-tight" aria-label={t.freeChaptersTitle}>
+                <h2>{t.freeChaptersTitle}</h2>
+                {l.freeChapters.map((c) =>
+                  c.pages.map((p) => (
+                    <figure key={`${c.title}-${p.page}`} className="preview-page" onCopy={(e) => e.preventDefault()}>
+                      <figcaption className="soft small-text">{t.freeChapterPage(c.title, p.page)}</figcaption>
+                      <div className="reader-text">
+                        <MathText text={p.text} />
+                      </div>
+                    </figure>
+                  )),
+                )}
               </section>
             )}
             <Reviews listingId={id} reviews={l.reviews} canReview={l.canReview} />

@@ -2,7 +2,6 @@ import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { ActionCtx, QueryCtx } from "../_generated/server";
-import { isAdult } from "../classes/access";
 import { requireAdmin, requireLearner } from "../lib/access";
 import { featureOn } from "../lib/features";
 
@@ -12,7 +11,7 @@ import { featureOn } from "../lib/features";
  * them refuse while MARKETPLACE_MODE is off for this account.
  *
  *   requireMarket        anyone allowed to study (under 18s have guardian consent)
- *   requireSeller        an adult who became a seller
+ *   requireSeller        anyone who became a seller (under 18s may list; payouts wait for a guardian)
  *   requireMarketOwner   the owner (ADMIN_EMAILS, verified)
  *   requireMarketInAction / requireMarketOwnerInAction  the same from an action
  */
@@ -32,7 +31,6 @@ export async function sellerOf(ctx: QueryCtx, profile: Doc<"profiles">): Promise
 
 export async function requireSeller(ctx: QueryCtx): Promise<{ user: Doc<"users">; profile: Doc<"profiles">; seller: Doc<"sellers"> }> {
   const found = await requireMarket(ctx);
-  if (!isAdult(found.profile)) throw new ConvexError("Sellers must be 18 or older.");
   const seller = await sellerOf(ctx, found.profile);
   if (seller === null) throw new ConvexError("Become a seller first.");
   return { ...found, seller };

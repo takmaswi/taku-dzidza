@@ -6,7 +6,8 @@ import { isAdminUser } from "../lib/features";
 import { MAX_NOTEBOOKS } from "../notebooks/notebooks";
 import { activePurchase, listingNotebook } from "../packs/scope";
 import { requireMarket, requireSeller } from "./access";
-import { authorLabel, lowestPrice, MAX_PREVIEW_PAGES, MAX_PRICE_CENTS, priceOf, RENT_DAYS, type Prices } from "./rules";
+import { SELLER_ERRORS } from "./sellers";
+import { authorLabel, freeChapterCount, lowestPrice, MAX_FREE_CHAPTERS, MAX_PREVIEW_PAGES, MAX_PRICE_CENTS, pricingOf, priceOf, RENT_DAYS, type Prices, type Pricing } from "./rules";
 
 /**
  * Listings (Step 9). A seller makes a draft from one of their own notebooks,
@@ -21,6 +22,8 @@ const MAX_REVIEWS = 20;
 
 export const detailsValidator = { title: v.string(), subject: v.string(), level: v.string(), exam: v.string(), description: v.string() };
 export const pricesValidator = {
+  pricing: v.optional(v.union(v.literal("paid"), v.literal("free"))),
+  freeChapters: v.optional(v.number()),
   previewCount: v.number(),
   buyCents: v.optional(v.number()),
   rentCents: v.optional(v.object({ d7: v.optional(v.number()), d30: v.optional(v.number()), d90: v.optional(v.number()) })),
@@ -50,13 +53,27 @@ function cleanCents(n: number | undefined): number | undefined {
   return n;
 }
 
-function cleanPrices(p: { previewCount: number; buyCents?: number; rentCents?: Prices["rentCents"] }): { previewCount: number; buyCents?: number; rentCents?: Prices["rentCents"] } {
+type CleanPrices = { pricing: Pricing; freeChapters: number; previewCount: number; buyCents?: number; rentCents?: Prices["rentCents"] };
+
+/**
+ * Paid or free. A free listing costs nothing to get and is not rented. A paid
+ * one has at least one price above zero, and may make its first chapters free
+ * to read. Without a choice (older clients) a listing that costs 0 to buy and
+ * is not rented is free, as before.
+ */
+export function cleanPrices(p: { pricing?: Pricing; freeChapters?: number; previewCount: number; buyCents?: number; rentCents?: Prices["rentCents"] }): CleanPrices {
   if (!Number.isInteger(p.previewCount) || p.previewCount < 0 || p.previewCount > MAX_PREVIEW_PAGES) throw new ConvexError("Show up to 3 preview pages.");
+  const pricing = p.pricing ?? pricingOf(p);
+  if (pricing === "free") return { pricing, freeChapters: 0, previewCount: p.previewCount, buyCents: 0 };
+  const freeChapters = p.freeChapters ?? 0;
+  if (!Number.isInteger(freeChapters) || freeChapters < 0 || freeChapters > MAX_FREE_CHAPTERS) throw new ConvexError(`Make up to ${MAX_FREE_CHAPTERS} chapters free.`);
   const buyCents = cleanCents(p.buyCents);
   const rent = p.rentCents === undefined ? undefined : { d7: cleanCents(p.rentCents.d7), d30: cleanCents(p.rentCents.d30), d90: cleanCents(p.rentCents.d90) };
   const rentCents = rent === undefined || (rent.d7 === undefined && rent.d30 === undefined && rent.d90 === undefined) ? undefined : Object.fromEntries(Object.entries(rent).filter(([, c]) => c !== undefined));
   if (buyCents === undefined && rentCents === undefined) throw new ConvexError("Offer it to buy, to rent, or both.");
-  return { previewCount: p.previewCount, ...(buyCents === undefined ? {} : { buyCents }), ...(rentCents === undefined ? {} : { rentCents }) };
+  const prices = [buyCents, rentCents?.d7, rentCents?.d30, rentCents?.d90].filter((c): c is number => c !== undefined);
+  if (prices.some((c) => c === 0)) throw new ConvexError("A paid listing needs prices above $0. To give it away, choose Free.");
+  return { pricing, freeChapters, previewCount: p.previewCount, ...(buyCents === undefined ? {} : { buyCents }), ...(rentCents === undefined ? {} : { rentCents }) };
 }
 
 /** A listing the signed in seller owns. */
@@ -96,6 +113,8 @@ export const mine = query({
         previewCount: l.previewCount,
         buyCents: l.buyCents ?? null,
         rentCents: l.rentCents ?? null,
+        pricing: pricingOf(l),
+        freeChapters: l.freeChapters ?? 0,
         status: l.status,
         version: l.version,
         waiting: l.pendingAt !== undefined,
@@ -119,6 +138,7 @@ export const create = mutation({
     if (count >= MAX_LISTINGS) throw new ConvexError(`You can have up to ${MAX_LISTINGS} listings.`);
     const details = cleanDetails(args);
     const prices = cleanPrices(args);
+    if (prices.pricing === "paid" && seller.payoutNumber === "") throw new ConvexError(SELLER_ERRORS.numberForPaid);
     return await ctx.db.insert("listings", {
       sellerId: seller._id,
       profileId: profile._id,
@@ -141,9 +161,10 @@ export const create = mutation({
 export const edit = mutation({
   args: { listingId: v.id("listings"), ...detailsValidator, ...pricesValidator },
   handler: async (ctx, args) => {
-    const { listing } = await ownListing(ctx, args.listingId);
+    const { listing, seller } = await ownListing(ctx, args.listingId);
     if (listing.status === "removed") throw new ConvexError("This listing was taken down.");
     const prices = cleanPrices(args);
+    if (prices.pricing === "paid" && seller.payoutNumber === "") throw new ConvexError(SELLER_ERRORS.numberForPaid);
     const details = cleanDetails(args);
     await ctx.db.patch(listing._id, { ...prices, buyCents: prices.buyCents, rentCents: prices.rentCents, ...(listing.status === "draft" ? details : {}) });
     return null;
@@ -197,6 +218,8 @@ function card(l: Doc<"listings">, author: string) {
     stars: l.ratingCount === 0 ? null : Math.round((l.ratingSum / l.ratingCount) * 10) / 10,
     reviews: l.ratingCount,
     from: lowestPrice(l),
+    free: pricingOf(l) === "free",
+    freeChapters: freeChapterCount(l, l.sourceIds.length),
     buy: l.buyCents !== undefined,
     rent: l.rentCents !== undefined,
     liveAt: l.liveAt ?? l.createdAt,
@@ -260,6 +283,21 @@ async function previews(ctx: QueryCtx, listing: Doc<"listings">): Promise<{ titl
   return out;
 }
 
+const MAX_FREE_PAGES = 60;
+
+/** The free chapters of a paid listing, whole, for anyone to read before buying. */
+async function freeChapterPages(ctx: QueryCtx, listing: Doc<"listings">): Promise<{ title: string; pages: { page: number; text: string }[] }[]> {
+  const count = freeChapterCount(listing, listing.sourceIds.length);
+  const out = [];
+  for (const id of listing.sourceIds.slice(0, count)) {
+    const s = await ctx.db.get(id);
+    if (s === null || s.deletingAt !== undefined) continue;
+    const pages = await ctx.db.query("pages").withIndex("by_source_page", (q) => q.eq("sourceId", s._id)).take(MAX_FREE_PAGES);
+    out.push({ title: s.title, pages: pages.map((p) => ({ page: p.page, text: p.text })) });
+  }
+  return out;
+}
+
 /** The listing page: previews, author, sales, ratings and reviews, prices, and what this viewer has. */
 export const page = query({
   args: { listingId: v.id("listings") },
@@ -301,6 +339,8 @@ export const page = query({
       ratingCount: listing.ratingCount,
       reviews: reviews.map((r) => ({ _id: r._id, stars: r.stars, text: r.text, by: reviewers.get(r.profileId) ?? "", createdAt: r.createdAt })),
       previews: entitled ? await previews(ctx, listing) : [],
+      pricing: pricingOf(listing),
+      freeChapters: entitled && purchase === null ? await freeChapterPages(ctx, listing) : [],
       buyCents: priceOf(listing, "buy"),
       rent: RENT_DAYS.map((days) => ({ days, cents: priceOf(listing, "rent", days) })).filter((r): r is { days: (typeof RENT_DAYS)[number]; cents: number } => r.cents !== null),
       forSale: forSale(listing, profile),
