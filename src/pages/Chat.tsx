@@ -26,6 +26,8 @@ import { MathText } from "../components/MathText";
 import { NotebookPickerSheet, NotebooksChip, PickedChips } from "../components/NotebookPicker";
 import type { Citation } from "./notebook/NotebookChat";
 import { SourcePage } from "./notebook/SourcePage";
+import { AttachButton, AttachTray, SentAttachments } from "../components/Attach";
+import { useAttachments } from "../components/useAttach";
 
 /** Replies this old that never finished have lost their server, so the dots stop. */
 const STUCK_MS = 3 * 60 * 1000;
@@ -67,6 +69,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   const [draftIds, setDraftIds] = useState<Id<"notebooks">[]>([]);
   const [picking, setPicking] = useState(false);
   const [citation, setCitation] = useState<Citation | null>(null);
+  const files = useAttachments();
   const picked = id === undefined ? (pickable ?? []).filter((n) => draftIds.includes(n.notebookId)) : (data?.picked ?? []);
   const pickedIds = picked.map((n) => n.notebookId);
   const changePicked = (ids: Id<"notebooks">[]) => {
@@ -94,21 +97,22 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   // The question shows at once; its saved copy replaces this as soon as it arrives.
   const showPending = pending !== null && !messages.some((m) => m.role === "learner" && m.text === pending);
 
-  const submit = async (text: string) => {
+  const submit = async (text: string, withFiles = false) => {
     const q = text.trim();
-    if (q.length === 0 || pending !== null) return;
+    if ((q.length === 0 && !(withFiles && files.has)) || pending !== null) return;
+    const attached = withFiles ? files.take() : { ids: [], saveToNotes: false, firstName: null };
     setPending(q);
     setMessage("");
     setError(null);
     try {
       track("chat_sent");
       // A new chat exists first, so the reply can be watched as it arrives.
-      const newId = id ?? (await start({ message: q, notebookIds: draftIds }));
+      const newId = id ?? (await start({ message: q || (attached.firstName ?? ""), notebookIds: draftIds }));
       if (id === undefined) {
         setDraftIds([]);
         navigate(`/chat/${newId}`, { replace: true });
       }
-      await send({ chatId: newId, message: q, studyMode, depth });
+      await send({ chatId: newId, message: q, studyMode, depth, ...(attached.ids.length > 0 ? { attachmentIds: attached.ids, saveToNotes: attached.saveToNotes } : {}) });
     } catch (e) {
       setError(errorText(e, copy.errors.generic));
       setMessage(q);
@@ -197,7 +201,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                 </div>
               )}
               {messages.map((m, i) => {
-                if (m.role === "learner") return <LearnerBubble key={m._id} text={m.text} testId="chat-learner" />;
+                if (m.role === "learner") return <LearnerBubble key={m._id} text={m.text} testId="chat-learner" attachments={<SentAttachments items={data?.attached[m._id] ?? []} />} />;
                 const stuck = m.streaming === true && now - m.createdAt > STUCK_MS;
                 const live = m.streaming === true && !stuck;
                 return (
@@ -245,8 +249,12 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                 placeholder={t.placeholder}
                 value={message}
                 onChange={setMessage}
-                onSend={() => void submit(message)}
+                onSend={() => void submit(message, true)}
                 busy={pending !== null}
+                attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={pending !== null} />}
+                tray={<AttachTray items={files.items} onRemove={files.remove} saveToNotes={files.saveToNotes} onSaveToNotes={files.setSaveToNotes} />}
+                hasAttachment={files.has}
+                waiting={files.uploading}
                 sendLabel={t.send}
                 answerMode={profile.answerMode}
                 onAnswerMode={(answerMode) => void setAnswerMode({ answerMode })}
@@ -254,9 +262,9 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                 onStudyMode={setStudyMode}
                 notebooks={<NotebooksChip count={picked.length} onOpen={() => setPicking(true)} />}
               />
-              {error !== null && (
+              {(error ?? files.problem) !== null && (
                 <p className="error" role="alert">
-                  {error}
+                  {error ?? files.problem}
                 </p>
               )}
             </div>

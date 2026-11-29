@@ -50,6 +50,10 @@ export function Composer({
   onStudyMode,
   notebooks,
   extra,
+  attach,
+  tray,
+  hasAttachment = false,
+  waiting = false,
 }: {
   id: string;
   label: string;
@@ -68,16 +72,25 @@ export function Composer({
   /** Ask Taku's "Use my notebooks" chip, beside the mode chips. */
   notebooks?: ReactNode;
   extra?: ReactNode;
+  /** The paperclip (src/components/Attach.tsx), first in the bar. */
+  attach?: ReactNode;
+  /** Attachments waiting to go, above the text. */
+  tray?: ReactNode;
+  /** An attachment can be sent with no words. */
+  hasAttachment?: boolean;
+  /** An attachment is still uploading: send waits. */
+  waiting?: boolean;
 }) {
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
   const [depth, setDepth] = useDepth();
   const plan = useQuery(api.plans.gate.status);
   const locked = (d: (typeof DEPTHS)[number]) => plan?.on === true && d !== "fast" && !plan.depths.includes(d);
-  const empty = value.trim().length === 0;
+  const empty = value.trim().length === 0 && !hasAttachment;
+  const blocked = empty || busy || waiting;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!empty && !busy) onSend();
+    if (!blocked) onSend();
   };
   return (
     <form
@@ -89,6 +102,7 @@ export function Composer({
         if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
       }}
     >
+      {tray}
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -103,11 +117,12 @@ export function Composer({
         onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            if (!empty && !busy) onSend();
+            if (!blocked) onSend();
           }
         }}
       />
       <div className="composer-bar">
+        {attach}
         {sourceMode !== undefined && onSourceMode !== undefined && (
           <Menu
             className="chip-menu"
@@ -184,7 +199,7 @@ export function Composer({
         {notebooks}
         <span className="spacer" />
         {extra}
-        <button type="submit" className="send" aria-label={sendLabel} disabled={busy || empty}>
+        <button type="submit" className="send" aria-label={sendLabel} disabled={blocked}>
           <ArrowUp size={18} aria-hidden="true" />
           <span className="send-label">{sendLabel}</span>
         </button>

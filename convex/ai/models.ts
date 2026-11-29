@@ -68,6 +68,17 @@ function chainFrom(raw: string | undefined): string[] {
   return [...new Set((raw ?? "").split(",").map((m) => m.trim()).filter((m) => m.length > 0))];
 }
 
+/**
+ * The chain for a call that carries a photo or a file (Ask Taku attachments,
+ * reading sources), when MODEL_VISION is set: for a MODEL_FAST or MODEL_MAIN
+ * that reads text only. Unset, the tier's own chain is used; the default
+ * models take images and files (models endpoint, input_modalities text,
+ * image and file, read 29 November 2026).
+ */
+export function visionChain(): string[] {
+  return chainFrom(env("MODEL_VISION"));
+}
+
 export function modelChain(tier: Tier): string[] {
   for (const name of TIER_ENV[tier]) {
     const chain = chainFrom(env(name));

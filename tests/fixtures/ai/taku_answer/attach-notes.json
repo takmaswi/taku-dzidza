@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "answer", "question": "Help me with what I attached.", "sourceMode": "mine_plus", "answerMode": "answer", "from": "attach" },
+  "response": { "content": "{\"parts\": [{\"text\": \"Your notes say chlorophyll absorbs the light plants use to make glucose.\", \"ref\": \"S1\", \"page\": 1, \"quote\": \"Chlorophyll in the chloroplasts absorbs the light\"}], \"missing\": \"\"}", "usage": { "promptTokens": 900, "completionTokens": 80 } }
+}

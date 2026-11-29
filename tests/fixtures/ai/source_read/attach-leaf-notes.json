@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "transcribe", "name": "leaf.jpg", "bytes": 1234 },
+  "response": { "content": "{\"pages\": [\"Photosynthesis. Chlorophyll in the chloroplasts absorbs the light that plants use to make glucose.\"]}", "usage": { "promptTokens": 1500, "completionTokens": 60 } }
+}

@@ -3,10 +3,11 @@
 import { v } from "convex/values";
 import { internalAction } from "../_generated/server";
 import { docxPages } from "./docx";
+import { pptxPages } from "./pptx";
 
 /**
  * Text from uploaded files with no AI call, in the Node runtime (pdf.js, and
- * DecompressionStream for Word files). Pages of a PDF that are scans come
+ * DecompressionStream for Word files and slides). Pages of a PDF that are scans come
  * back nearly empty; convex/notebooks/read.ts then asks the model to read them.
  */
 
@@ -44,5 +45,14 @@ export const docx = internalAction({
     const blob = await ctx.storage.get(args.storageId);
     if (blob === null) return [];
     return (await docxPages(new Uint8Array(await blob.arrayBuffer()))).pages;
+  },
+});
+
+export const pptx = internalAction({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, args): Promise<string[]> => {
+    const blob = await ctx.storage.get(args.storageId);
+    if (blob === null) return [];
+    return await pptxPages(new Uint8Array(await blob.arrayBuffer()));
   },
 });

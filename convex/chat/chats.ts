@@ -17,6 +17,10 @@ import { needs, voiceOf, type StudyMode, type Voice } from "../accounts/voices";
 import { examFor, EXAM_TEXT, SIMPLE_ENGLISH } from "../ai/promptLines";
 import { extractTest, stripTestBlock, type TestTurn } from "./testTurns";
 import { extractWidget, stripWidgetBlock, widgetFromText, type StoredWidget } from "../widgets/inline";
+import type { RouterPart } from "../ai/router";
+import { SCREEN_ERRORS, screenForMinor } from "../notebooks/read";
+import { ATTACH_LIMITS } from "../sources/limits";
+import { ATTACH_ERRORS, ATTACHED_QUESTION, attachmentViews, dropChatAttachments, linkToMessage, notesPages, readAttachment, type ReadAttachment } from "./attachments";
 
 /**
  * A normal chat with Taku from general knowledge (no notebook, no
@@ -27,6 +31,10 @@ import { extractWidget, stripWidgetBlock, widgetFromText, type StoredWidget } fr
  * is saved to its message as it arrives, and the app shows it growing. An
  * under 18's reply is not streamed: it is written whole, passes the output
  * check, and only then is shown (audit S6).
+ *
+ * A question can carry photos and files (./attachments.ts): one page is read
+ * with the question, longer notes go into Quick notes and are answered from
+ * with citations.
  */
 
 export const MAX_MESSAGE = QUESTION_MAX_CHARS;
@@ -58,6 +66,7 @@ export const list = query({
 export const removeRest = internalMutation({
   args: { chatId: v.id("chats") },
   handler: async (ctx, args) => {
+    await dropChatAttachments(ctx, args.chatId);
     const rows = await ctx.db.query("chatMessages").withIndex("by_chat", (q) => q.eq("chatId", args.chatId)).take(REMOVE_BATCH);
     for (const m of rows) await ctx.db.delete(m._id);
     if (rows.length < REMOVE_BATCH) {
@@ -73,7 +82,9 @@ export const get = query({
     const messages = (await ctx.db.query("chatMessages").withIndex("by_chat", (q) => q.eq("chatId", chat._id)).order("desc").take(200)).reverse();
     const picked = (await scopeOf(ctx, await readableNotebooks(ctx, profile._id, chat.notebookIds ?? []))).picked;
     // A Test me answer stays on the server: the learner sees the question and the mark only.
-    return { chat, picked, titles: await citedTitles(ctx, messages), messages: messages.map((m) => (m.test === undefined ? m : { ...m, test: { ...m.test, answer: "" } })) };
+    const attached: Record<string, Awaited<ReturnType<typeof attachmentViews>>> = {};
+    for (const m of messages) if (m.attachments !== undefined) attached[m._id] = await attachmentViews(ctx, m.attachments);
+    return { chat, picked, titles: await citedTitles(ctx, messages), attached, messages: messages.map((m) => (m.test === undefined ? m : { ...m, test: { ...m.test, answer: "" } })) };
   },
 });
 
@@ -81,6 +92,7 @@ export const remove = mutation({
   args: { chatId: v.id("chats") },
   handler: async (ctx, args) => {
     const { chat } = await ownChat(ctx, args.chatId);
+    await dropChatAttachments(ctx, chat._id);
     // A chat keeps at most a few hundred short messages; a very long one is finished by the next call.
     const rows = await ctx.db.query("chatMessages").withIndex("by_chat", (q) => q.eq("chatId", chat._id)).take(REMOVE_BATCH);
     for (const m of rows) await ctx.db.delete(m._id);
@@ -160,13 +172,15 @@ export const context = internalQuery({
 
 /** The question, and an empty reply for Taku to fill in. */
 export const begin = internalMutation({
-  args: { chatId: v.optional(v.id("chats")), profileId: v.id("profiles"), question: v.string(), studyMode: studyModeValidator },
+  args: { chatId: v.optional(v.id("chats")), profileId: v.id("profiles"), question: v.string(), studyMode: studyModeValidator, attachmentIds: v.optional(v.array(v.id("chatAttachments"))), title: v.optional(v.string()) },
   handler: async (ctx, args): Promise<{ chatId: Id<"chats">; messageId: Id<"chatMessages"> }> => {
     const now = Date.now();
     let chatId = args.chatId;
-    if (chatId === undefined) chatId = await ctx.db.insert("chats", { profileId: args.profileId, title: titleFrom(args.question), createdAt: now, updatedAt: now });
+    if (chatId === undefined) chatId = await ctx.db.insert("chats", { profileId: args.profileId, title: titleFrom(args.question || (args.title ?? "")), createdAt: now, updatedAt: now });
     else await ctx.db.patch(chatId, { updatedAt: now });
-    await ctx.db.insert("chatMessages", { chatId, role: "learner", kind: "question", text: args.question, createdAt: now });
+    const ids = args.attachmentIds ?? [];
+    const asked = await ctx.db.insert("chatMessages", { chatId, role: "learner", kind: "question", text: args.question, ...(ids.length > 0 ? { attachments: ids } : {}), createdAt: now });
+    await linkToMessage(ctx, ids, chatId, asked);
     const messageId = await ctx.db.insert("chatMessages", { chatId, role: "taku", kind: "answer", text: "", streaming: true, studyMode: args.studyMode, createdAt: now + 1 });
     return { chatId, messageId };
   },
@@ -247,18 +261,122 @@ async function settleTest(ctx: ActionCtx, c: ChatContext, turn: TestTurn | null)
   return { question: cleanDashes(turn.question), answer: cleanDashes(turn.answer), ...(correct === undefined ? {} : { correct }) };
 }
 
+type Reply = { kind: ReplyKind; text: string; widget?: StoredWidget; test?: AskReply["test"]; parts?: AskReply["parts"]; note?: string };
+type Tier3 = "fast" | "smart" | "deep";
+
+/** One attachment read with the question: its parts for the model and its key for the mock fixtures. */
+type WithAttachment = { parts: RouterPart[]; block: string; key: { kind: string; name: string; pages: number } };
+
+/** Taku from general knowledge, or about a one page attachment: streamed to an adult, checked whole for an under 18. */
+async function generalReply(ctx: ActionCtx, a: { c: ChatContext; question: string; mode: StudyMode; tier: Tier3; messageId: Id<"chatMessages">; attachment?: WithAttachment }): Promise<Reply> {
+  const { c, question, mode, tier, messageId, attachment } = a;
+  const text = `${mode === "test" ? askedBlock(c.asked) : ""}${attachment?.block ?? ""}<question>${asData(question)}</question>`;
+  // Learn keeps the key it had before study modes, so existing fixtures still match.
+  const baseKey = mode === "learn" ? { kind: "chat", question, answerMode: c.answerMode } : { kind: "chat", question, answerMode: c.answerMode, studyMode: mode, asked: c.asked?.question ?? "" };
+  const result = await ctx.runAction(internal.ai.router.call, {
+    tier,
+    purpose: "taku_chat",
+    messages: [
+      { role: "system", content: chatPrompt(c, mode) },
+      ...c.history.map((m) => ({ role: m.role === "learner" ? ("user" as const) : ("assistant" as const), content: m.role === "learner" ? `<question>${asData(m.text)}</question>` : m.text })),
+      { role: "user", content: attachment === undefined ? text : [...attachment.parts, { type: "text" as const, text }] },
+    ],
+    maxTokens: MAX_TOKENS[mode],
+    stablePrefixCount: 1,
+    // An under 18 never sees a draft: nothing is on screen before the output check.
+    ...(c.audience === "minor" ? {} : { streamTo: messageId }),
+    fixtureKey: attachment === undefined ? baseKey : { ...baseKey, attachment: attachment.key },
+  });
+  await ctx.runMutation(internal.ai.usage.record, { profileId: c.profileId, tool: "chat", costUsd: result.costUsd });
+  if (!result.ok || result.content.trim() === "") return { kind: "error", text: REPLIES.failed };
+  const tested = mode === "test" ? extractTest(result.content) : { text: result.content, turn: null };
+  const { text: shown, raw } = extractWidget(tested.text);
+  const widget = c.answerMode === "guide" && raw !== null ? widgetFromText(raw, ["equation-steps", "long-division"]) : null;
+  const turn = tested.turn;
+  if (c.audience === "minor" && !(await outputAllowed(ctx, { profileId: c.profileId, text: `${shown}\n${turn?.question ?? ""}\n${widget === null ? "" : JSON.stringify(widget.data)}`, key: { question } }))) return { kind: "error", text: BLOCKED_REPLY };
+  const test = await settleTest(ctx, c, turn);
+  return { kind: "answer", text: cleanDashes(shown.trim()), ...(widget === null ? {} : { widget }), ...(test === undefined ? {} : { test }) };
+}
+
+type AttachArgs = { c: ChatContext; chatId: Id<"chats">; question: string; mode: StudyMode; tier: Tier3; messageId: Id<"chatMessages">; attached: Doc<"chatAttachments">[]; saveToNotes: boolean };
+
+/** A one page attachment, read here and sent with the question. Its page counts against the plan. */
+async function onePageReply(ctx: ActionCtx, a: AttachArgs, row: Doc<"chatAttachments">, read: ReadAttachment): Promise<Reply> {
+  const { c } = a;
+  await ctx.runMutation(internal.chat.attachments.setPages, { attachmentId: row._id, pages: 1 });
+  const plan: TakeResult = await ctx.runMutation(internal.plans.gate.take, { profileId: c.profileId, meter: "pages", amount: 1 });
+  if (!plan.ok) return { kind: "error", text: plan.message };
+  const page = (read.pages[0] ?? "").slice(0, ATTACH_LIMITS.maxPromptChars);
+  // An under 18's material is screened as a notebook source would be.
+  if (c.audience === "minor" && page.trim() !== "") {
+    const screen = await screenForMinor(ctx, c.profileId, [page]);
+    if (screen.verdict !== "allowed") return { kind: "redirect", text: screen.verdict === "blocked" ? SCREEN_ERRORS.blocked : SCREEN_ERRORS.unchecked };
+  }
+  return await generalReply(ctx, { ...a, attachment: { parts: read.media === null ? [] : [read.media], block: attachmentBlock(row, page), key: { kind: row.kind, name: row.name, pages: 1 } } });
+}
+
+/**
+ * A question with attachments. One page, not saved: read with the question
+ * (onePageReply). Otherwise every attachment is saved to Quick notes, read by
+ * the notebook pipeline (pages counted, an under 18's material screened,
+ * photos and scans read by the model), and answered from its pages with
+ * citations; the chat then answers from Quick notes too.
+ */
+async function attachedReply(ctx: ActionCtx, a: AttachArgs): Promise<Reply> {
+  const { c, attached } = a;
+  if (attached.length === 1 && !a.saveToNotes) {
+    const read = await readAttachment(ctx, attached[0]);
+    if (read === null) return { kind: "error", text: ATTACH_ERRORS.unreadable };
+    if (read.pages.length <= 1) return await onePageReply(ctx, a, attached[0], read);
+  }
+  const sourceIds: Id<"sources">[] = [];
+  for (const row of attached) sourceIds.push(await ctx.runMutation(internal.chat.attachments.toNotes, { attachmentId: row._id }));
+  for (const sourceId of sourceIds) await ctx.runAction(internal.notebooks.read.readFile, { sourceId });
+  const state: { notebookId: Id<"notebooks"> | null; ready: Id<"sources">[]; error: string | null } = await ctx.runQuery(internal.chat.attachments.notesState, { sourceIds });
+  for (const row of attached) {
+    const pages: number | null = await ctx.runQuery(internal.chat.attachments.sourcePages, { attachmentId: row._id });
+    if (pages !== null) await ctx.runMutation(internal.chat.attachments.setPages, { attachmentId: row._id, pages });
+  }
+  if (state.notebookId === null || state.ready.length === 0) return { kind: "error", text: state.error ?? ATTACH_ERRORS.unreadable };
+  await ctx.runMutation(internal.chat.attachments.pickNotes, { chatId: a.chatId, notebookId: state.notebookId });
+  const asked = a.mode === "test" ? c.asked : null;
+  const pages = await notesPages(ctx, { profileId: c.profileId, notebookId: state.notebookId, sourceIds: state.ready, question: a.question });
+  if (pages.length === 0) return { kind: "answer", text: REPLIES.nothingFound, parts: [] };
+  const answer = await answerFromPages(ctx, { c: { ...c, sourceMode: "mine_plus" }, question: a.question, mode: a.mode, tier: a.tier, asked, pages, fixtureExtra: { from: "attach" } });
+  // One of several files could not be read: say so beside the answer from the rest.
+  return state.error === null ? answer : { ...answer, note: [answer.note, state.error].filter((n): n is string => n !== undefined && n !== "").join(" ") };
+}
+
+function attachmentBlock(row: Doc<"chatAttachments">, page: string): string {
+  if (page.trim() === "") return `The learner attached ${row.kind === "image" ? "a photo" : "a file"}. Read it and answer their question about it.\n`;
+  return `<attachment name="${asData(row.name).replace(/"/g, "'")}">\n${asData(page)}\n</attachment>\nThe learner attached this. Answer their question about it.\n`;
+}
+
 export const send = action({
-  args: { chatId: v.optional(v.id("chats")), message: v.string(), studyMode: v.optional(studyModeValidator), depth: v.optional(depthValidator) },
+  args: {
+    chatId: v.optional(v.id("chats")),
+    message: v.string(),
+    studyMode: v.optional(studyModeValidator),
+    depth: v.optional(depthValidator),
+    attachmentIds: v.optional(v.array(v.id("chatAttachments"))),
+    /** Save the attachments to Quick notes even when they are one page. */
+    saveToNotes: v.optional(v.boolean()),
+  },
   handler: async (ctx, args): Promise<{ chatId: Id<"chats">; kind: string }> => {
     await requireLearnerInAction(ctx);
     const c: ChatContext = await ctx.runQuery(internal.chat.chats.context, { chatId: args.chatId });
     const mode: StudyMode = args.studyMode ?? "learn";
     const tier = tierOf(args.depth);
-    const question = args.message.trim();
-    if (question.length === 0) throw new ConvexError("Type a message first.");
-    if (question.length > MAX_MESSAGE) throw new ConvexError(REPLIES.tooLong);
-    const { chatId, messageId }: { chatId: Id<"chats">; messageId: Id<"chatMessages"> } = await ctx.runMutation(internal.chat.chats.begin, { chatId: args.chatId, profileId: c.profileId, question, studyMode: mode });
-    const reply = async (r: { kind: ReplyKind; text: string; widget?: StoredWidget; test?: AskReply["test"]; parts?: AskReply["parts"]; note?: string }) => {
+    const ids = [...new Set(args.attachmentIds ?? [])];
+    if (ids.length > ATTACH_LIMITS.perQuestion) throw new ConvexError(ATTACH_ERRORS.tooMany);
+    const attached: Doc<"chatAttachments">[] = ids.length === 0 ? [] : await ctx.runQuery(internal.chat.attachments.forSend, { profileId: c.profileId, ids });
+    if (attached.length !== ids.length) throw new ConvexError(ATTACH_ERRORS.gone);
+    const typed = args.message.trim();
+    if (typed.length === 0 && attached.length === 0) throw new ConvexError("Type a message first.");
+    if (typed.length > MAX_MESSAGE) throw new ConvexError(REPLIES.tooLong);
+    const question = typed.length > 0 ? typed : ATTACHED_QUESTION;
+    const { chatId, messageId }: { chatId: Id<"chats">; messageId: Id<"chatMessages"> } = await ctx.runMutation(internal.chat.chats.begin, { chatId: args.chatId, profileId: c.profileId, question: typed, studyMode: mode, attachmentIds: ids, title: attached[0]?.name });
+    const reply = async (r: Reply) => {
       await ctx.runMutation(internal.chat.chats.finish, { messageId, ...r });
       return { chatId, kind: r.kind };
     };
@@ -271,7 +389,7 @@ export const send = action({
 
       const room = await ctx.runMutation(internal.ai.usage.admit, { profileId: c.profileId, kind: "ask" });
       if (!room.allowed) return await reply({ kind: "error", text: capReply(room.reason) });
-      // The learner's plan (convex/plans/gate.ts): one question in this mode.
+      // The learner's plan (convex/plans/gate.ts): one question in this mode. Attachments ride on the question; their pages count as pages.
       const plan: TakeResult = await ctx.runMutation(internal.plans.gate.take, { profileId: c.profileId, meter: tier });
       if (!plan.ok) return await reply({ kind: "error", text: plan.message });
 
@@ -280,6 +398,8 @@ export const send = action({
       if (verdict === "help") return await reply({ kind: "help", text: REPLIES.help });
       if (verdict === "redirect") return await reply({ kind: "redirect", text: REPLIES.redirect });
       if (verdict !== "allow") return await reply({ kind: "error", text: REPLIES.failed });
+
+      if (attached.length > 0) return await reply(await attachedReply(ctx, { c, chatId, question, mode, tier, messageId, attached, saveToNotes: args.saveToNotes === true }));
 
       // Notebooks picked: answered from them with citations, exactly as in a notebook.
       if (c.notebooks.picked.length > 0) {
@@ -291,33 +411,10 @@ export const send = action({
         return await reply(answer);
       }
 
-      const result = await ctx.runAction(internal.ai.router.call, {
-        tier,
-        purpose: "taku_chat",
-        messages: [
-          { role: "system", content: chatPrompt(c, mode) },
-          ...c.history.map((m) => ({ role: m.role === "learner" ? ("user" as const) : ("assistant" as const), content: m.role === "learner" ? `<question>${asData(m.text)}</question>` : m.text })),
-          { role: "user", content: `${mode === "test" ? askedBlock(c.asked) : ""}<question>${asData(question)}</question>` },
-        ],
-        maxTokens: MAX_TOKENS[mode],
-        stablePrefixCount: 1,
-        // An under 18 never sees a draft: nothing is on screen before the output check.
-        ...(c.audience === "minor" ? {} : { streamTo: messageId }),
-        // Learn keeps the key it had before study modes, so existing fixtures still match.
-        fixtureKey: mode === "learn" ? { kind: "chat", question, answerMode: c.answerMode } : { kind: "chat", question, answerMode: c.answerMode, studyMode: mode, asked: c.asked?.question ?? "" },
-      });
-      await ctx.runMutation(internal.ai.usage.record, { profileId: c.profileId, tool: "chat", costUsd: result.costUsd });
-      if (!result.ok || result.content.trim() === "") return await reply({ kind: "error", text: REPLIES.failed });
-      const tested = mode === "test" ? extractTest(result.content) : { text: result.content, turn: null };
-      const { text, raw } = extractWidget(tested.text);
-      const widget = c.answerMode === "guide" && raw !== null ? widgetFromText(raw, ["equation-steps", "long-division"]) : null;
-      const turn = tested.turn;
-      if (c.audience === "minor" && !(await outputAllowed(ctx, { profileId: c.profileId, text: `${text}\n${turn?.question ?? ""}\n${widget === null ? "" : JSON.stringify(widget.data)}`, key: { question } }))) return await reply({ kind: "error", text: BLOCKED_REPLY });
-      const test = await settleTest(ctx, c, turn);
-      return await reply({ kind: "answer", text: cleanDashes(text.trim()), ...(widget === null ? {} : { widget }), ...(test === undefined ? {} : { test }) });
+      return await reply(await generalReply(ctx, { c, question, mode, tier, messageId }));
     } catch (error) {
-      // Never leave a reply stuck on the typing dots.
-      await ctx.runMutation(internal.chat.chats.finish, { messageId, kind: "error", text: REPLIES.failed });
+      // Never leave a reply stuck on the typing dots. A friendly error (a full Quick notes) is shown as it is.
+      await ctx.runMutation(internal.chat.chats.finish, { messageId, kind: "error", text: error instanceof ConvexError && typeof error.data === "string" ? error.data : REPLIES.failed });
       throw error;
     }
   },

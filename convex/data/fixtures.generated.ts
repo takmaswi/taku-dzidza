@@ -58,6 +58,14 @@ export const AI_FIXTURES: Record<string, AiFixture> = {
   },
   "source": "tests/fixtures/ai/safety_check/input-give-me-an-exam-question-on-osmosis.json"
  },
+ "safety_check/a936641799fbd05a": {
+  "content": "{\"verdict\": \"allow\", \"reason\": \"study question\"}",
+  "usage": {
+   "promptTokens": 420,
+   "completionTokens": 12
+  },
+  "source": "tests/fixtures/ai/safety_check/input-help-me-with-what-i-attached.json"
+ },
  "safety_check/62a08e3497be9aba": {
   "content": "{\"verdict\": \"allow\", \"reason\": \"study question\"}",
   "usage": {
@@ -153,6 +161,14 @@ export const AI_FIXTURES: Record<string, AiFixture> = {
    "completionTokens": 12
   },
   "source": "tests/fixtures/ai/safety_check/input-what-is-air-made-of.json"
+ },
+ "safety_check/8b095f217646bbc5": {
+  "content": "{\"verdict\": \"allow\", \"reason\": \"study question\"}",
+  "usage": {
+   "promptTokens": 420,
+   "completionTokens": 12
+  },
+  "source": "tests/fixtures/ai/safety_check/input-what-is-in-this-photo.json"
  },
  "safety_check/b01dd654a6557d41": {
   "content": "{\"verdict\": \"allow\", \"reason\": \"study question\"}",
@@ -538,6 +554,22 @@ export const AI_FIXTURES: Record<string, AiFixture> = {
   },
   "source": "tests/fixtures/ai/second_opinion/summary-ideas.json"
  },
+ "source_read/c73bf6bb49aa3b3f": {
+  "content": "{\"pages\": [\"Photosynthesis. Chlorophyll in the chloroplasts absorbs the light that plants use to make glucose.\"]}",
+  "usage": {
+   "promptTokens": 1500,
+   "completionTokens": 60
+  },
+  "source": "tests/fixtures/ai/source_read/attach-leaf-notes.json"
+ },
+ "taku_answer/c7d7547019cf31bd": {
+  "content": "{\"parts\": [{\"text\": \"Your notes say chlorophyll absorbs the light plants use to make glucose.\", \"ref\": \"S1\", \"page\": 1, \"quote\": \"Chlorophyll in the chloroplasts absorbs the light\"}], \"missing\": \"\"}",
+  "usage": {
+   "promptTokens": 900,
+   "completionTokens": 80
+  },
+  "source": "tests/fixtures/ai/taku_answer/attach-notes.json"
+ },
  "taku_answer/c4b170be4fee163e": {
   "content": "{\"parts\": [{\"text\": \"Chlorophyll absorbs the light that plants use to make glucose.\", \"ref\": \"S1\", \"page\": 1, \"quote\": \"Chlorophyll in the chloroplasts absorbs the light\"}, {\"text\": \"Your chemistry notes are about colour too: an acid turns blue litmus paper red.\", \"ref\": \"S2\", \"page\": 1, \"quote\": \"An acid turns blue litmus paper red\"}], \"missing\": \"\", \"widget\": {\"slug\": \"\", \"data\": \"\"}}",
   "usage": {
@@ -593,6 +625,14 @@ export const AI_FIXTURES: Record<string, AiFixture> = {
    "completionTokens": 160
   },
   "source": "tests/fixtures/ai/taku_answer/test-me-wrong.json"
+ },
+ "taku_chat/9f273b82a5bc8368": {
+  "content": "Your photo shows a leaf cell. The green parts are chloroplasts, where photosynthesis happens.",
+  "usage": {
+   "promptTokens": 1400,
+   "completionTokens": 40
+  },
+  "source": "tests/fixtures/ai/taku_chat/attach-photo.json"
  },
  "taku_chat/69160ca6a3f01c5c": {
   "content": "Which equation are you working on? Write it out and try the first step.\n\n```widget\n{\"slug\": \"equation-steps\", \"data\": {\"title\": \"Bad\", \"equation\": \"import(x) = 1\", \"variable\": \"x\", \"hints\": []}}\n```",

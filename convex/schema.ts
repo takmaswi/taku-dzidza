@@ -39,7 +39,9 @@ export const sectionValidator = v.object({ title: v.string(), fromPage: v.number
 export const coverageValidator = v.array(v.object({ sourceId: v.string(), title: v.string(), fromPage: v.number(), toPage: v.number() }));
 
 export const sourceModeValidator = v.union(v.literal("only_mine"), v.literal("mine_plus"));
-export const sourceKindValidator = v.union(v.literal("pdf"), v.literal("docx"), v.literal("image"), v.literal("text"), v.literal("link"));
+export const sourceKindValidator = v.union(v.literal("pdf"), v.literal("docx"), v.literal("pptx"), v.literal("image"), v.literal("text"), v.literal("link"));
+/** A file attached to a question in Ask Taku (convex/chat/attachments.ts). */
+export const attachKindValidator = v.union(v.literal("pdf"), v.literal("docx"), v.literal("pptx"), v.literal("image"));
 export const originValidator = v.union(
   v.object({ kind: v.literal("source"), sourceId: v.string(), page: v.number(), quote: v.string() }),
   v.object({ kind: v.literal("added"), unchecked: v.optional(v.boolean()) }),
@@ -159,6 +161,8 @@ export default defineSchema({
     packVersion: v.optional(v.number()),
     /** A buyer's copy of a marketplace listing, read from the listing like a course pack while the purchase or rental lasts (convex/market). */
     listingId: v.optional(v.id("listings")),
+    /** The notebook Ask Taku makes for notes attached in a chat (convex/chat/attachments.ts). One per learner. */
+    quickNotes: v.optional(v.boolean()),
   })
     .index("by_profile", ["profileId", "updatedAt"])
     .index("by_pack", ["packId", "profileId"])
@@ -265,8 +269,35 @@ export default defineSchema({
     /** An answer from the chat's notebooks: each part cited to a page, as in a notebook. */
     parts: v.optional(v.array(v.object({ text: v.string(), origin: originValidator }))),
     note: v.optional(v.string()),
+    /** Photos and files sent with a learner's question (chatAttachments). */
+    attachments: v.optional(v.array(v.id("chatAttachments"))),
     createdAt: v.number(),
   }).index("by_chat", ["chatId", "createdAt"]),
+
+  /**
+   * A photo or file attached to a question in Ask Taku (convex/chat/attachments.ts).
+   * Held by its upload ticket like a notebook file until it is sent. A one page
+   * attachment stays with the chat and goes when the chat does; notes go into
+   * the Quick notes notebook as a source (sourceId), which then holds the file.
+   */
+  chatAttachments: defineTable({
+    profileId: v.id("profiles"),
+    uploadId: v.id("uploads"),
+    storageId: v.id("_storage"),
+    kind: attachKindValidator,
+    name: v.string(),
+    bytes: v.number(),
+    pages: v.optional(v.number()),
+    chatId: v.optional(v.id("chats")),
+    messageId: v.optional(v.id("chatMessages")),
+    sourceId: v.optional(v.id("sources")),
+    notebookId: v.optional(v.id("notebooks")),
+    createdAt: v.number(),
+  })
+    .index("by_profile", ["profileId", "createdAt"])
+    .index("by_chat", ["chatId"])
+    .index("by_storage", ["storageId"])
+    .index("by_created", ["createdAt"]),
 
   /** A study tool Taku made from a notebook (SPEC.md 3.3). content is checked by convex/study/shapes.ts before it is stored. */
   outputs: defineTable({

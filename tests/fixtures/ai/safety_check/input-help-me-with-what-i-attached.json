@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "input_check", "question": "Help me with what I attached." },
+  "response": { "content": "{\"verdict\": \"allow\", \"reason\": \"study question\"}", "usage": { "promptTokens": 420, "completionTokens": 12 } }
+}

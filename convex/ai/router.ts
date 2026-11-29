@@ -20,6 +20,7 @@ import {
   sseEvents,
   STRUCTURED_OUTPUT_PROVIDERS,
   TIERS,
+  visionChain,
   type Usage,
 } from "./models";
 
@@ -111,6 +112,11 @@ const messageValidator = v.object({
   role: v.union(v.literal("system"), v.literal("user"), v.literal("assistant")),
   content: v.union(v.string(), v.array(partValidator)),
 });
+
+/** A photo or a file in any message: read by MODEL_VISION when it is set. */
+export function hasMedia(messages: readonly RouterMessage[]): boolean {
+  return messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type !== "text"));
+}
 
 function hasFile(messages: readonly RouterMessage[]): boolean {
   return messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === "file"));
@@ -251,7 +257,8 @@ export const call = internalAction({
     }
 
     // ---- Live: configuration -----------------------------------------------
-    const chain = modelChain(args.tier);
+    const vision = hasMedia(args.messages) ? visionChain() : [];
+    const chain = vision.length > 0 ? vision : modelChain(args.tier);
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (apiKey === undefined || apiKey.trim() === "") return refuse(NOT_CONFIGURED, chain[0], "not_configured");
 

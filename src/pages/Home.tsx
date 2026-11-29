@@ -15,6 +15,8 @@ import { useDepth, useStudyMode } from "../components/studySession";
 import { personalOpening, type Suggestion } from "../components/personal";
 import { prettyPlain } from "../components/math";
 import { copy } from "../copy/en";
+import { AttachButton, AttachTray } from "../components/Attach";
+import { useAttachments } from "../components/useAttach";
 
 function today(): string {
   return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -47,6 +49,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const [error, setError] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [pickFor, setPickFor] = useState<"cards" | null>(null);
+  const files = useAttachments();
   const starters = t.starters[profile.studyingFor ?? "olevel"];
   // What they told Taku at sign up shapes this first: Taku's opening and suggested first steps.
   const [personal] = useState(() => personalOpening(profile));
@@ -54,15 +57,16 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const lastNotebook = [...(notebooks ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)[0];
   const lastChat = chats[0];
 
-  const ask = async (text: string) => {
-    if (text.trim().length === 0 || busy) return;
+  const ask = async (text: string, withFiles = false) => {
+    if ((text.trim().length === 0 && !(withFiles && files.has)) || busy) return;
+    const attached = withFiles ? files.take() : { ids: [], saveToNotes: false, firstName: null };
     setBusy(true);
     setError(null);
     try {
       track("chat_sent");
       // Open the chat straight away and let the reply arrive there.
-      const chatId = await start({ message: text });
-      void send({ chatId, message: text, studyMode, depth }).catch(() => undefined);
+      const chatId = await start({ message: text.trim() || (attached.firstName ?? "") });
+      void send({ chatId, message: text, studyMode, depth, ...(attached.ids.length > 0 ? { attachmentIds: attached.ids, saveToNotes: attached.saveToNotes } : {}) }).catch(() => undefined);
       navigate(`/chat/${chatId}`);
     } catch (e) {
       setError(errorText(e, copy.errors.generic));
@@ -110,8 +114,12 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               placeholder={t.askPlaceholder}
               value={message}
               onChange={setMessage}
-              onSend={() => void ask(message)}
+              onSend={() => void ask(message, true)}
               busy={busy}
+              attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={busy} />}
+              tray={<AttachTray items={files.items} onRemove={files.remove} saveToNotes={files.saveToNotes} onSaveToNotes={files.setSaveToNotes} />}
+              hasAttachment={files.has}
+              waiting={files.uploading}
               sendLabel={t.send}
               answerMode={profile.answerMode}
               onAnswerMode={(answerMode) => void setAnswerMode({ answerMode })}
@@ -123,9 +131,9 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
                 </button>
               }
             />
-            {error !== null && (
+            {(error ?? files.problem) !== null && (
               <p className="error" role="alert">
-                {error}
+                {error ?? files.problem}
               </p>
             )}
           </div>

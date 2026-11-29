@@ -226,6 +226,8 @@ async function purgeProfile(ctx: MutationCtx, profile: Doc<"profiles">, budget: 
     if (notebook === null) break;
     if (!(await purgeNotebook(ctx, notebook, budget))) return false;
   }
+  // Attachments in Ask Taku: their files go with the uploads below, or with their Quick notes source.
+  if (!(await drain(ctx, budget, (n) => ctx.db.query("chatAttachments").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).take(n)))) return false;
   // Uploads that never became a source, with their files.
   const uploadsDone = await drain(
     ctx,

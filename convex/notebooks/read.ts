@@ -137,7 +137,7 @@ const TRANSCRIBE_SCHEMA = {
   },
 };
 
-function base64(bytes: Uint8Array): string {
+export function base64(bytes: Uint8Array): string {
   let out = "";
   for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(out);
@@ -191,6 +191,8 @@ export const readFile = internalAction({
       if (source.kind === "docx") {
         const read: string[] = await ctx.runAction(internal.sources.fileText.docx, { storageId: source.storageId });
         pages = read.flatMap((p) => (p.length > SOURCE_LIMITS.pageChars * 2 ? splitPages(p) : [p]));
+      } else if (source.kind === "pptx") {
+        pages = await ctx.runAction(internal.sources.fileText.pptx, { storageId: source.storageId });
       } else if (source.kind === "pdf") {
         const layer: string[] = await ctx.runAction(internal.sources.fileText.pdf, { storageId: source.storageId });
         const empty = layer.filter((p: string) => p.trim().length < 30).length;

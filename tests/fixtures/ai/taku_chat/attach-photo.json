@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "chat", "question": "What is in this photo?", "answerMode": "answer", "attachment": { "kind": "image", "name": "leaf.jpg", "pages": 1 } },
+  "response": { "content": "Your photo shows a leaf cell. The green parts are chloroplasts, where photosynthesis happens.", "usage": { "promptTokens": 1400, "completionTokens": 40 } }
+}

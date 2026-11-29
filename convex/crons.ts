@@ -12,6 +12,9 @@ crons.daily("retention sweep", { hourUTC: 1, minuteUTC: 30 }, internal.privacy.r
 // Uploads nobody claimed (convex/notebooks/uploads.ts).
 crons.interval("sweep unclaimed uploads", { hours: 1 }, internal.notebooks.uploads.sweep, {});
 
+// Attachments in Ask Taku never sent (convex/chat/attachments.ts).
+crons.interval("sweep unsent attachments", { hours: 1 }, internal.chat.attachments.sweep, {});
+
 // Sources that still need embeddings (convex/ai/embeddings.ts).
 crons.daily("embed backlog", { hourUTC: 2, minuteUTC: 15 }, internal.ai.embeddings.backfill, {});
 

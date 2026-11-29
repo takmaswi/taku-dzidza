@@ -70,11 +70,12 @@ export function Thread({ children, follow, testId, pin = true }: { children: Rea
 }
 
 /** One learner message: a compact charcoal bubble on the right. */
-export function LearnerBubble({ text, testId }: { text: string; testId: string }) {
+export function LearnerBubble({ text, testId, attachments }: { text: string; testId: string; attachments?: ReactNode }) {
   return (
     <article className="msg learner rise" data-testid={testId}>
       <span className="sr-only">{copy.chat.you}: </span>
-      <p>{prettyPlain(text)}</p>
+      {attachments}
+      {text !== "" && <p>{prettyPlain(text)}</p>}
     </article>
   );
 }

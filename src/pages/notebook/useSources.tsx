@@ -8,7 +8,7 @@ import { errorText } from "../../access";
 import { useTrack } from "../../analytics";
 import { copy } from "../../copy/en";
 
-const ACCEPT = ".pdf,.docx,image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const ACCEPT = ".pdf,.docx,.pptx,image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
 /** Files taken from one drop or one pick. */
 const MAX_FILES_AT_ONCE = 20;

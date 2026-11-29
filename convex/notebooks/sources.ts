@@ -46,7 +46,7 @@ export const addFile = mutation({
     const count = (await ctx.db.query("sources").withIndex("by_notebook", (q) => q.eq("notebookId", notebook._id)).take(SOURCE_LIMITS.maxSourcesPerNotebook + 1)).length;
     const problem =
       kind === null
-        ? "Add a PDF, a Word file (.docx) or a photo."
+        ? "Add a PDF, a Word file (.docx), slides (.pptx) or a photo."
         : meta.size > SOURCE_LIMITS.maxFileBytes
           ? `Files can be up to ${SOURCE_LIMITS.maxFileBytes / 1024 / 1024} MB.`
           : meta.size === 0

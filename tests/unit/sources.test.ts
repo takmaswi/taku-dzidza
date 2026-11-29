@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { pdfPages } from "../../convex/sources/fileText";
+import { fileKind, PPTX_TYPE } from "../../convex/sources/limits";
+import { pptxPages } from "../../convex/sources/pptx";
 import { settleParts } from "../../convex/sources/modes";
 import { chunkPage, CHUNK_CHARS, htmlToText, linkProblem, quoteOnPage, splitPages } from "../../convex/sources/text";
 
@@ -106,5 +108,44 @@ describe("PDF text layer", () => {
     expect(pages).toHaveLength(2);
     expect(quoteOnPage("Chlorophyll in the chloroplasts absorbs the light", pages[0])).toBe(true);
     expect(pages[1]).toContain("Respiration releases energy from glucose");
+  });
+});
+
+/** A zip with stored (uncompressed) entries, enough for the readers in convex/sources. */
+function storedZip(files: Record<string, string>): Uint8Array {
+  const enc = new TextEncoder();
+  const local: number[] = [];
+  const central: number[] = [];
+  const u16 = (n: number) => [n & 0xff, (n >> 8) & 0xff];
+  const u32 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff];
+  const names = Object.keys(files);
+  for (const name of names) {
+    const nameBytes = [...enc.encode(name)];
+    const data = [...enc.encode(files[name])];
+    const offset = local.length;
+    local.push(...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0), ...nameBytes, ...data);
+    central.push(...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...nameBytes);
+  }
+  const end = [...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(names.length), ...u16(names.length), ...u32(central.length), ...u32(local.length), ...u16(0)];
+  return new Uint8Array([...local, ...central, ...end]);
+}
+
+const slide = (...paras: string[]) => `<p:sld><p:cSld><p:spTree>${paras.map((p) => `<a:p><a:r><a:t>${p}</a:t></a:r></a:p>`).join("")}<a:p/></p:spTree></p:cSld></p:sld>`;
+
+describe("slides", () => {
+  test("one page per slide, in slide order, one line per paragraph", async () => {
+    const bytes = storedZip({
+      "ppt/slides/slide10.xml": slide("Ten"),
+      "ppt/slides/slide2.xml": slide("Osmosis", "Water moves &amp; spreads"),
+      "ppt/slides/slide1.xml": slide("Cells"),
+      "ppt/notesSlides/notesSlide1.xml": slide("Speaker notes"),
+    });
+    expect(await pptxPages(bytes)).toEqual(["Cells", "Osmosis\nWater moves & spreads", "Ten"]);
+  });
+
+  test("a zip that is not a deck is refused, and slides are a file kind", async () => {
+    await expect(pptxPages(storedZip({ "word/document.xml": "<w:document/>" }))).rejects.toThrow(/not a slide deck/);
+    expect(fileKind("", "Week 3.pptx")).toBe("pptx");
+    expect(fileKind(PPTX_TYPE, "x")).toBe("pptx");
   });
 });
