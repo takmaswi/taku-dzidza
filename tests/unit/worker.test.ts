@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { guestAsk, MAX_FILE } from "../../worker/guest";
 import { SECURITY_HEADERS } from "../../worker/headers";
 import { SHARE_PATH, withoutLanding, withPreview } from "../../worker/og";
 
@@ -42,5 +43,45 @@ describe("share previews", () => {
     const lines = readFileSync(join(process.cwd(), "public", "_headers"), "utf8").split(/\r?\n/).slice(1).map((l) => l.trim()).filter((l) => l !== "");
     expect(lines.map((l) => l.split(": ")[0])).toEqual(SECURITY_HEADERS.map(([k]) => k));
     expect(lines).toEqual(SECURITY_HEADERS.map(([k, v]) => `${k}: ${v}`));
+  });
+});
+
+describe("guest questions", () => {
+  const env = { CONVEX_SITE_URL: "https://convex.example", TURNSTILE_SECRET_KEY: "t", GUEST_PROXY_SECRET: "s" };
+  afterEach(() => vi.unstubAllGlobals());
+
+  function form(extra: Record<string, string | Blob> = {}): FormData {
+    const f = new FormData();
+    f.append("question", "What is in this photo?");
+    f.append("token", "tok");
+    f.append("device", "d".repeat(20));
+    for (const [k, v] of Object.entries(extra)) f.append(k, v);
+    return f;
+  }
+
+  test("the form goes to Convex with hashes and the file, never the network address", async () => {
+    const sent: FormData[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url.includes("siteverify")) return new Response(JSON.stringify({ success: true }));
+      sent.push(init.body as FormData);
+      return new Response(JSON.stringify({ ok: true, kind: "answer", text: "Hi", left: 2, fileLeft: 0 }));
+    });
+    const req = new Request("https://app.example/api/guest", { method: "POST", headers: { "CF-Connecting-IP": "203.0.113.9" }, body: form({ chatToken: "c".repeat(30), file: new File([new Uint8Array(5)], "leaf.jpg", { type: "image/jpeg" }) }) });
+    const res = await guestAsk(req, env);
+    expect(await res.json()).toMatchObject({ ok: true, left: 2 });
+    const out = sent[0];
+    expect(out.get("deviceHash")).toMatch(/^[a-f0-9]{64}$/);
+    expect(out.get("networkHash")).toMatch(/^[a-f0-9]{64}$/);
+    expect(out.get("chatToken")).toBe("c".repeat(30));
+    expect((out.get("file") as File).name).toBe("leaf.jpg");
+    expect([...out.values()].some((v) => typeof v === "string" && v.includes("203.0.113.9"))).toBe(false);
+  });
+
+  test("a file over the limit is refused before Turnstile or Convex", async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    const req = new Request("https://app.example/api/guest", { method: "POST", body: form({ file: new File([new Uint8Array(MAX_FILE + 1)], "big.pdf", { type: "application/pdf" }) }) });
+    expect((await guestAsk(req, env)).status).toBe(413);
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

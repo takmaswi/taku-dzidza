@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "guest", "question": "Explain osmosis simply" },
+  "response": { "content": "Osmosis is water moving through a partially permeable membrane from a dilute solution to a more concentrated one.", "usage": { "promptTokens": 700, "completionTokens": 40 } }
+}

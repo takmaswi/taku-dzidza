@@ -799,6 +799,25 @@ export default defineSchema({
   /** Guest questions on /try, by hashed device ("device:<hash>") and by hashed network and day ("net:<hash>:<day>"). */
   guestUsage: defineTable({ key: v.string(), count: v.number(), updatedAt: v.number() }).index("by_key", ["key"]),
 
+  /**
+   * A guest's conversation on /try, kept so it can become their first chat
+   * when they sign up (convex/plans/guest.ts, claim). Found by a hash of a
+   * random token only their browser holds. Swept a day after the last message.
+   */
+  guestChats: defineTable({
+    tokenHash: v.string(),
+    deviceHash: v.string(),
+    messages: v.array(v.object({ role: v.union(v.literal("learner"), v.literal("taku")), kind: v.union(v.literal("question"), v.literal("answer"), v.literal("help"), v.literal("redirect"), v.literal("error")), text: v.string(), createdAt: v.number() })),
+    /** The one attachment a guest may send, and the message it went with. */
+    fileId: v.optional(v.id("_storage")),
+    file: v.optional(v.object({ kind: attachKindValidator, name: v.string(), bytes: v.number(), pages: v.number(), messageIndex: v.number() })),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_token", ["tokenHash"])
+    .index("by_updated", ["updatedAt"])
+    .index("by_file", ["fileId"]),
+
   /** Reads per day by subject, course and institution, for the owner. Counts only, no learners. */
   readStats: defineTable({ day: v.string(), dim: v.union(v.literal("subject"), v.literal("course"), v.literal("institution")), key: v.string(), reads: v.number() })
     .index("by_day_dim_key", ["day", "dim", "key"])

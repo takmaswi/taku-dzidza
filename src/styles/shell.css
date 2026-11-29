@@ -46,8 +46,9 @@
   padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
   background: var(--topbar); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 }
-.tabbar a { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.35rem 0.1rem; text-decoration: none; color: var(--text-soft); font-size: 0.7rem; font-weight: 500; }
-.tabbar a.active { color: var(--text); font-weight: 600; }
+.tabbar :is(a, button) { border: 0; background: none; font-family: inherit; cursor: pointer; }
+.tabbar :is(a, button) { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.35rem 0.1rem; text-decoration: none; color: var(--text-soft); font-size: 0.7rem; font-weight: 500; }
+.tabbar :is(a, button).active { color: var(--text); font-weight: 600; }
 .tab-indicator {
   position: absolute; top: 0.35rem; left: 0.4rem; width: calc((100% - 0.8rem) / var(--tabs, 5)); height: calc(100% - 0.7rem - env(safe-area-inset-bottom, 0px));
   border-radius: 14px; background: var(--pick-fill); box-shadow: inset 0 0 0 1px var(--pick-line); transform: translateX(calc(var(--active) * 100%));
@@ -56,6 +57,8 @@
 .badge { position: absolute; top: 0.1rem; right: 22%; min-width: 1.1rem; height: 1.1rem; border-radius: 999px; background: var(--msasa); color: var(--white); font-size: 0.65rem; font-weight: 600; display: grid; place-items: center; padding: 0 0.25rem; }
 body:has(.composer textarea:focus) .tabbar { display: none; }
 .rail { display: none; }
+/* A guest's locked tabs (src/plans/GuestTry.tsx): a small lock by the icon. */
+.nav-lock { position: absolute; top: 0.3rem; right: calc(50% - 1.05rem); color: var(--text-soft); }
 
 @media (min-width: 900px) {
   /* Before setup is finished there is no rail, so the column takes the full width and the mark sits in the top bar. */
@@ -69,12 +72,13 @@ body:has(.composer textarea:focus) .tabbar { display: none; }
   .rail-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; }
   .rail-mark .mark-auto { width: 40px; height: 40px; }
   .rail-items { position: relative; display: grid; gap: 0; margin-top: 0.5rem; }
-  .rail-items a {
+  .rail-items :is(a, button) { border: 0; background: none; font-family: inherit; cursor: pointer; }
+  .rail-items :is(a, button) {
     position: relative; z-index: 1; width: 64px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
     border-radius: 14px; text-decoration: none; color: var(--text-soft); font-size: 0.66rem; font-weight: 500; text-align: center; line-height: 1.1;
   }
-  .rail-items a:hover { color: var(--text); }
-  .rail-items a.active { color: var(--text); font-weight: 600; }
+  .rail-items :is(a, button):hover { color: var(--text); }
+  .rail-items :is(a, button).active { color: var(--text); font-weight: 600; }
   .rail-items .badge { top: 0.3rem; right: 0.6rem; }
   .rail-indicator {
     position: absolute; left: 0; top: 0; width: 64px; height: 60px; border-radius: 14px; background: var(--pick-fill); box-shadow: inset 0 0 0 1px var(--pick-line), 0 1px 2px rgb(40 30 0 / 0.12);

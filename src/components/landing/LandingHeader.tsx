@@ -2,6 +2,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { copy } from "../../copy/en";
+import { StartLink } from "../../plans/StartLink";
 import { BrandMark } from "../BrandMark";
 
 /** The bar turns compact past this much scroll, and back only under the lower figure. */
@@ -93,9 +94,7 @@ export function LandingHeader() {
         <nav className="l-nav" aria-label={t.label}>
           {links}
         </nav>
-        <Link to="/signin?mode=signUp" className="pill honey l-start">
-          {t.start}
-        </Link>
+        <StartLink className="pill honey l-start">{t.start}</StartLink>
         <button ref={button} type="button" className="icon-button l-menu" aria-expanded={open} aria-controls="l-sheet" aria-label={open ? t.closeMenu : t.menu} onClick={() => setOpen((o) => !o)}>
           {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>

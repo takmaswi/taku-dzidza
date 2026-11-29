@@ -116,7 +116,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               onChange={setMessage}
               onSend={() => void ask(message, true)}
               busy={busy}
-              attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={busy} />}
+              attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={busy} up={false} />}
               tray={<AttachTray items={files.items} onRemove={files.remove} saveToNotes={files.saveToNotes} onSaveToNotes={files.setSaveToNotes} />}
               hasAttachment={files.has}
               waiting={files.uploading}

@@ -14,6 +14,7 @@ import { REGIONS, useRegion, type Region } from "../components/landing/useRegion
 import { ObjectArt } from "../components/ObjectArt";
 import { useReveal } from "../components/useReveal";
 import { copy } from "../copy/en";
+import { StartLink } from "../plans/StartLink";
 
 /**
  * The study desk around the hero phone, seen from above: batch 6 photos
@@ -55,9 +56,9 @@ export default function Landing() {
             <h1 id="l-hero-title">{t.hero.title}</h1>
             <p className="lead">{t.hero.lead}</p>
             <div className="actions">
-              <Link to={SIGN_UP} className="pill">
+              <StartLink className="pill">
                 {t.hero.start} <ArrowRight size={18} aria-hidden="true" />
-              </Link>
+              </StartLink>
               <a href="#demo" className="pill ghost" onClick={seeItWork}>
                 {t.hero.see}
               </a>
@@ -196,9 +197,9 @@ export default function Landing() {
             {t.final.title}
           </h2>
           <p className="lead soft">{t.final.body}</p>
-          <Link to={SIGN_UP} className="pill">
+          <StartLink className="pill">
             {t.final.cta} <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          </StartLink>
         </div>
       </section>
 

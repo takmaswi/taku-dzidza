@@ -1674,7 +1674,7 @@ export const copy = {
 
   guest: {
     title: "Ask Taku a question",
-    lead: (n: number) => `Try Taku with ${n} questions before you sign up. Taku answers Fast, from general knowledge.`,
+    lead: (n: number) => `Ask Taku ${n} questions and attach one photo or file before you sign up.`,
     label: "Your question",
     placeholder: "Ask about anything you are studying",
     ask: "Ask Taku",
@@ -1684,6 +1684,29 @@ export const copy = {
     check: "Taku checks you are a person before each question.",
     tryLink: "Not ready to sign up? Ask Taku 3 questions first",
     failed: "Taku could not answer just now. Try again in a moment.",
+    greeting: "What are we studying",
+    greetingWord: "today",
+    askPlaceholder: "Ask a question, or attach a photo of what you are working on",
+    leftShort: (n: number) => (n === 1 ? "1 left" : `${n} left`),
+    leftLabel: (n: number) => (n === 1 ? "1 guest question left" : `${n} guest questions left`),
+    locked: "sign up to use",
+    lockedLine: "Sign up to use it.",
+    usedUp: "You have used your guest questions",
+    usedUpBody: "Sign up free to keep this chat and carry on where you left off.",
+    attachOne: "As a guest you can attach one file of up to 5 pages.",
+    prompt: {
+      title: "Sign up to keep going",
+      notebooks: "Notebooks keep your notes, so Taku answers from them with the page shown.",
+      review: "Review brings back flashcards on the day you are about to forget them.",
+      market: "The marketplace has notes and study packs from other learners.",
+      settings: "Settings let you choose how Taku sounds, how answers look and your study style.",
+      depth: "Smart and Deep study take more care over harder questions. They come with a plan.",
+      used: "You have used your guest questions. Sign up free to keep studying with Taku.",
+      keep: "Your chat moves into your account when you sign up.",
+      go: "Sign up free",
+      later: "Not now",
+    },
+    newChat: "New chat",
   },
 
   errors: {

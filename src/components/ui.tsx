@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { copy } from "../copy/en";
 
@@ -43,10 +43,13 @@ export function Menu({ label, button, className = "", align = "start", up = fals
 }
 
 /** One choice in a chip menu: its name and a one line explanation, ticked when it is the current one. */
-export function MenuChoice({ checked, name, line, onPick }: { checked: boolean; name: string; line: string; onPick: () => void }) {
+export function MenuChoice({ checked, name, line, onPick, locked = false }: { checked: boolean; name: string; line: string; onPick: () => void; locked?: boolean }) {
   return (
     <button type="button" role="menuitemradio" aria-checked={checked} className="menu-choice" onClick={onPick}>
-      <b>{name}</b>
+      <b>
+        {name}
+        {locked && <Lock size={12} className="choice-lock" aria-label={copy.guest.locked} />}
+      </b>
       <span>{line}</span>
     </button>
   );

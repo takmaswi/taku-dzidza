@@ -10,9 +10,10 @@ import { Menu } from "./ui";
  * The paperclip in the question box and the attachments it adds
  * (src/components/useAttach.ts). Photo opens the phone's own picker, which
  * offers the camera or the gallery; File takes a PDF, a Word file, slides or
- * a picture.
+ * a picture. The menu opens upward in a docked box and downward near the
+ * top of the screen (Home), so it is never cut off.
  */
-export function AttachButton({ onFiles, disabled = false }: { onFiles: (files: File[]) => void; disabled?: boolean }) {
+export function AttachButton({ onFiles, disabled = false, up = true }: { onFiles: (files: File[]) => void; disabled?: boolean; up?: boolean }) {
   const t = copy.composer.attach;
   const photo = useRef<HTMLInputElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -25,7 +26,7 @@ export function AttachButton({ onFiles, disabled = false }: { onFiles: (files: F
     <>
       <Menu
         className="chip-menu attach-menu"
-        up
+        up={up}
         label={t.label}
         button={
           <span className="icon-button attach-button" aria-disabled={disabled}>
@@ -57,13 +58,13 @@ export function AttachButton({ onFiles, disabled = false }: { onFiles: (files: F
 }
 
 /** The attachments waiting in the question box, each with a way to take it out, and the choice to keep them as notes. */
-export function AttachTray({ items, onRemove, saveToNotes, onSaveToNotes }: { items: Attached[]; onRemove: (key: string) => void; saveToNotes?: boolean; onSaveToNotes?: (on: boolean) => void }) {
+export function AttachTray({ items, onRemove, saveToNotes, onSaveToNotes, local = false }: { items: Attached[]; onRemove: (key: string) => void; saveToNotes?: boolean; onSaveToNotes?: (on: boolean) => void; local?: boolean }) {
   const t = copy.composer.attach;
   if (items.length === 0) return null;
   return (
     <div className="attach-tray" data-testid="attach-tray">
       {items.map((item) => (
-        <span key={item.key} className={`attach-item${item.preview === null ? " file" : ""}`} data-uploading={item.id === null ? "true" : undefined}>
+        <span key={item.key} className={`attach-item${item.preview === null ? " file" : ""}`} data-uploading={item.id === null && !local ? "true" : undefined}>
           {item.preview !== null ? (
             <img src={item.preview} alt={t.photoAlt(item.name)} />
           ) : (
@@ -72,7 +73,7 @@ export function AttachTray({ items, onRemove, saveToNotes, onSaveToNotes }: { it
               <span className="attach-name">{item.name}</span>
             </>
           )}
-          {item.id === null && <span className="attach-state">{t.adding}</span>}
+          {item.id === null && !local && <span className="attach-state">{t.adding}</span>}
           <button type="button" className="attach-remove" aria-label={t.remove(item.name)} onClick={() => onRemove(item.key)}>
             <X size={14} aria-hidden="true" />
           </button>

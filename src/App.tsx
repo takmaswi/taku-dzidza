@@ -1,7 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { api } from "../convex/_generated/api";
 import type { Doc } from "../convex/_generated/dataModel";
 import { canStudyState } from "./access";
@@ -9,6 +9,7 @@ import { storedJoinCode, useClearStoredJoin, useFlagsLoaded } from "./classes/fl
 import { copy } from "./copy/en";
 import { applyTheme } from "./theme";
 import { deviceId } from "./device";
+import { GUEST_CHAT_KEY, GUEST_TOKEN_KEY } from "./plans/guestOpen";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const SignIn = lazy(() => import("./pages/SignIn"));
@@ -124,6 +125,23 @@ function SignedIn() {
   return <AppRoutes profile={profile} email={me.email} />;
 }
 
+/** A chat started as a guest on /try becomes this learner's chat once they are in (convex/plans/guest.ts, claim), and opens. */
+function useClaimGuestChat() {
+  const claim = useMutation(api.plans.guest.claim);
+  const navigate = useNavigate();
+  useEffect(() => {
+    const token = localStorage.getItem(GUEST_TOKEN_KEY);
+    if (token === null) return;
+    void claim({ token })
+      .then((chatId) => {
+        localStorage.removeItem(GUEST_TOKEN_KEY);
+        localStorage.removeItem(GUEST_CHAT_KEY);
+        if (chatId !== null) navigate(`/chat/${chatId}`, { replace: true });
+      })
+      .catch(() => undefined);
+  }, [claim, navigate]);
+}
+
 function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string }) {
   const flags = useFlagsLoaded();
   // Starts the trial on first visit, and tells the plan gate this device (convex/plans/gate.ts, start).
@@ -131,6 +149,7 @@ function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string
   useEffect(() => {
     void startPlan({ device: deviceId() }).catch(() => undefined);
   }, [startPlan]);
+  useClaimGuestChat();
   const { pathname } = useLocation();
   // With classes off there is no join page, so a waiting code is dropped.
   useClearStoredJoin(flags !== null && !flags.teacher);

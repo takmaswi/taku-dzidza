@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "guest", "question": "What is in this photo?", "file": { "kind": "image", "pages": 1 } },
+  "response": { "content": "Your photo shows a leaf cell with its chloroplasts.", "usage": { "promptTokens": 1400, "completionTokens": 30 } }
+}

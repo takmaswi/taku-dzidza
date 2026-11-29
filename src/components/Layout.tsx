@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { BookOpen, Home, Layers, Mail, MessageCircle, Settings, Store, X } from "lucide-react";
+import { BookOpen, Home, Layers, Lock, Mail, MessageCircle, Settings, Store, UserPlus, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -51,6 +51,41 @@ function useAppShellMarker() {
 }
 
 type Tab = "home" | "chat" | "notebooks" | "review" | "market" | "settings";
+export type LockedTab = "notebooks" | "review" | "market" | "settings";
+
+/**
+ * A guest on /try (src/plans/GuestTry.tsx): the same rail and tab bar, where
+ * Home and Ask Taku switch the guest's view and the rest carry a small lock
+ * and open the sign up prompt.
+ */
+export type GuestNav = { tab: "home" | "chat"; onTab: (tab: "home" | "chat") => void; onLocked: (tab: LockedTab) => void };
+
+type NavItem = { tab: Tab; to: string; label: string; short?: string; Icon: typeof Home; badge?: number; locked?: boolean; onClick?: () => void };
+
+function NavEntry({ item, active, rail }: { item: NavItem; active: boolean; rail: boolean }) {
+  const { to, label, short, Icon, badge, locked, onClick } = item;
+  const inner = (
+    <>
+      <Icon size={20} aria-hidden="true" />
+      {rail ? <span>{short ?? label}</span> : (short ?? label)}
+      {badge !== undefined && badge > 0 && <span className="badge">{badge}</span>}
+      {locked === true && <Lock size={11} className="nav-lock" aria-hidden="true" />}
+    </>
+  );
+  const name = locked === true ? `${label}, ${copy.guest.locked}` : short === undefined ? undefined : label;
+  if (onClick !== undefined) {
+    return (
+      <button type="button" className={active ? "active" : undefined} aria-current={active ? "page" : undefined} aria-label={name} onClick={onClick}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <Link to={to} className={active ? "active" : undefined} aria-current={active ? "page" : undefined} aria-label={name}>
+      {inner}
+    </Link>
+  );
+}
 
 function activeTab(path: string): Tab | null {
   if (path === "/") return "home";
@@ -63,7 +98,7 @@ function activeTab(path: string): Tab | null {
 }
 
 /** tabs={false}: no phone tab bar, for the notebook and Ask Taku, where the conversation takes the screen. The mark still leads home. */
-export function AppShell({ children, bar, title, scroll = "page", tabs = true }: { children: ReactNode; bar?: ReactNode; title?: string; scroll?: "page" | "panes"; tabs?: boolean }) {
+export function AppShell({ children, bar, title, scroll = "page", tabs = true, guest }: { children: ReactNode; bar?: ReactNode; title?: string; scroll?: "page" | "panes"; tabs?: boolean; guest?: GuestNav }) {
   useAppShellMarker();
   const me = useQuery(api.accounts.profiles.me);
   const ready = me?.profile != null && (me.profile.consentState === "not_needed" || me.profile.consentState === "given") && me.profile.styleChosen;
@@ -76,7 +111,7 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true }:
   const name = me?.profile?.displayName ?? "";
   const flags = useFlags();
   // The marketplace shows only while MARKETPLACE_MODE lets this account in (convex/lib/features.ts).
-  const items: { tab: Tab; to: string; label: string; short?: string; Icon: typeof Home; badge?: number }[] = [
+  const signedInItems: NavItem[] = [
     { tab: "home", to: "/", label: n.home, Icon: Home },
     { tab: "chat", to: "/chat", label: n.chat, Icon: MessageCircle },
     { tab: "notebooks", to: "/notebooks", label: n.notebooks, Icon: BookOpen },
@@ -84,7 +119,18 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true }:
     ...(flags.market ? [{ tab: "market" as const, to: "/market", label: copy.market.nav, short: copy.market.navShort, Icon: Store }] : []),
     { tab: "settings", to: "/settings", label: n.settings, Icon: Settings },
   ];
-  const current = activeTab(pathname);
+  const lock = (tab: LockedTab) => () => guest?.onLocked(tab);
+  const guestItems: NavItem[] = [
+    { tab: "home", to: "/try", label: n.home, Icon: Home, onClick: () => guest?.onTab("home") },
+    { tab: "chat", to: "/try", label: n.chat, Icon: MessageCircle, onClick: () => guest?.onTab("chat") },
+    { tab: "notebooks", to: "/try", label: n.notebooks, Icon: BookOpen, locked: true, onClick: lock("notebooks") },
+    { tab: "review", to: "/try", label: n.review, Icon: Layers, locked: true, onClick: lock("review") },
+    { tab: "market", to: "/try", label: copy.market.nav, short: copy.market.navShort, Icon: Store, locked: true, onClick: lock("market") },
+    { tab: "settings", to: "/try", label: n.settings, Icon: Settings, locked: true, onClick: lock("settings") },
+  ];
+  const items = guest === undefined ? signedInItems : guestItems;
+  const nav = ready || guest !== undefined;
+  const current = guest?.tab ?? activeTab(pathname);
   const active = items.findIndex((i) => i.tab === current);
   const [welcome, setWelcome] = useState(() => !lookPicked());
   const indicator = { ["--active" as string]: Math.max(active, 0), opacity: active < 0 ? 0 : 1 } as CSSProperties;
@@ -92,25 +138,27 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true }:
 
   return (
     <div className="app">
-      {ready && (
+      {nav && (
         <nav className="rail" aria-label="Main">
           <Link to="/" className="rail-mark" aria-label={`${copy.appName} ${copy.byline}`}>
             <BrandMark />
           </Link>
           <div className="rail-items">
             <span className="rail-indicator" style={indicator} aria-hidden="true" />
-            {items.map(({ to, label, short, Icon, badge }, i) => (
-              <Link key={label} to={to} className={i === active ? "active" : undefined} aria-current={i === active ? "page" : undefined} aria-label={short === undefined ? undefined : label}>
-                <Icon size={20} aria-hidden="true" />
-                <span>{short ?? label}</span>
-                {badge !== undefined && badge > 0 && <span className="badge">{badge}</span>}
-              </Link>
+            {items.map((item, i) => (
+              <NavEntry key={item.tab} item={item} active={i === active} rail />
             ))}
           </div>
           <ThemeToggle className="icon-button rail-theme" />
-          <Link to="/settings" className="avatar" aria-label={`${name}, ${n.settings}`} title={name}>
-            {name.slice(0, 1).toUpperCase()}
-          </Link>
+          {guest !== undefined ? (
+            <Link to="/signin?mode=signUp" className="avatar" aria-label={copy.guest.signUp} title={copy.guest.signUp}>
+              <UserPlus size={18} aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link to="/settings" className="avatar" aria-label={`${name}, ${n.settings}`} title={name}>
+              {name.slice(0, 1).toUpperCase()}
+            </Link>
+          )}
         </nav>
       )}
       <div className="app-col">
@@ -143,15 +191,11 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true }:
         <main className={`app-main${scroll === "panes" ? " panes" : ""}`}>
           <SignedInContext.Provider value={ready}>{children}</SignedInContext.Provider>
         </main>
-        {ready && tabs && (
+        {nav && tabs && (
           <nav className="tabbar" aria-label="Main" style={tabCount}>
             <span className="tab-indicator" style={indicator} aria-hidden="true" />
-            {items.map(({ to, label, short, Icon, badge }, i) => (
-              <Link key={label} to={to} className={i === active ? "active" : undefined} aria-current={i === active ? "page" : undefined} aria-label={short === undefined ? undefined : label}>
-                <Icon size={20} aria-hidden="true" />
-                {short ?? label}
-                {badge !== undefined && badge > 0 && <span className="badge">{badge}</span>}
-              </Link>
+            {items.map((item, i) => (
+              <NavEntry key={item.tab} item={item} active={i === active} rail={false} />
             ))}
           </nav>
         )}

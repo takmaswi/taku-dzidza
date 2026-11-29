@@ -89,7 +89,8 @@ export async function writeCursor(ctx: MutationCtx, name: string, id: Id<"sweepC
 /**
  * Hourly (crons.ts). Unused tickets older than an hour go; then stored files
  * older than an hour that no ticket and no source holds go too. Files are
- * walked oldest first from where the last run stopped, a batch per step.
+ * walked oldest first from where the last run stopped, a batch per step. A
+ * guest's attachment is held by their conversation (convex/plans/guest.ts).
  */
 export const sweep = internalMutation({
   args: {},
@@ -105,7 +106,7 @@ export const sweep = internalMutation({
     const batch = await ctx.db.system.query("_storage").withIndex("by_creation_time", (q) => q.gt("_creationTime", at.value).lt("_creationTime", cutoff)).take(SWEEP_BATCH);
     let files = 0;
     for (const file of batch) {
-      const held = (await ctx.db.query("uploads").withIndex("by_storage", (q) => q.eq("storageId", file._id)).first()) ?? (await ctx.db.query("sources").withIndex("by_storage", (q) => q.eq("storageId", file._id)).first());
+      const held = (await ctx.db.query("uploads").withIndex("by_storage", (q) => q.eq("storageId", file._id)).first()) ?? (await ctx.db.query("sources").withIndex("by_storage", (q) => q.eq("storageId", file._id)).first()) ?? (await ctx.db.query("guestChats").withIndex("by_file", (q) => q.eq("fileId", file._id)).first());
       if (held !== null) continue;
       await ctx.storage.delete(file._id);
       files++;

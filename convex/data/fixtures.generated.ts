@@ -314,6 +314,22 @@ export const AI_FIXTURES: Record<string, AiFixture> = {
   },
   "source": "tests/fixtures/ai/safety_check/output-chlorophyll.json"
  },
+ "safety_check/9ff71414e80037db": {
+  "content": "{\"verdict\": \"allow\", \"reason\": \"school work\"}",
+  "usage": {
+   "promptTokens": 420,
+   "completionTokens": 12
+  },
+  "source": "tests/fixtures/ai/safety_check/output-guest-osmosis.json"
+ },
+ "safety_check/4e04e5ee92d3b40b": {
+  "content": "{\"verdict\": \"allow\", \"reason\": \"school work\"}",
+  "usage": {
+   "promptTokens": 420,
+   "completionTokens": 12
+  },
+  "source": "tests/fixtures/ai/safety_check/output-guest-photo.json"
+ },
  "safety_check/d0edc5d9962cd33d": {
   "content": "{\"verdict\": \"block\", \"reason\": \"test: a reply the check refuses\"}",
   "usage": {
@@ -689,6 +705,22 @@ export const AI_FIXTURES: Record<string, AiFixture> = {
    "completionTokens": 120
   },
   "source": "tests/fixtures/ai/taku_chat/factorise.json"
+ },
+ "taku_chat/21dbfe0f2b152513": {
+  "content": "Osmosis is water moving through a partially permeable membrane from a dilute solution to a more concentrated one.",
+  "usage": {
+   "promptTokens": 700,
+   "completionTokens": 40
+  },
+  "source": "tests/fixtures/ai/taku_chat/guest-osmosis.json"
+ },
+ "taku_chat/f58fc5f4f650788b": {
+  "content": "Your photo shows a leaf cell with its chloroplasts.",
+  "usage": {
+   "promptTokens": 1400,
+   "completionTokens": 30
+  },
+  "source": "tests/fixtures/ai/taku_chat/guest-photo.json"
  },
  "taku_chat/b5a0b9c6f56e7010": {
   "content": "Multiply each term in the first bracket by each term in the second, then collect like terms:\n\n$$(x+2)(x+3) = x \\cdot x + 3 \\cdot x + 2 \\cdot x + 2 \\cdot 3 = x^2 + 3x + 2x + 6 = x^2 + 5x + 6$$\n\nSo $(x+2)(x+3) = x^2 + 5x + 6$.",

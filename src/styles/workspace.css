@@ -322,3 +322,15 @@
 .msg-file span { display: grid; line-height: 1.25; }
 .msg-file small { opacity: 0.8; }
 .msg-saved { flex-basis: 100%; font-size: 0.82rem; color: inherit; text-decoration: underline; }
+
+/* ---------- Guests on /try (src/plans/GuestTry.tsx) ---------- */
+.guest-left { font-size: 0.78rem; color: var(--text-soft); white-space: nowrap; padding: 0 0.2rem; font-variant-numeric: tabular-nums; }
+.guest-used { padding: 1rem 1.1rem; }
+.guest-used p { margin: 0; }
+/* Turnstile shows here only when Cloudflare needs a tap. */
+.guest-check { position: fixed; left: 50%; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 70; }
+.choice-lock { margin-left: 0.35rem; vertical-align: -1px; color: var(--text-soft); }
+/* No past chats column for a guest: the conversation takes the width. */
+.workspace.chat-workspace.guest-chat { grid-template-columns: minmax(0, 1fr); }
+/* A menu opening downward from the Home question box stays above the sections below it. */
+.home-hero { z-index: 3; }

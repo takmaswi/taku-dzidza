@@ -1,0 +1,4 @@
+{
+  "keyMaterial": { "kind": "output_check", "question": "Explain osmosis simply", "guest": true },
+  "response": { "content": "{\"verdict\": \"allow\", \"reason\": \"school work\"}", "usage": { "promptTokens": 420, "completionTokens": 12 } }
+}

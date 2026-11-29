@@ -15,6 +15,9 @@ crons.interval("sweep unclaimed uploads", { hours: 1 }, internal.notebooks.uploa
 // Attachments in Ask Taku never sent (convex/chat/attachments.ts).
 crons.interval("sweep unsent attachments", { hours: 1 }, internal.chat.attachments.sweep, {});
 
+// Guest conversations on /try nobody claimed by signing up (convex/plans/guest.ts).
+crons.interval("sweep guest chats", { hours: 1 }, internal.plans.guest.sweep, {});
+
 // Sources that still need embeddings (convex/ai/embeddings.ts).
 crons.daily("embed backlog", { hourUTC: 2, minuteUTC: 15 }, internal.ai.embeddings.backfill, {});
 

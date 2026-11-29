@@ -54,6 +54,8 @@ export function Composer({
   tray,
   hasAttachment = false,
   waiting = false,
+  guest,
+  counter,
 }: {
   id: string;
   label: string;
@@ -80,12 +82,17 @@ export function Composer({
   hasAttachment?: boolean;
   /** An attachment is still uploading: send waits. */
   waiting?: boolean;
+  /** A guest on /try: Fast only, Smart and Deep study open the sign up prompt instead. */
+  guest?: { onLocked: () => void };
+  /** A small note beside send, such as a guest's questions left. */
+  counter?: ReactNode;
 }) {
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
-  const [depth, setDepth] = useDepth();
-  const plan = useQuery(api.plans.gate.status);
-  const locked = (d: (typeof DEPTHS)[number]) => plan?.on === true && d !== "fast" && !plan.depths.includes(d);
+  const [savedDepth, setDepth] = useDepth();
+  const plan = useQuery(api.plans.gate.status, guest === undefined ? {} : "skip");
+  const depth = guest === undefined ? savedDepth : "fast";
+  const locked = (d: (typeof DEPTHS)[number]) => d !== "fast" && (guest !== undefined || (plan?.on === true && !plan.depths.includes(d)));
   const empty = value.trim().length === 0 && !hasAttachment;
   const blocked = empty || busy || waiting;
   const submit = (e: FormEvent) => {
@@ -186,9 +193,21 @@ export function Composer({
           {(close) => (
             <>
               {DEPTHS.map((d) => (
-                <MenuChoice key={d} checked={depth === d} name={t.depth[d].name} line={locked(d) && d !== "fast" ? `${t.depth[d].line} ${t.depthLocked[d]}` : t.depth[d].line} onPick={() => (setDepth(d), close(), area.current?.focus())} />
+                <MenuChoice
+                  key={d}
+                  checked={depth === d}
+                  name={t.depth[d].name}
+                  locked={guest !== undefined && locked(d)}
+                  line={guest !== undefined && d !== "fast" ? `${t.depth[d].line} ${copy.guest.lockedLine}` : locked(d) && d !== "fast" ? `${t.depth[d].line} ${t.depthLocked[d]}` : t.depth[d].line}
+                  onPick={() => {
+                    close();
+                    if (guest !== undefined && d !== "fast") return guest.onLocked();
+                    setDepth(d);
+                    area.current?.focus();
+                  }}
+                />
               ))}
-              {plan?.on === true && (
+              {plan?.on === true && guest === undefined && (
                 <Link className="menu-choice menu-link" to="/upgrade" onClick={close}>
                   <b>{t.seePlans}</b>
                 </Link>
@@ -199,6 +218,7 @@ export function Composer({
         {notebooks}
         <span className="spacer" />
         {extra}
+        {counter}
         <button type="submit" className="send" aria-label={sendLabel} disabled={blocked}>
           <ArrowUp size={18} aria-hidden="true" />
           <span className="send-label">{sendLabel}</span>
