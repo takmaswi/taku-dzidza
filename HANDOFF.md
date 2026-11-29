@@ -25,11 +25,13 @@ Read CONVEX_DEPLOY_KEY and OPENROUTER_API_KEY from the environment if present; T
 Credit window ends 5 November 2026, 09:59 Harare time. Target: Phases 1 and 2 green, Phase 3 started. Report progress to Takunda in short plain messages.
 ```
 
-## Current state (28 November 2026)
+## Current state (29 November 2026)
 
 Live at https://taku-dzidza.takmaswi.workers.dev (Cloudflare Workers static assets, `wrangler.jsonc`; production Convex `disciplined-condor-946`). Cloudflare Workers Builds runs `pnpm build` and `npx wrangler deploy` on every push to `main`. Convex deploys separately: `$env:CONVEX_DEPLOYMENT = "prod:disciplined-condor-946"; npx convex deploy`. The Vercel deploy is no longer used.
 
 Latest work (DECISIONS.md, 28 November 2026): paid or free notebooks, public seller profiles with share previews, reviews, badges and rewards, a sign up that shapes the first session, and plans with Fast, Smart and Deep study (`convex/plans`, off unless PLANS_MODE is on).
+
+Latest (DECISIONS.md, 29 November 2026): photos and files attached to questions in Ask Taku (`convex/chat/attachments.ts`, `src/components/Attach.tsx`, `src/components/useAttach.ts`), with notes saved to an auto made Quick notes notebook; slides (.pptx) as a source kind; and `/try` as the real app shell for guests (`src/plans/GuestTry.tsx`, `convex/plans/guest.ts`, `worker/guest.ts`), whose chat moves into their account when they sign up. Guest mode is on in production: Convex GUEST_MODE and GUEST_PROXY_SECRET, Worker secrets TURNSTILE_SECRET_KEY and GUEST_PROXY_SECRET, and the build's VITE_GUEST_MODE and VITE_TURNSTILE_SITE_KEY. MODEL_VISION is unset, which is right while MODEL_FAST takes images.
 
 The signed out landing page was rebuilt for an international audience (docs/prompts/landing-rebuild.md; DECISIONS.md, 24 November 2026). Where things are:
 
