@@ -1,20 +1,46 @@
 import { useQuery } from "convex/react";
-import { CalendarDays, Layers, MessageCircle } from "lucide-react";
+import { AlertCircle, CalendarDays, CheckCircle2, Circle, Layers, ListChecks, MessageCircle, Plus, Target } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { nextExam } from "../../convex/accounts/personal";
+import { coveredPercent, pace, type Pace } from "../../convex/study/topicRules";
 import { AppShell } from "../components/Layout";
+import { gapsLink, practiseLink } from "../components/progressLinks";
 import { copy } from "../copy/en";
+import { AddTopics } from "./progress/AddTopics";
+import { CrashButton, CrashPlan } from "./progress/CrashPlan";
+import { TopicList } from "./progress/TopicList";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
+/** The pace line in plain words (convex/study/topicRules.ts, pace). */
+function paceText(p: Pace): string {
+  const t = copy.progress.pace;
+  switch (p.kind) {
+    case "empty":
+      return t.empty;
+    case "noExam":
+      return t.noExam(p.left);
+    case "done":
+      return t.done;
+    case "today":
+      return t.today;
+    case "easy":
+      return t.easy(p.left, p.everyDays);
+    case "steady":
+      return t.steady(p.left, p.perDay);
+    case "tight":
+      return t.tight(p.left, p.perDay);
+  }
+}
+
 /**
- * Progress (/progress), first version: the exam countdown from the sign up
- * answers, flashcards due (the old Review tab), and one tap questions to Ask
- * Taku with the exam already in them. Topic tracking (covered, left, weak
- * topics) comes next and is shown as coming soon.
+ * Progress (/progress): the exam countdown, topics covered, left and weak
+ * with the pace to the exam, a crash plan when the maths does not work, weak
+ * topics to practise, the topic list (Beta), one tap questions to Ask Taku,
+ * and flashcards due.
  */
 export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
   const t = copy.progress;
@@ -27,6 +53,16 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
   const ask = (q: string) => `/chat?ask=${encodeURIComponent(q)}`;
   const reviewTo = due?.notebookId != null ? `/n/${due.notebookId}/review` : "/notebooks";
   const dueCount = due?.count ?? 0;
+  const topics = useQuery(api.study.topics.list);
+  const crash = useQuery(api.study.crash.latest);
+  const [adding, setAdding] = useState(false);
+  const today = new Date(now).toISOString().slice(0, 10);
+  const counts = topics?.counts ?? { total: 0, covered: 0, todo: 0, weak: 0, left: 0 };
+  const weak = topics?.weak ?? [];
+  const p = pace(counts.total, counts.left, exam?.days ?? null);
+  const tight = p.kind === "tight" || p.kind === "today";
+  const crashCurrent = crash != null && exam !== null && crash.examDate === exam.date;
+  const pct = coveredPercent(counts.covered, counts.total);
 
   return (
     <AppShell title={t.title}>
@@ -68,6 +104,97 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
           )}
         </section>
 
+        <section className="panel progress-overview" aria-labelledby="progress-overview">
+          <div className="row-between">
+            <span className="progress-label" id="progress-overview">
+              <Target size={16} aria-hidden="true" /> {t.barLabel}
+            </span>
+            <span className="status-chip">{t.beta}</span>
+          </div>
+          {counts.total > 0 && (
+            <>
+              <dl className="progress-stats">
+                <div>
+                  <dt>
+                    <CheckCircle2 size={16} aria-hidden="true" /> {t.covered}
+                  </dt>
+                  <dd>{counts.covered}</dd>
+                </div>
+                <div>
+                  <dt>
+                    <Circle size={16} aria-hidden="true" /> {t.left}
+                  </dt>
+                  <dd>{counts.left}</dd>
+                </div>
+                <div>
+                  <dt>
+                    <AlertCircle size={16} aria-hidden="true" /> {t.weak}
+                  </dt>
+                  <dd>{counts.weak}</dd>
+                </div>
+              </dl>
+              <div className="progress-bar" role="progressbar" aria-label={t.barLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={t.coveredOf(counts.covered, counts.total)}>
+                <span style={{ width: `${pct}%` }} />
+              </div>
+              <p className="soft">{t.coveredOf(counts.covered, counts.total)}</p>
+            </>
+          )}
+          <p className="lead">{paceText(p)}</p>
+          {exam !== null && counts.left > 0 && !crashCurrent && <CrashButton primary={tight} />}
+        </section>
+
+        {crash != null && <CrashPlan plan={crash} examDate={exam?.date ?? null} today={today} />}
+
+        {counts.total > 0 && (
+          <section className="panel progress-weak" aria-labelledby="progress-weak">
+            <span className="progress-label" id="progress-weak">
+              <AlertCircle size={16} aria-hidden="true" /> {t.weakTitle}
+            </span>
+            {weak.length === 0 ? (
+              <p className="soft">{t.weakNone}</p>
+            ) : (
+              <>
+                <ul className="weak-list">
+                  {weak.slice(0, 8).map((w) => (
+                    <li key={w}>
+                      <span>{w}</span>
+                      <Link to={practiseLink(w)} className="pill ghost small">
+                        {t.practise}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link to={gapsLink(weak)} className="pill small">
+                  {t.gaps}
+                </Link>
+              </>
+            )}
+          </section>
+        )}
+
+        <section className="panel progress-topics" aria-labelledby="progress-topics">
+          <div className="row-between">
+            <span className="progress-label" id="progress-topics">
+              <ListChecks size={16} aria-hidden="true" /> {counts.total === 0 ? t.addTitle : t.topicsTitle}
+            </span>
+            <span className="status-chip">{t.beta}</span>
+          </div>
+          <p className="soft">{t.topicsLine}</p>
+          {topics !== undefined && counts.total > 0 && <TopicList topics={topics.topics} />}
+          {topics !== undefined && (counts.total === 0 || adding) && <AddTopics profile={profile} examLabel={exam?.label ?? null} onAdded={() => setAdding(true)} />}
+          {topics !== undefined && counts.total > 0 && (
+            <button type="button" className="pill ghost small" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+              {adding ? (
+                t.cancel
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" /> {t.addMore}
+                </>
+              )}
+            </button>
+          )}
+        </section>
+
         <section className="panel progress-ask" aria-labelledby="progress-ask">
           <span className="progress-label" id="progress-ask">
             <MessageCircle size={16} aria-hidden="true" /> {t.askTitle}
@@ -98,15 +225,6 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
           )}
         </section>
 
-        <section className="panel progress-topics" aria-labelledby="progress-topics">
-          <div className="row-between">
-            <span className="progress-label" id="progress-topics">
-              {t.topicsTitle}
-            </span>
-            <span className="status-chip">{t.soon}</span>
-          </div>
-          <p className="soft">{t.topicsLine}</p>
-        </section>
       </div>
     </AppShell>
   );

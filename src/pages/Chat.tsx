@@ -1,5 +1,6 @@
 import { useAction, useMutation, usePaginatedQuery, useQuery } from "convex/react";
-import { MessagesSquare, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CalendarCheck, CalendarPlus, MessagesSquare, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Sparkles, Trash2 } from "lucide-react";
+import { findExamDate } from "../../convex/study/topicRules";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -62,6 +63,19 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   const [listPref, setListPref] = useStored("takudzidza-chat-list");
   const [studyMode, setStudyMode] = useStudyMode(profile);
   const [depth] = useDepth();
+  // "Practise this" and "Quiz me on my gaps" on Progress open Ask Taku in Test me.
+  const askMode = params.get("mode");
+  useEffect(() => {
+    if (askMode === "test") setStudyMode("test");
+  }, [askMode, setStudyMode]);
+  const savePersonal = useMutation(api.accounts.profiles.setPersonal);
+  const [examAdded, setExamAdded] = useState<string | null>(null);
+  const addExam = (found: { label: string; date: string }) => {
+    setError(null);
+    void savePersonal({ examDates: [...(profile.examDates ?? []), found] })
+      .then(() => setExamAdded(found.date))
+      .catch((e: unknown) => setError(errorText(e, copy.errors.generic)));
+  };
   // A sprint folds the side panel away without changing the learner's own choice.
   const sprinting = useSprinting(studyMode);
   const listOpen = listPref !== "closed" && !sprinting;
@@ -235,6 +249,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                         </span>
                       </div>
                     )}
+                    {m.kind === "answer" && m.streaming !== true && <ExamSpotted question={previousQuestion(messages, m)} now={now} known={profile.examDates ?? []} added={examAdded} onAdd={addExam} />}
                   </TakuMessage>
                 );
               })}
@@ -322,6 +337,26 @@ function CitedParts({ parts, titles, onCite }: { parts: NonNullable<Doc<"chatMes
         );
       })}
     </div>
+  );
+}
+
+const EXAM_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** An exam date the learner mentioned, offered for Progress. Nothing is saved without the tap. */
+function ExamSpotted({ question, now, known, added, onAdd }: { question: string; now: number; known: readonly { date: string }[]; added: string | null; onAdd: (found: { label: string; date: string }) => void }) {
+  const found = findExamDate(question, now);
+  if (found === null) return null;
+  if (added === found.date)
+    return (
+      <p className="exam-spotted" role="status">
+        <CalendarCheck size={15} aria-hidden="true" /> {copy.chat.examAdded}
+      </p>
+    );
+  if (known.some((d) => d.date === found.date)) return null;
+  return (
+    <button type="button" className="chip exam-spotted" onClick={() => onAdd(found)}>
+      <CalendarPlus size={15} aria-hidden="true" /> {copy.chat.addExam(found.label, EXAM_DAY.format(new Date(`${found.date}T00:00:00Z`)))}
+    </button>
   );
 }
 

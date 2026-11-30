@@ -274,3 +274,34 @@
 .progress-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .progress-topics .row-between { width: 100%; }
 .link-quiet { color: var(--text-soft); font-size: 0.9rem; text-underline-offset: 3px; }
+
+/* Progress, full version: thin 1px borders only, no shadows, status is icon plus label. */
+.progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; width: 100%; margin: 0; }
+.progress-stats > div { border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.75rem; }
+.progress-stats dt { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--text-soft); }
+.progress-stats dd { margin: 0; font-size: 1.8rem; font-weight: 600; line-height: 1.1; }
+.progress-bar { width: 100%; height: 10px; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; background: var(--raised); }
+.progress-bar > span { display: block; height: 100%; background: var(--honey); }
+.crash-build { display: grid; gap: 0.3rem; justify-items: start; }
+.weak-list, .topic-rows, .crash-days { list-style: none; margin: 0; padding: 0; width: 100%; }
+.weak-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.topic-groups { display: grid; gap: 1rem; width: 100%; }
+.topic-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.75rem; }
+.topic-group-head h3 { margin: 0; font-size: 1rem; }
+.topic-tag { font-size: 0.8rem; color: var(--text-soft); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.55rem; }
+.topic-row, .crash-days li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.topic-tick { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--text); cursor: pointer; border-radius: 50%; flex: none; }
+.topic-tick:hover { background: var(--hover); }
+.topic-name, .crash-day { flex: 1 1 0; display: grid; gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
+.topic-status { font-size: 0.85rem; color: var(--text-soft); }
+.topic-row.is-covered .topic-name { color: var(--text-soft); }
+.topic-row.is-weak .topic-status { color: var(--danger); font-weight: 600; }
+.topic-edit { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+.topic-edit input { flex: 1 1 12rem; }
+.topic-error { flex-basis: 100%; }
+.add-topics, .add-way { display: grid; gap: 0.6rem; width: 100%; justify-items: start; }
+.add-way .field { width: 100%; }
+.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--butter-pick); }
+.snapshot { display: grid; gap: 0.5rem; justify-items: start; }
+.snapshot-exam { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
+.exam-spotted { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
