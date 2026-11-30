@@ -40,3 +40,12 @@ Features promised in the app, on the landing page or on plan cards that are not 
 25. Home has both the paperclip and the older "Add notes" button (which makes a notebook) side by side. Decide whether Add notes stays.
 26. e2e specs for attaching in Ask Taku and for the guest app on /try (only unit and Convex tests so far).
 27. A one page photo from an under 18 goes to the model without a check of the image itself; only the answer is checked. Decide whether to screen images first (costs a model call per photo).
+
+## Found while building Progress (30 November 2026)
+- Topic tracking is Beta until testers have used it. Check that Taku's drafted topic lists for common exams (CISA, ACCA papers, ZIMSEC O Level) match the syllabus well enough.
+- Quizzes and flashcards find their topic by matching words. Questions that never use the topic's own words are not counted. If that misses too much, tag questions with a topic when the quiz is made.
+- Ask Taku with notebooks picked does not get the plan block yet, only general chat does. Test me marks still count on topics either way.
+- The crash plan covers at most 60 days and is built for the next exam only.
+- Exam dates spotted in chat need an exam word and a date ("14 December", "2026-12-14", "14/12/2026"). Phrases like "in two weeks" are not spotted.
+- tests/convex/plans.test.ts "a demo Weekly plan opens Smart" fails because the test does not set DEMO_CHECKOUT=on (demo checkout went off by default on 29 November). Not caused by this work.
+- The local `convex dev` watchers on this machine had stopped pushing. The new functions reached the local backend by a direct push. Restart `pnpm dev:convex` if local changes stop showing.
