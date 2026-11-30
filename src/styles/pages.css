@@ -64,7 +64,7 @@
 .switch > span { width: 46px; height: 28px; border-radius: 999px; background: var(--raised); box-shadow: inset 0 0 0 2px var(--text-soft); position: relative; transition: background calc(0.2s * var(--speed)), box-shadow calc(0.2s * var(--speed)); }
 .switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text-soft); transform: scale(0.6); transition: transform calc(0.22s * var(--speed)) var(--ease), background calc(0.2s * var(--speed)); }
 .switch input:checked + span { background: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
-.switch input:checked + span::after { transform: translateX(18px); background: var(--on-primary); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.switch input:checked + span::after { transform: translateX(18px); background: var(--on-primary); box-shadow: none; }
 .switch input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 2px; }
 
 /* ---------- Sign in, setup ---------- */
@@ -168,7 +168,7 @@
 /* ---------- Sign in and create account (src/pages/SignIn.tsx) ---------- */
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.3rem; margin: 0.75rem 0 1.25rem; border-radius: 999px; background: #f1ede4; border: 1px solid #ddd5c4; }
 .auth-tab { min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: background 0.2s, color 0.2s; }
-.auth-tab[aria-selected="true"] { background: var(--ink); color: #fff; box-shadow: 0 2px 6px rgb(20 16 8 / 0.18); }
+.auth-tab[aria-selected="true"] { background: var(--ink); color: #fff; }
 .auth-tab:not([aria-selected="true"]):hover { color: var(--text); background: rgb(0 0 0 / 0.04); }
 .auth-tab:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 2px; }
 .auth-card h1 { margin-bottom: 1rem; }
@@ -185,7 +185,7 @@
 .start-scrim { position: absolute; inset: 0; background: rgb(20 16 8 / 0.45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fade calc(0.2s * var(--speed)) both; }
 .start-dialog {
   position: relative; display: grid; width: min(420px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; outline: none;
-  background: var(--white, #fff); color: var(--ink); border-radius: 24px; box-shadow: 0 24px 60px rgb(20 16 8 / 0.25);
+  background: var(--white, #fff); color: var(--ink); border-radius: 24px; border: 1px solid #e6dfd0;
   animation: start-in calc(0.24s * var(--speed)) var(--ease) both;
 }
 @keyframes start-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }

@@ -307,7 +307,7 @@ export const copy = {
       groups: { title: "Paid study groups", tag: "Coming soon", line: "Run a revision group for your course and charge for a seat." },
       tutoring: { title: "Tutoring", tag: "Coming soon", line: "Offer one to one sessions to learners who study from your notes." },
       browse: "Browse notes",
-      sell: "Sell your notes",
+      sell: "Sell or share your notes",
       sample: "Sample",
       shelf: "Sample notebooks in the marketplace",
       sale: {
@@ -875,6 +875,8 @@ export const copy = {
     open: "Open",
     remove: "Delete",
     reviewTitle: "Flashcards",
+    reviewHow: "Taku brings each card back just before you would forget it. Tap a card to see the answer. Got it sends it further away, Try again brings it back sooner.",
+    reviewTally: (got: number, again: number) => `Got it ${got}, Try again ${again}`,
     reviewDue: (n: number) => (n === 1 ? "1 card to review" : `${n} cards to review`),
     reviewNone: "No cards due right now. Come back later, or make more flashcards.",
     reviewStart: "Review cards",
@@ -1433,6 +1435,7 @@ export const copy = {
     stars: (s: number, n: number) => `${s} stars from ${n === 1 ? "1 review" : `${n} reviews`}`,
     noReviews: "No reviews yet",
     sell: "Sell your notes",
+    shareFree: "Share notes free",
     sellerTerms: "Seller terms",
     // Listing page
     preview: "Preview",

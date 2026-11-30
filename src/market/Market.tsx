@@ -42,9 +42,14 @@ export default function Market() {
             <h1>{t.title}</h1>
             <p className="soft">{t.line}</p>
           </div>
-          <Link to="/market/sell" className="pill small ghost">
-            <Store size={16} aria-hidden="true" /> {t.sell}
-          </Link>
+          <div className="actions">
+            <Link to="/market/sell" className="pill small">
+              <Store size={16} aria-hidden="true" /> {t.sell}
+            </Link>
+            <Link to="/market/sell?share=free" className="pill small ghost">
+              {t.shareFree}
+            </Link>
+          </div>
         </div>
         <form
           className="market-search"

@@ -50,6 +50,7 @@ export default function Review() {
         <div>
           <span className="eyebrow">{card !== undefined ? `${index + 1} / ${cards.length}` : t.reviewTitle}</span>
           <h1>{t.reviewTitle}</h1>
+          <p className="soft review-how">{t.reviewHow}</p>
         </div>
         {cards.length > 0 && (
           <div className="progress" aria-hidden="true">
@@ -70,7 +71,7 @@ export default function Review() {
             <h2>{cards.length === 0 ? t.reviewNone : t.reviewDone}</h2>
             {cards.length > 0 && (
               <p className="eyebrow" style={{ margin: 0 }}>
-                {t.gotIt}: {done.got} · {t.tryAgain}: {done.again}
+                {t.reviewTally(done.got, done.again)}
               </p>
             )}
           </div>

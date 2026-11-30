@@ -66,7 +66,6 @@
 .confetti { position: absolute; left: 50%; top: calc(1.25rem + var(--oa, 140px) * 0.45); width: 0; height: 0; pointer-events: none; z-index: 2; }
 .confetti i {
   position: absolute; left: -4px; top: -3px; width: var(--w); height: 5px; border-radius: 1.5px; background: var(--c); opacity: 0;
-  box-shadow: 0 1px 1px rgb(40 30 0 / 0.15);
   animation: confetti 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) var(--d) forwards;
 }
 @keyframes confetti {

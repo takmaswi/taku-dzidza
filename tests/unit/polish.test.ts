@@ -20,12 +20,12 @@ function sources(dir: string): string[] {
 }
 
 describe("people stay out of the signed in app", () => {
-  test("only SignIn and Setup draw a person", () => {
+  test("only SignIn, Setup and the signed out Start studying welcome draw a person", () => {
     const drawing = sources("src")
       .filter((f) => /<(Cutout|Scene)\b/.test(read(f)))
       .map((f) => f.split(/[\\/]/).pop())
       .sort();
-    expect(drawing).toEqual(["Setup.tsx", "SignIn.tsx"]);
+    expect(drawing).toEqual(["Setup.tsx", "SignIn.tsx", "StartLink.tsx"]);
   });
 
   test("Cutout and Scene draw nothing inside the app shell", () => {

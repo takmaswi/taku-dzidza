@@ -187,7 +187,9 @@ type Pricing = "paid" | "free";
 type Form = { notebookId: string; title: string; subject: string; level: string; exam: string; description: string; pricing: Pricing; freeChapters: number; previewCount: number; buy: string; d7: string; d30: string; d90: string };
 
 function emptyForm(notebookId: string): Form {
-  return { notebookId, title: "", subject: "", level: "", exam: "", description: "", pricing: "paid", freeChapters: 0, previewCount: 1, buy: "", d7: "", d30: "", d90: "" };
+  // "Share notes free" in the marketplace opens this form with free already chosen.
+  const startFree = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("share") === "free";
+  return { notebookId, title: "", subject: "", level: "", exam: "", description: "", pricing: startFree ? "free" : "paid", freeChapters: 0, previewCount: 1, buy: "", d7: "", d30: "", d90: "" };
 }
 
 function formOf(l: Row): Form {

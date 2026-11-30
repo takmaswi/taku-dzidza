@@ -54,7 +54,7 @@ b, strong { font-weight: 600; }
   font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: transform calc(0.18s * var(--speed)) var(--ease), box-shadow 0.2s, background 0.2s;
 }
-.pill:hover { transform: translateY(calc(-1px * var(--speed))); box-shadow: 0 8px 18px var(--brown-shadow); }
+.pill:hover { transform: translateY(calc(-1px * var(--speed))); }
 .pill:active { transform: scale(0.97); }
 .pill:disabled { background: var(--muted-fill); border-color: var(--muted-line); color: var(--muted-text); cursor: progress; transform: none; box-shadow: none; }
 .pill.ghost { background: transparent; color: var(--text); border-color: var(--line-strong); }
