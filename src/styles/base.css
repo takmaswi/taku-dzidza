@@ -82,7 +82,7 @@ b, strong { font-weight: 600; }
 .row > * { flex: 1; }
 .row-between { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-.notice { background: var(--raised); border-left: 4px solid var(--ok); padding: 0.8rem 1rem; border-radius: 12px; }
+.notice { background: var(--raised); border: 1px solid var(--line); padding: 0.8rem 1rem; border-radius: 12px; }
 .error { color: var(--danger); font-weight: 600; }
 .ok-text { color: var(--ok); font-weight: 600; }
 

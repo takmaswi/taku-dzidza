@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { BookOpen, Home, Layers, Lock, Mail, MessageCircle, Settings, Store, UserPlus, X } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, Home, Lock, Mail, MessageCircle, Store, UserPlus, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -50,8 +50,8 @@ function useAppShellMarker() {
   }, []);
 }
 
-type Tab = "home" | "chat" | "notebooks" | "review" | "market" | "settings";
-export type LockedTab = "notebooks" | "review" | "market" | "settings";
+type Tab = "home" | "chat" | "notebooks" | "progress" | "market" | "settings";
+export type LockedTab = "notebooks" | "progress" | "market" | "settings";
 
 /**
  * A guest on /try (src/plans/GuestTry.tsx): the same rail and tab bar, where
@@ -60,10 +60,10 @@ export type LockedTab = "notebooks" | "review" | "market" | "settings";
  */
 export type GuestNav = { tab: "home" | "chat"; onTab: (tab: "home" | "chat") => void; onLocked: (tab: LockedTab) => void };
 
-type NavItem = { tab: Tab; to: string; label: string; short?: string; Icon: typeof Home; badge?: number; locked?: boolean; onClick?: () => void };
+type NavItem = { tab: Tab; to: string; label: string; short?: string; Icon: typeof Home; badge?: number; locked?: boolean; onClick?: () => void; raised?: boolean };
 
 function NavEntry({ item, active, rail }: { item: NavItem; active: boolean; rail: boolean }) {
-  const { to, label, short, Icon, badge, locked, onClick } = item;
+  const { to, label, short, Icon, badge, locked, onClick, raised } = item;
   const inner = (
     <>
       <span className="nav-icon" aria-hidden="true">
@@ -77,13 +77,13 @@ function NavEntry({ item, active, rail }: { item: NavItem; active: boolean; rail
   const name = locked === true ? `${label}, ${copy.guest.locked}` : short === undefined ? undefined : label;
   if (onClick !== undefined) {
     return (
-      <button type="button" className={active ? "active" : undefined} aria-current={active ? "page" : undefined} aria-label={name} onClick={onClick}>
+      <button type="button" className={[active ? "active" : "", raised === true ? "raised" : ""].join(" ").trim() || undefined} aria-current={active ? "page" : undefined} aria-label={name} onClick={onClick}>
         {inner}
       </button>
     );
   }
   return (
-    <Link to={to} className={active ? "active" : undefined} aria-current={active ? "page" : undefined} aria-label={name}>
+    <Link to={to} className={[active ? "active" : "", raised === true ? "raised" : ""].join(" ").trim() || undefined} aria-current={active ? "page" : undefined} aria-label={name}>
       {inner}
     </Link>
   );
@@ -92,7 +92,7 @@ function NavEntry({ item, active, rail }: { item: NavItem; active: boolean; rail
 function activeTab(path: string): Tab | null {
   if (path === "/") return "home";
   if (path.startsWith("/chat")) return "chat";
-  if (/^\/n\/[^/]+\/review/.test(path)) return "review";
+  if (path.startsWith("/progress") || /^\/n\/[^/]+\/review/.test(path)) return "progress";
   if (path.startsWith("/notebooks") || path.startsWith("/n/")) return "notebooks";
   if (path.startsWith("/market")) return "market";
   if (path.startsWith("/settings")) return "settings";
@@ -109,26 +109,24 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
   const { pathname } = useLocation();
   const n = copy.nav;
   const dueCount = due?.count ?? 0;
-  const reviewTo = due?.notebookId != null ? `/n/${due.notebookId}/review` : "/notebooks";
   const name = me?.profile?.displayName ?? "";
   const flags = useFlags();
   // The marketplace shows only while MARKETPLACE_MODE lets this account in (convex/lib/features.ts).
+  // Five tabs at most (Android and Apple guidance), Ask Taku raised in the middle. Settings is the initial in the top bar.
   const signedInItems: NavItem[] = [
     { tab: "home", to: "/", label: n.home, Icon: Home },
-    { tab: "chat", to: "/chat", label: n.chat, Icon: MessageCircle },
     { tab: "notebooks", to: "/notebooks", label: n.notebooks, Icon: BookOpen },
-    { tab: "review", to: reviewTo, label: n.review, Icon: Layers, badge: dueCount },
+    { tab: "chat", to: "/chat", label: n.chat, Icon: MessageCircle, raised: flags.market },
+    { tab: "progress", to: "/progress", label: n.progress, Icon: ChartNoAxesColumn, badge: dueCount },
     ...(flags.market ? [{ tab: "market" as const, to: "/market", label: copy.market.nav, short: copy.market.navShort, Icon: Store }] : []),
-    { tab: "settings", to: "/settings", label: n.settings, Icon: Settings },
   ];
   const lock = (tab: LockedTab) => () => guest?.onLocked(tab);
   const guestItems: NavItem[] = [
     { tab: "home", to: "/try", label: n.home, Icon: Home, onClick: () => guest?.onTab("home") },
-    { tab: "chat", to: "/try", label: n.chat, Icon: MessageCircle, onClick: () => guest?.onTab("chat") },
     { tab: "notebooks", to: "/try", label: n.notebooks, Icon: BookOpen, locked: true, onClick: lock("notebooks") },
-    { tab: "review", to: "/try", label: n.review, Icon: Layers, locked: true, onClick: lock("review") },
+    { tab: "chat", to: "/try", label: n.chat, Icon: MessageCircle, onClick: () => guest?.onTab("chat"), raised: true },
+    { tab: "progress", to: "/try", label: n.progress, Icon: ChartNoAxesColumn, locked: true, onClick: lock("progress") },
     { tab: "market", to: "/try", label: copy.market.nav, short: copy.market.navShort, Icon: Store, locked: true, onClick: lock("market") },
-    { tab: "settings", to: "/try", label: n.settings, Icon: Settings, locked: true, onClick: lock("settings") },
   ];
   const items = guest === undefined ? signedInItems : guestItems;
   const nav = ready || guest !== undefined;
@@ -183,6 +181,11 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
                     {copy.guest.signUpShort}
                   </Link>
                 </span>
+              ) : ready ? (
+                // Settings lives here on a phone, as the learner's initial, like most apps.
+                <Link to="/settings" className="avatar bar-avatar" aria-label={`${name}, ${n.settings}`} title={n.settings} data-testid="bar-settings">
+                  {name.slice(0, 1).toUpperCase()}
+                </Link>
               ) : (
                 <Link to="/contact" className="pill ghost small">
                   <Mail size={16} aria-hidden="true" />

@@ -263,6 +263,8 @@ export default defineSchema({
     text: v.string(),
     /** True while the reply is still arriving. */
     streaming: v.optional(v.boolean()),
+    /** The learner pressed Stop: the reply keeps what had arrived and nothing more is written to it. */
+    stopped: v.optional(v.boolean()),
     widget: v.optional(widgetValidator),
     studyMode: v.optional(studyModeValidator),
     test: v.optional(testTurnValidator),

@@ -49,6 +49,7 @@ const BadgePage = lazy(() => import("./market/BadgePage"));
 const Upgrade = lazy(() => import("./plans/Upgrade"));
 const Pricing = lazy(() => import("./plans/Pricing"));
 const GuestTry = lazy(() => import("./plans/GuestTry"));
+const Progress = lazy(() => import("./pages/Progress"));
 const OwnerCodes = lazy(() => import("./plans/OwnerCodes"));
 const PlanSheetHost = lazy(() => import("./plans/PlanPrompt").then((m) => ({ default: m.PlanSheetHost })));
 const PendingCode = lazy(() => import("./plans/AccessCode").then((m) => ({ default: m.PendingCode })));
@@ -167,6 +168,7 @@ function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string
     <Routes>
       <Route path="/" element={<Home profile={profile} />} />
       <Route path="/owner/codes" element={<OwnerCodes />} />
+      <Route path="/progress" element={<Progress profile={profile} />} />
       <Route path="/settings" element={<Settings profile={profile} email={email} />} />
       <Route path="/upgrade" element={<Upgrade />} />
       <Route path="/chat" element={<Chat profile={profile} />} />

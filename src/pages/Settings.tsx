@@ -182,6 +182,7 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
             <Link to="/upgrade">{copy.plans.title}</Link>
             <Link to="/upgrade#code">{copy.codes.settingsLink}</Link>
             {owner === true && <Link to="/owner/codes">{copy.codes.owner.link}</Link>}
+            <Link to="/contact">{copy.menu.help}</Link>
             <Link to="/privacy">{copy.legal.privacyLink}</Link>
             <Link to="/terms">{copy.legal.termsLink}</Link>
           </p>

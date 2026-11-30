@@ -1,7 +1,7 @@
 import { useAction, useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { MessagesSquare, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { errorText } from "../access";
@@ -46,12 +46,15 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   const send = useAction(api.chat.chats.send);
   const start = useMutation(api.chat.chats.start);
   const remove = useMutation(api.chat.chats.remove);
+  const stopReply = useMutation(api.chat.chats.stop);
   const setAnswerMode = useMutation(api.accounts.profiles.setAnswerMode);
   const track = useTrack();
   const navigate = useNavigate();
   const wide = useMedia(WIDE);
   const t = copy.chat;
-  const [message, setMessage] = useState("");
+  // A question started elsewhere (Progress: "Plan my revision") waits in the box for the learner to send or change.
+  const [params] = useSearchParams();
+  const [message, setMessage] = useState(() => params.get("ask")?.slice(0, 2000) ?? "");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -95,6 +98,8 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   const last = messages[messages.length - 1];
   const empty = id === undefined && messages.length === 0 && pending === null;
   const latestTaku = messages.findLastIndex((m) => m.role !== "learner");
+  // The reply Taku is still writing, if any: the Stop button ends it.
+  const writing = messages.find((m) => m.role === "taku" && m.streaming === true);
   // The question shows at once; its saved copy replaces this as soon as it arrives.
   const showPending = pending !== null && !messages.some((m) => m.role === "learner" && m.text === pending);
 
@@ -253,6 +258,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                 onChange={setMessage}
                 onSend={() => void submit(message, true)}
                 busy={pending !== null}
+                onStop={writing === undefined ? undefined : () => void stopReply({ messageId: writing._id })}
                 attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={pending !== null} />}
                 tray={<AttachTray items={files.items} onRemove={files.remove} saveToNotes={files.saveToNotes} onSaveToNotes={files.setSaveToNotes} />}
                 hasAttachment={files.has}

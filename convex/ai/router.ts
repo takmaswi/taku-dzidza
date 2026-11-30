@@ -237,7 +237,8 @@ export const call = internalAction({
         let sent = "";
         for (const chunk of mockChunks(fixture.content ?? "")) {
           sent += chunk;
-          await ctx.runMutation(internal.chat.chats.saveDraft, { messageId: args.streamTo, text: sent });
+          const keep: boolean = await ctx.runMutation(internal.chat.chats.saveDraft, { messageId: args.streamTo, text: sent });
+          if (!keep) break;
           if (delay > 0) await sleep(delay);
         }
       } else if (delay > 0) {
@@ -341,7 +342,7 @@ export const call = internalAction({
           let savedAt = 0;
           let finish: string | null = null;
           const whole: Payload = {};
-          for (;;) {
+          reading: for (;;) {
             const { value, done } = await reader.read();
             if (done) break;
             const parsed = sseEvents(buffer + value);
@@ -356,7 +357,13 @@ export const call = internalAction({
             }
             if (text !== "" && Date.now() - savedAt >= DRAFT_INTERVAL_MS) {
               savedAt = Date.now();
-              await ctx.runMutation(internal.chat.chats.saveDraft, { messageId: args.streamTo, text });
+              const keep: boolean = await ctx.runMutation(internal.chat.chats.saveDraft, { messageId: args.streamTo, text });
+              // The learner pressed Stop: end the call so the model stops writing.
+              if (!keep) {
+                finish = "stop";
+                await reader.cancel().catch(() => undefined);
+                break reading;
+              }
             }
           }
           payload = { ...whole, choices: [{ finish_reason: finish, message: { content: text } }] };

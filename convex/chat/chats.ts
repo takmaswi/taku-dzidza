@@ -38,6 +38,8 @@ import { ATTACH_ERRORS, ATTACHED_QUESTION, attachmentViews, dropChatAttachments,
  */
 
 export const MAX_MESSAGE = QUESTION_MAX_CHARS;
+/** A reply stopped before any words arrived. */
+export const STOPPED_EMPTY = "You stopped this answer.";
 const HISTORY = 10;
 const TITLE_CHARS = 60;
 const REMOVE_BATCH = 300;
@@ -186,12 +188,27 @@ export const begin = internalMutation({
   },
 });
 
-/** The reply so far, with the copy rule applied and any widget block still hidden. */
+/** The reply so far, with the copy rule applied and any widget block still hidden. Answers false once the learner has pressed Stop, so the model call ends. */
 export const saveDraft = internalMutation({
   args: { messageId: v.id("chatMessages"), text: v.string() },
+  handler: async (ctx, args): Promise<boolean> => {
+    const message = await ctx.db.get(args.messageId);
+    if (message === null || message.stopped === true) return false;
+    if (message.streaming === true) await ctx.db.patch(args.messageId, { text: cleanDashes(stripWidgetBlock(stripTestBlock(args.text))) });
+    return true;
+  },
+});
+
+/** Stop, while Taku is still writing: the reply keeps what has arrived. The question still counts, as the model had started. */
+export const stop = mutation({
+  args: { messageId: v.id("chatMessages") },
   handler: async (ctx, args) => {
     const message = await ctx.db.get(args.messageId);
-    if (message?.streaming === true) await ctx.db.patch(args.messageId, { text: cleanDashes(stripWidgetBlock(stripTestBlock(args.text))) });
+    if (message === null || message.role !== "taku") return null;
+    await ownChat(ctx, message.chatId);
+    if (message.streaming !== true || message.stopped === true) return null;
+    await ctx.db.patch(args.messageId, { stopped: true, streaming: undefined, text: message.text === "" ? STOPPED_EMPTY : message.text });
+    return null;
   },
 });
 
@@ -206,6 +223,8 @@ export const finish = internalMutation({
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // A stopped reply keeps what the learner saw when they pressed Stop.
+    if ((await ctx.db.get(args.messageId))?.stopped === true) return;
     await ctx.db.patch(args.messageId, { kind: args.kind, text: args.text, streaming: undefined, widget: args.widget, test: args.test, parts: args.parts, note: args.note });
   },
 });

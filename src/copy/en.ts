@@ -12,7 +12,7 @@ export const copy = {
   byline: "by Taku",
   loading: "Loading",
   menu: { home: "Home", settings: "Settings", help: "Contact us", signOut: "Sign out", openMenu: "Open menu", closeMenu: "Close menu" },
-  nav: { home: "Home", chat: "Ask Taku", notebooks: "Notebooks", review: "Review", settings: "Settings", recentChats: "Recent chats", notebooksList: "Your notebooks" },
+  nav: { home: "Home", chat: "Ask Taku", notebooks: "Notebooks", review: "Review", progress: "Progress", settings: "Settings", recentChats: "Recent chats", notebooksList: "Your notebooks" },
 
   landing: {
     // Also the sign in page's floating card (src/pages/SignIn.tsx).
@@ -811,6 +811,7 @@ export const copy = {
     },
     depthLocked: { smart: "On Weekly, Standard and Pro", deep: "On Pro" },
     seePlans: "See plans",
+    stop: "Stop",
     options: "Answer options",
     optionsTitle: "How Taku answers this",
     notebooksLabel: "Notebooks Taku answers from",
@@ -1727,6 +1728,7 @@ export const copy = {
       title: "Sign up to keep going",
       notebooks: "Notebooks keep your notes, so Taku answers from them with the page shown.",
       review: "Review brings back flashcards on the day you are about to forget them.",
+      progress: "Progress shows your exam countdown, the topics you have covered and where to focus next.",
       market: "The marketplace has notes and study packs from other learners.",
       settings: "Settings let you choose how Taku sounds, how answers look and your study style.",
       depth: "Smart and Deep study take more care over harder questions. They come with a plan.",
@@ -1747,6 +1749,31 @@ export const copy = {
       tryFirst: "Not ready? Ask 3 questions without an account",
       close: "Close",
     },
+  },
+
+  progress: {
+    title: "Progress",
+    examTitle: "Your exam",
+    noExam: "Add your exam date and Taku will plan your revision around it.",
+    addExam: "Add an exam date",
+    daysTo: (days: number, label: string) => `${days === 1 ? "day" : "days"} to ${label}`,
+    changeExams: "Change exam dates",
+    askTitle: "Ask Taku",
+    plan: "Plan my revision",
+    today: "What should I study today?",
+    quiz: "Quiz me on what I find hard",
+    planQuestion: (label: string, days: number, subjects: string) => `My ${label} exam is in ${days} ${days === 1 ? "day" : "days"}.${subjects === "" ? "" : ` I am studying ${subjects}.`} Ask me which topics I have already covered, then make me a day by day revision plan that puts my weak topics first.`,
+    planQuestionNoExam: (subjects: string) => `Help me make a weekly study plan${subjects === "" ? "" : ` for ${subjects}`}. Ask me what I have covered so far and when my next test is.`,
+    todayQuestion: (subjects: string) => `What should I study today${subjects === "" ? "" : ` in ${subjects}`}? Ask me what I covered last time, then give me one focused 20 minute session.`,
+    quizQuestion: (subjects: string) => `Quiz me${subjects === "" ? "" : ` on ${subjects}`}, one question at a time, starting with the topics students usually find hardest.`,
+    cardsTitle: "Flashcards",
+    noCards: "No flashcards due right now.",
+    cardsDue: (n: number) => (n === 1 ? "1 flashcard is due today" : `${n} flashcards are due today`),
+    cardsHow: "Taku brings each card back just before you would forget it.",
+    review: "Review now",
+    topicsTitle: "Topics covered and topics to work on",
+    soon: "Coming soon",
+    topicsLine: "Taku will track the topics you have covered, the ones left before your exam and the ones you keep getting wrong.",
   },
 
   codes: {

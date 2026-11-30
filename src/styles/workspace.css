@@ -279,7 +279,7 @@
 .test-mark { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; margin: 0 0 0.4rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1.5px solid currentColor; }
 .test-mark.right { color: var(--ok); }
 .test-mark.wrong { color: var(--danger); }
-.test-question { margin: 0.6rem 0 0; padding: 0.6rem 0.8rem; border-left: 4px solid var(--pick-line); background: var(--pick); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.test-question { margin: 0.6rem 0 0; padding: 0.6rem 0.8rem; border: 1px solid var(--pick-line); background: var(--pick); border-radius: var(--radius-sm); }
 .paper-clock { font-weight: 600; margin: 0.5rem 0 0; }
 
 /* Display maths: a long worked line scrolls inside the message, never past the screen. */
@@ -361,3 +361,6 @@
 .composer-sheet .chip-menu .chip { display: inline-flex; }
 .composer-sheet .chip-full { display: inline; }
 .composer-sheet .chip-short { display: none; }
+/* Stop, while Taku is writing: the same place as send, solid so it is easy to find. */
+.send.stop { background: var(--ink); color: #fff; }
+:root[data-theme="dark"] .send.stop { background: var(--honey); color: var(--ink); }

@@ -29,7 +29,7 @@
 .preview-page { margin: 0; padding: 1rem; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--raised); user-select: none; -webkit-user-select: none; }
 .reader-text, .pre-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .paper-label { font-weight: 600; }
-.not-allowed { border-left: 4px solid var(--msasa); padding: 0.5rem 0.8rem; background: var(--raised); border-radius: 10px; }
+.not-allowed { border: 1px solid var(--line); padding: 0.5rem 0.8rem; background: var(--raised); border-radius: 10px; }
 .review svg { vertical-align: -2px; }
 .terms-list { padding-left: 1.25rem; display: grid; gap: 0.6rem; }
 

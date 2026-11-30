@@ -19,7 +19,7 @@ export function SettingsStudies({ profile }: { profile: Doc<"profiles"> }) {
   const [error, setError] = useState<string | null>(null);
   const touch = <T,>(set: (v: T) => void) => (v: T) => (set(v), setSaved(false));
   return (
-    <section className="panel stack" aria-labelledby="settings-studies">
+    <section className="panel stack" id="studies" aria-labelledby="settings-studies">
       <h2 id="settings-studies">{t.settingsTitle}</h2>
       <p className="soft small-text">{t.settingsLine}</p>
       <StudyingField id="settings-studying" value={studying} onChange={touch(setStudying)} />

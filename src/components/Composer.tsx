@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { ArrowUp, BookOpen, ChevronDown, Gauge, Lightbulb, SlidersHorizontal, Target } from "lucide-react";
+import { ArrowUp, BookOpen, ChevronDown, Gauge, Lightbulb, SlidersHorizontal, Square, Target } from "lucide-react";
 import { Link } from "react-router";
 import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
@@ -58,6 +58,7 @@ export function Composer({
   waiting = false,
   guest,
   counter,
+  onStop,
 }: {
   id: string;
   label: string;
@@ -88,6 +89,8 @@ export function Composer({
   guest?: { onLocked: () => void };
   /** A small note beside send, such as a guest's questions left. */
   counter?: ReactNode;
+  /** While Taku is writing: send becomes Stop. */
+  onStop?: () => void;
 }) {
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
@@ -244,10 +247,17 @@ export function Composer({
         <span className="spacer" />
         {extra}
         {counter}
-        <button type="submit" className="send" aria-label={sendLabel} disabled={blocked}>
-          <ArrowUp size={18} aria-hidden="true" />
-          <span className="send-label">{sendLabel}</span>
-        </button>
+        {onStop !== undefined ? (
+          <button type="button" className="send stop" aria-label={t.stop} onClick={onStop} data-testid="stop">
+            <Square size={14} fill="currentColor" aria-hidden="true" />
+            <span className="send-label">{t.stop}</span>
+          </button>
+        ) : (
+          <button type="submit" className="send" aria-label={sendLabel} disabled={blocked}>
+            <ArrowUp size={18} aria-hidden="true" />
+            <span className="send-label">{sendLabel}</span>
+          </button>
+        )}
       </div>
       {options === "style" &&
         createPortal(
