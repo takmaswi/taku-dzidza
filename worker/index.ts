@@ -35,6 +35,8 @@ async function preview(env: Env, path: string): Promise<Og | null> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // The old workers.dev address moves people to the real domain, keeping the page they asked for.
+    if (url.hostname === "taku-dzidza.takmaswi.workers.dev") return Response.redirect(`https://takudzidza.com${url.pathname}${url.search}`, 301);
     if (url.pathname === "/api/guest") return await guestAsk(request, env);
     const page = await env.ASSETS.fetch(request);
     if (url.pathname.replace(/\/$/, "") === "/try" && (page.headers.get("Content-Type") ?? "").includes("text/html")) {

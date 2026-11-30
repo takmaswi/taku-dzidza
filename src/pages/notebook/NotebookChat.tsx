@@ -14,6 +14,7 @@ import { WidgetHost } from "../../widgets/WidgetHost";
 import { calmTests, type StudyMode } from "../../../convex/accounts/voices";
 import { testScore } from "../../../convex/chat/testTurns";
 import { StudyBar, TestMark, TestQuestion } from "../../components/StudyBar";
+import { isPlanText, PlanNudge } from "../../plans/PlanPrompt";
 import { useDepth } from "../../components/studySession";
 
 type Origin = { kind: "source"; sourceId: string; page: number; quote: string } | { kind: "added"; unchecked?: boolean };
@@ -212,6 +213,7 @@ function Answer({
           {t.getHelp}
         </Link>
       )}
+      {m.kind === "error" && isPlanText(m.text) && <PlanNudge id={m._id} text={m.text} latest={latest} />}
       {done && m.kind === "answer" ? <AnswerActions notebookId={notebookId} asked={asked} text={plain} note={m.note} onAsk={onAsk} /> : m.note !== undefined && <InfoNote text={m.note} />}
     </TakuMessage>
   );

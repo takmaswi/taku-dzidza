@@ -6,6 +6,7 @@ import { METERS, PLANS, type Meter } from "../../convex/plans/config";
 import { errorText } from "../access";
 import { AppShell } from "../components/Layout";
 import { copy } from "../copy/en";
+import { AccessCodePanel } from "./AccessCode";
 import { PlanCards } from "./PlanCards";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
@@ -31,8 +32,21 @@ export default function Upgrade() {
     <AppShell title={t.title}>
       <div className="page stack">
         <h1>{t.title}</h1>
+        <AccessCodePanel />
         {!status.on ? (
-          <p className="panel soft">{t.off}</p>
+          <>
+            <p className="panel soft">{t.off}</p>
+            {/* Plans are shown while closed, so testers see what each will cost. */}
+            <PlanCards
+              current={null}
+              action={() => (
+                <button type="button" className="pill ghost" disabled>
+                  {t.soon}
+                </button>
+              )}
+            />
+            <p className="soft small-text">{t.soonLine}</p>
+          </>
         ) : (
           <>
             <section className="panel stack-tight" aria-labelledby="plan-now">
@@ -94,14 +108,18 @@ export default function Upgrade() {
                   <span className="status-chip">
                     <CircleCheck size={14} aria-hidden="true" /> {t.chosen}
                   </span>
-                ) : (
+                ) : status.checkout ? (
                   <button type="button" className="pill" onClick={() => run(subscribe({ plan }))}>
                     {t.choose}
+                  </button>
+                ) : (
+                  <button type="button" className="pill ghost" disabled>
+                    {t.soon}
                   </button>
                 )
               }
             />
-            <p className="soft small-text">{t.demo}</p>
+            <p className="soft small-text">{status.checkout ? t.demo : t.soonLine}</p>
             <p className="soft small-text">{t.sellLine}</p>
           </>
         )}

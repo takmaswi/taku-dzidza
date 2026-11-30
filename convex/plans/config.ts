@@ -16,10 +16,15 @@
 export const DEPTHS = ["fast", "smart", "deep"] as const;
 export type Depth = (typeof DEPTHS)[number];
 
-export const PLAN_IDS = ["trial", "weekly", "standard", "pro"] as const;
+export const PLAN_IDS = ["trial", "taster", "daypass", "weekly", "standard", "pro"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export const PAID_PLANS = ["weekly", "standard", "pro"] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
+/** Small plans only an access code gives (convex/plans/codes.ts): never on sale, never on the plan cards. */
+export const CODE_ONLY_PLANS = ["taster", "daypass"] as const;
+/** Every plan an access code can give, smallest first. */
+export const CODE_PLANS = [...CODE_ONLY_PLANS, ...PAID_PLANS] as const;
+export type CodePlan = (typeof CODE_PLANS)[number];
 
 /** What a plan counts. fast, smart and deep are questions; tools are study tools made; pages are pages read into notebooks. */
 export const METERS = ["fast", "smart", "deep", "tools", "pages", "audio", "notebooks"] as const;
@@ -51,6 +56,23 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     period: { fast: 50, smart: 0, deep: 0, tools: 3, pages: 20, audio: 0, notebooks: 1 },
     daily: { fast: 50, tools: 3 },
     spendUsd: { period: 0.05, daily: 0.05 },
+  },
+  // Access codes only: a few questions to try Taku properly, then it ends.
+  taster: {
+    name: "Taster",
+    priceCents: 0,
+    days: 3,
+    period: { fast: 10, smart: 2, deep: 0, tools: 2, pages: 10, audio: 0, notebooks: 1 },
+    daily: { fast: 10, tools: 2 },
+    spendUsd: { period: 0.06, daily: 0.06 },
+  },
+  daypass: {
+    name: "Day pass",
+    priceCents: 0,
+    days: 1,
+    period: { fast: 30, smart: 5, deep: 0, tools: 5, pages: 20, audio: 0, notebooks: 2 },
+    daily: { fast: 30, tools: 5 },
+    spendUsd: { period: 0.15, daily: 0.15 },
   },
   weekly: {
     name: "Weekly",

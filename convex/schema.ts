@@ -762,12 +762,35 @@ export default defineSchema({
   /** A paid plan (a demo: no money moves) or a reward month in use (convex/plans/gate.ts). The latest that has not ended applies. */
   subscriptions: defineTable({
     profileId: v.id("profiles"),
-    plan: v.union(v.literal("weekly"), v.literal("standard"), v.literal("pro")),
+    plan: v.union(v.literal("taster"), v.literal("daypass"), v.literal("weekly"), v.literal("standard"), v.literal("pro")),
     startsAt: v.number(),
     endsAt: v.number(),
-    source: v.union(v.literal("demo"), v.literal("reward")),
+    source: v.union(v.literal("demo"), v.literal("reward"), v.literal("code")),
+    /** The access code that gave it, for source "code" (convex/plans/codes.ts). */
+    codeId: v.optional(v.id("accessCodes")),
     createdAt: v.number(),
   }).index("by_profile", ["profileId", "endsAt"]),
+
+  /** Access codes the owner makes for testers, demos and partners (convex/plans/codes.ts). code is stored upper case. */
+  accessCodes: defineTable({
+    code: v.string(),
+    label: v.string(),
+    plan: v.union(v.literal("taster"), v.literal("daypass"), v.literal("weekly"), v.literal("standard"), v.literal("pro")),
+    days: v.number(),
+    maxUses: v.number(),
+    uses: v.number(),
+    expiresAt: v.optional(v.number()),
+    active: v.boolean(),
+    createdAt: v.number(),
+  }).index("by_code", ["code"]),
+
+  /** One row each time a learner uses an access code. A learner uses each code once. */
+  codeRedemptions: defineTable({ codeId: v.id("accessCodes"), profileId: v.id("profiles"), redeemedAt: v.number() })
+    .index("by_profile", ["profileId", "codeId"])
+    .index("by_code", ["codeId"]),
+
+  /** Wrong access codes per learner per UTC day, so codes cannot be guessed. */
+  codeAttempts: defineTable({ profileId: v.id("profiles"), day: v.string(), fails: v.number() }).index("by_profile_day", ["profileId", "day"]),
 
   /** One trial per mailbox and per device (convex/plans/gate.ts). mailbox and deviceHash are SHA 256 hashes. ended says why it stopped early. */
   trials: defineTable({

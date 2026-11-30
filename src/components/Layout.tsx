@@ -66,7 +66,9 @@ function NavEntry({ item, active, rail }: { item: NavItem; active: boolean; rail
   const { to, label, short, Icon, badge, locked, onClick } = item;
   const inner = (
     <>
-      <Icon size={20} aria-hidden="true" />
+      <span className="nav-icon" aria-hidden="true">
+        <Icon size={20} />
+      </span>
       {rail ? <span>{short ?? label}</span> : (short ?? label)}
       {badge !== undefined && badge > 0 && <span className="badge">{badge}</span>}
       {locked === true && <Lock size={11} className="nav-lock" aria-hidden="true" />}
@@ -171,11 +173,23 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
               <span className="topbar-title">{title ?? copy.appName}</span>
               <span className="spacer" />
               <ThemeToggle className="icon-button bar-theme" />
-              <Link to="/contact" className="pill ghost small">
-                <Mail size={16} aria-hidden="true" />
-                <span className="hide-narrow">{copy.menu.help}</span>
-                <span className="sr-only show-narrow">{copy.menu.help}</span>
-              </Link>
+              {guest !== undefined ? (
+                // A guest always sees both ways in: sign in for someone back on a new device, sign up for someone new.
+                <span className="guest-auth">
+                  <Link to="/signin" className="pill ghost small" data-testid="guest-signin">
+                    {copy.guest.signIn}
+                  </Link>
+                  <Link to="/signin?mode=signUp" className="pill small" data-testid="guest-signup">
+                    {copy.guest.signUpShort}
+                  </Link>
+                </span>
+              ) : (
+                <Link to="/contact" className="pill ghost small">
+                  <Mail size={16} aria-hidden="true" />
+                  <span className="hide-narrow">{copy.menu.help}</span>
+                  <span className="sr-only show-narrow">{copy.menu.help}</span>
+                </Link>
+              )}
             </>
           )}
         </header>

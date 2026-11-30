@@ -1,18 +1,20 @@
 import { useQuery } from "convex/react";
-import { ArrowUp, BookOpen, ChevronDown, Gauge, Lightbulb, Target } from "lucide-react";
+import { ArrowUp, BookOpen, ChevronDown, Gauge, Lightbulb, SlidersHorizontal, Target } from "lucide-react";
 import { Link } from "react-router";
+import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import { STUDY_MODES, type StudyMode } from "../../convex/accounts/voices";
-import { DEPTHS, QUESTION_MAX_CHARS } from "../../convex/plans/config";
+import { DEPTHS, QUESTION_MAX_CHARS, refusalMessage } from "../../convex/plans/config";
+import { openPlans } from "../plans/planText";
 import { useDepth } from "./studySession";
-import { useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { copy } from "../copy/en";
-import { Menu, MenuChoice } from "./ui";
+import { Menu, MenuChoice, Sheet } from "./ui";
 
 export type AnswerMode = "answer" | "guide";
 export type SourceMode = "only_mine" | "mine_plus";
 
-/** A chip's label: the full name on wide screens, a short one on phones so both chips fit one row. */
+/** A chip's label: the full name on wide screens, a short one on phones. */
 function ChipText({ full, short }: { full: string; short: string }) {
   return (
     <>
@@ -25,13 +27,13 @@ function ChipText({ full, short }: { full: string; short: string }) {
 }
 
 /**
- * The question box: a textarea and three chips. "Only my notes" or "My notes
- * plus Taku's ideas" (notebooks only), "Show me the answer" or "Guide me",
- * the study mode (Learn, Test me, Sprint, Exam prep), how hard Taku thinks
- * (Fast, Smart, Deep study, kept on this device: useDepth), and in Ask Taku the
- * notebooks Taku answers from (`notebooks`). Each chip opens a
- * small menu with a one line explanation and the full name. Enter sends,
- * Shift and Enter makes a new line.
+ * The question box: a textarea and the answer settings. On wide screens each
+ * setting is its own chip ("Only my notes" or "My notes plus Taku's ideas",
+ * "Show me the answer" or "Guide me", the study mode, how hard Taku thinks and
+ * in Ask Taku the notebooks Taku answers from). On phones those chips fold
+ * into one Options button that opens a sheet, so the bar is only the
+ * paperclip, Options and send, and send is never pushed off the screen.
+ * Enter sends, Shift and Enter makes a new line.
  */
 export function Composer({
   id,
@@ -89,16 +91,61 @@ export function Composer({
 }) {
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
+  const [options, setOptions] = useState(false);
   const [savedDepth, setDepth] = useDepth();
   const plan = useQuery(api.plans.gate.status, guest === undefined ? {} : "skip");
   const depth = guest === undefined ? savedDepth : "fast";
   const locked = (d: (typeof DEPTHS)[number]) => d !== "fast" && (guest !== undefined || (plan?.on === true && !plan.depths.includes(d)));
   const empty = value.trim().length === 0 && !hasAttachment;
   const blocked = empty || busy || waiting;
+  const hasSource = sourceMode !== undefined && onSourceMode !== undefined;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!blocked) onSend();
   };
+  const refocus = () => area.current?.focus();
+
+  // The choices, shared by the chip menus (wide screens) and the Options sheet (phones).
+  const sourceChoices = (done: () => void) =>
+    hasSource &&
+    (["only_mine", "mine_plus"] as const).map((m) => (
+      <MenuChoice key={m} checked={sourceMode === m} name={t.source[m].name} line={t.source[m].line} onPick={() => (onSourceMode!(m), done())} />
+    ));
+  const answerChoices = (done: () => void) =>
+    (["answer", "guide"] as const).map((m) => <MenuChoice key={m} checked={answerMode === m} name={t.answer[m].name} line={t.answer[m].line} onPick={() => (onAnswerMode(m), done())} />);
+  const studyChoices = (done: () => void) =>
+    STUDY_MODES.map((m) => <MenuChoice key={m} checked={studyMode === m} name={copy.study.modes[m].name} line={copy.study.modes[m].line} onPick={() => (onStudyMode(m), done())} />);
+  const depthChoices = (done: () => void, closeAll: () => void) => (
+    <>
+      {DEPTHS.map((d) => (
+        <MenuChoice
+          key={d}
+          checked={depth === d}
+          name={t.depth[d].name}
+          locked={locked(d)}
+          line={guest !== undefined && d !== "fast" ? `${t.depth[d].line} ${copy.guest.lockedLine}` : locked(d) && d !== "fast" ? `${t.depth[d].line} ${t.depthLocked[d]}` : t.depth[d].line}
+          onPick={() => {
+            if (guest !== undefined && d !== "fast") return closeAll(), guest.onLocked();
+            // Not on this plan: the plans, with the reason, instead of a mode that would be refused.
+            if (locked(d)) return closeAll(), openPlans(refusalMessage("not_in_plan", d));
+            setDepth(d);
+            done();
+          }}
+        />
+      ))}
+      {plan?.on === true && guest === undefined && (
+        <Link className="menu-choice menu-link" to="/upgrade" onClick={closeAll}>
+          <b>{t.seePlans}</b>
+        </Link>
+      )}
+    </>
+  );
+
+  // In the sheet a pick stays open, so a learner can set several things in one go.
+  const stay = () => undefined;
+  const closeSheet = () => setOptions(false);
+  const summary = `${t.answer[answerMode].short}, ${copy.study.modes[studyMode].name}, ${t.depth[depth].short}`;
+
   return (
     <form
       className="composer"
@@ -106,7 +153,7 @@ export function Composer({
       onPointerDown={(e) => {
         // A tap on a chip, a menu choice or send keeps focus where it is. Moving it would bring the
         // tab bar and keyboard back mid tap, the box would jump, and the tap would miss.
-        if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+        if (!(e.target instanceof HTMLTextAreaElement) && e.currentTarget.contains(e.target as Node)) e.preventDefault();
       }}
     >
       {tray}
@@ -130,92 +177,68 @@ export function Composer({
       />
       <div className="composer-bar">
         {attach}
-        {sourceMode !== undefined && onSourceMode !== undefined && (
+        <div className="composer-chips">
+          {hasSource && (
+            <Menu
+              className="chip-menu"
+              up
+              label={`${t.sourceLabel}: ${t.source[sourceMode!].name}`}
+              button={
+                <span className="chip">
+                  <BookOpen size={15} aria-hidden="true" /> <ChipText full={t.source[sourceMode!].name} short={t.source[sourceMode!].short} /> <ChevronDown size={14} aria-hidden="true" />
+                </span>
+              }
+            >
+              {(close) => sourceChoices(() => (close(), refocus()))}
+            </Menu>
+          )}
           <Menu
             className="chip-menu"
             up
-            label={`${t.sourceLabel}: ${t.source[sourceMode].name}`}
+            label={`${t.answerLabel}: ${t.answer[answerMode].name}`}
             button={
               <span className="chip">
-                <BookOpen size={15} aria-hidden="true" /> <ChipText full={t.source[sourceMode].name} short={t.source[sourceMode].short} /> <ChevronDown size={14} aria-hidden="true" />
+                <Lightbulb size={15} aria-hidden="true" /> <ChipText full={t.answer[answerMode].name} short={t.answer[answerMode].short} /> <ChevronDown size={14} aria-hidden="true" />
               </span>
             }
           >
-            {(close) =>
-              (["only_mine", "mine_plus"] as const).map((m) => (
-                <MenuChoice key={m} checked={sourceMode === m} name={t.source[m].name} line={t.source[m].line} onPick={() => (onSourceMode(m), close(), area.current?.focus())} />
-              ))
-            }
+            {(close) => answerChoices(() => (close(), refocus()))}
           </Menu>
-        )}
-        <Menu
-          className="chip-menu"
-          up
-          label={`${t.answerLabel}: ${t.answer[answerMode].name}`}
-          button={
-            <span className="chip">
-              <Lightbulb size={15} aria-hidden="true" /> <ChipText full={t.answer[answerMode].name} short={t.answer[answerMode].short} /> <ChevronDown size={14} aria-hidden="true" />
-            </span>
-          }
-        >
-          {(close) =>
-            (["answer", "guide"] as const).map((m) => (
-              <MenuChoice key={m} checked={answerMode === m} name={t.answer[m].name} line={t.answer[m].line} onPick={() => (onAnswerMode(m), close(), area.current?.focus())} />
-            ))
-          }
-        </Menu>
-        <Menu
-          className="chip-menu"
-          up
-          label={`${copy.study.label}: ${copy.study.modes[studyMode].name}`}
-          button={
-            <span className="chip" data-testid="study-mode-chip">
-              <Target size={15} aria-hidden="true" /> <ChipText full={copy.study.modes[studyMode].name} short={copy.study.modes[studyMode].name} /> <ChevronDown size={14} aria-hidden="true" />
-            </span>
-          }
-        >
-          {(close) =>
-            STUDY_MODES.map((m) => (
-              <MenuChoice key={m} checked={studyMode === m} name={copy.study.modes[m].name} line={copy.study.modes[m].line} onPick={() => (onStudyMode(m), close(), area.current?.focus())} />
-            ))
-          }
-        </Menu>
-        <Menu
-          className="chip-menu"
-          up
-          label={`${t.depthLabel}: ${t.depth[depth].name}`}
-          button={
-            <span className="chip" data-testid="depth-chip">
-              <Gauge size={15} aria-hidden="true" /> <ChipText full={t.depth[depth].name} short={t.depth[depth].short} /> <ChevronDown size={14} aria-hidden="true" />
-            </span>
-          }
-        >
-          {(close) => (
-            <>
-              {DEPTHS.map((d) => (
-                <MenuChoice
-                  key={d}
-                  checked={depth === d}
-                  name={t.depth[d].name}
-                  locked={guest !== undefined && locked(d)}
-                  line={guest !== undefined && d !== "fast" ? `${t.depth[d].line} ${copy.guest.lockedLine}` : locked(d) && d !== "fast" ? `${t.depth[d].line} ${t.depthLocked[d]}` : t.depth[d].line}
-                  onPick={() => {
-                    close();
-                    if (guest !== undefined && d !== "fast") return guest.onLocked();
-                    setDepth(d);
-                    area.current?.focus();
-                  }}
-                />
-              ))}
-              {plan?.on === true && guest === undefined && (
-                <Link className="menu-choice menu-link" to="/upgrade" onClick={close}>
-                  <b>{t.seePlans}</b>
-                </Link>
-              )}
-            </>
-          )}
-        </Menu>
-        {notebooks}
+          <Menu
+            className="chip-menu"
+            up
+            label={`${copy.study.label}: ${copy.study.modes[studyMode].name}`}
+            button={
+              <span className="chip" data-testid="study-mode-chip">
+                <Target size={15} aria-hidden="true" /> <ChipText full={copy.study.modes[studyMode].name} short={copy.study.modes[studyMode].name} /> <ChevronDown size={14} aria-hidden="true" />
+              </span>
+            }
+          >
+            {(close) => studyChoices(() => (close(), refocus()))}
+          </Menu>
+          <Menu
+            className="chip-menu"
+            up
+            label={`${t.depthLabel}: ${t.depth[depth].name}`}
+            button={
+              <span className="chip" data-testid="depth-chip">
+                <Gauge size={15} aria-hidden="true" /> <ChipText full={t.depth[depth].name} short={t.depth[depth].short} /> <ChevronDown size={14} aria-hidden="true" />
+              </span>
+            }
+          >
+            {(close) => depthChoices(() => (close(), refocus()), close)}
+          </Menu>
+          {notebooks}
+        </div>
+        <button type="button" className="chip composer-options" aria-haspopup="dialog" aria-label={`${t.options}: ${summary}`} onClick={() => {
+            // The keyboard goes down first, so the sheet has the whole screen.
+            area.current?.blur();
+            setOptions(true);
+          }} data-testid="composer-options">
+          <SlidersHorizontal size={15} aria-hidden="true" />
+          <span>{t.depth[depth].short}</span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
         <span className="spacer" />
         {extra}
         {counter}
@@ -224,6 +247,38 @@ export function Composer({
           <span className="send-label">{sendLabel}</span>
         </button>
       </div>
+      {options &&
+        createPortal(
+          <Sheet title={t.optionsTitle} onClose={closeSheet} testId="composer-options-sheet">
+            <div className="composer-sheet">
+              {notebooks !== undefined && (
+                <section onClickCapture={closeSheet}>
+                  <h3>{t.notebooksLabel}</h3>
+                  {notebooks}
+                </section>
+              )}
+              {hasSource && (
+                <section>
+                  <h3>{t.sourceLabel}</h3>
+                  {sourceChoices(stay)}
+                </section>
+              )}
+              <section>
+                <h3>{t.answerLabel}</h3>
+                {answerChoices(stay)}
+              </section>
+              <section>
+                <h3>{copy.study.label}</h3>
+                {studyChoices(stay)}
+              </section>
+              <section>
+                <h3>{t.depthLabel}</h3>
+                {depthChoices(stay, closeSheet)}
+              </section>
+            </div>
+          </Sheet>,
+          document.body,
+        )}
     </form>
   );
 }

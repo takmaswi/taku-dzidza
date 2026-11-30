@@ -8,6 +8,7 @@ import { Cutout } from "../components/Art";
 import { Layout } from "../components/Layout";
 import { copy } from "../copy/en";
 import { GUEST_OPEN } from "../plans/guestOpen";
+import { AccessCodeField, rememberCode } from "../plans/AccessCode";
 
 type Step = "form" | "verify" | "forgot" | "reset";
 
@@ -41,6 +42,8 @@ export default function SignIn() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     form.set("flow", mode);
+    if (mode === "signUp") rememberCode(form.get("accessCode"));
+    form.delete("accessCode");
     const address = String(form.get("email") ?? "").trim();
     void run(async () => {
       const result = await signIn("password", form);
@@ -103,47 +106,67 @@ export default function SignIn() {
           <span className="eyebrow">{copy.appName} {copy.byline}</span>
           {step === "form" && (
             <>
+              <div className="auth-tabs" role="tablist" aria-label={copy.appName}>
+                {(["signIn", "signUp"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === m}
+                    className="auth-tab"
+                    data-testid={`auth-tab-${m}`}
+                    onClick={() => {
+                      setMode(m);
+                      setError(null);
+                      setNotice(null);
+                    }}
+                  >
+                    {m === "signIn" ? t.tabSignIn : t.tabSignUp}
+                  </button>
+                ))}
+              </div>
               <h1>{mode === "signIn" ? t.signInTitle : t.signUpTitle}</h1>
               {options?.google === true && (
-                <button type="button" className="pill ghost" style={{ width: "100%", marginBottom: "1rem" }} disabled={busy} onClick={() => void run(async () => void (await signIn("google")), t.failed)}>
+                <button type="button" className="pill ghost auth-wide" disabled={busy} onClick={() => void run(async () => void (await signIn("google")), t.failed)}>
                   {t.google}
                 </button>
               )}
-              <form onSubmit={submit}>
+              <form onSubmit={submit} key={mode}>
                 <div className="field">
                   <label htmlFor="email">{t.email}</label>
-                  <input id="email" name="email" type="email" autoComplete="email" required />
+                  <input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
                 </div>
                 <div className="field">
                   <label htmlFor="password">{t.password}</label>
                   <input id="password" name="password" type="password" autoComplete={mode === "signIn" ? "current-password" : "new-password"} required minLength={10} />
                   {mode === "signUp" && <small>{t.passwordHint}</small>}
-                </div>
-                {feedback}
-                <div className="actions">
-                  <button className="pill" type="submit" disabled={busy}>
-                    {busy ? t.working : mode === "signIn" ? t.signIn : t.signUp}
-                  </button>
-                  <button className="link" type="button" onClick={() => setMode(mode === "signIn" ? "signUp" : "signIn")}>
-                    {mode === "signIn" ? t.toSignUp : t.toSignIn}
-                  </button>
                   {mode === "signIn" && options?.emailCodes === true && (
-                    <button className="link" type="button" onClick={() => setStep("forgot")}>
+                    <button className="auth-forgot" type="button" onClick={() => setStep("forgot")}>
                       {t.forgot}
                     </button>
                   )}
                 </div>
+                {mode === "signUp" && <AccessCodeField />}
+                {feedback}
+                <button className="pill auth-wide" type="submit" disabled={busy}>
+                  {busy ? t.working : mode === "signIn" ? t.signIn : t.signUp}
+                </button>
               </form>
-              {GUEST_OPEN && (
-                // A plain link: /try loads afresh, with the policy that lets Turnstile run (worker/guest.ts).
-                <p className="small-text">
-                  <a href="/try">{copy.guest.tryLink}</a>
-                </p>
-              )}
               {mode === "signUp" && (
                 <p className="soft small-text">
                   {t.agreeStart} <Link to="/terms">{copy.legal.termsLink}</Link> {t.agreeAnd} <Link to="/privacy">{copy.legal.privacyLink}</Link>.
                 </p>
+              )}
+              {GUEST_OPEN && (
+                <>
+                  <div className="auth-or" aria-hidden="true">
+                    <span>{t.or}</span>
+                  </div>
+                  {/* A plain link: /try loads afresh, with the policy that lets Turnstile run (worker/guest.ts). */}
+                  <a href="/try" className="pill ghost auth-wide">
+                    {t.tryNoAccount}
+                  </a>
+                </>
               )}
             </>
           )}

@@ -16,6 +16,7 @@ import { personalOpening, type Suggestion } from "../components/personal";
 import { prettyPlain } from "../components/math";
 import { copy } from "../copy/en";
 import { AttachButton, AttachTray } from "../components/Attach";
+import { TrialCard } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
 
 function today(): string {
@@ -158,6 +159,8 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
             </div>
           </form>
         )}
+
+        <TrialCard />
 
         {personal !== null && (
           <section className="panel taku-opening rise" aria-labelledby="taku-opening">

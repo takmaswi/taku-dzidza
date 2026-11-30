@@ -91,6 +91,7 @@ import type * as organisations_owner from "../organisations/owner.js";
 import type * as packs_packs from "../packs/packs.js";
 import type * as packs_publish from "../packs/publish.js";
 import type * as packs_scope from "../packs/scope.js";
+import type * as plans_codes from "../plans/codes.js";
 import type * as plans_config from "../plans/config.js";
 import type * as plans_gate from "../plans/gate.js";
 import type * as plans_guest from "../plans/guest.js";
@@ -211,6 +212,7 @@ declare const fullApi: ApiFromModules<{
   "packs/packs": typeof packs_packs;
   "packs/publish": typeof packs_publish;
   "packs/scope": typeof packs_scope;
+  "plans/codes": typeof plans_codes;
   "plans/config": typeof plans_config;
   "plans/gate": typeof plans_gate;
   "plans/guest": typeof plans_guest;

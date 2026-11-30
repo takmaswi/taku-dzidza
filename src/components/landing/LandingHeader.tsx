@@ -76,6 +76,9 @@ export function LandingHeader() {
       <a href="#marketplace" onClick={close}>
         {t.marketplace}
       </a>
+      <Link to="/pricing" onClick={close}>
+        {t.pricing}
+      </Link>
       <Link to="/signin" onClick={close}>
         {t.signIn}
       </Link>

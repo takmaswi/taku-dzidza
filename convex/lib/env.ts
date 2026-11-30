@@ -43,6 +43,11 @@ export function plansOn(): boolean {
   return envString("PLANS_MODE") === "on";
 }
 
+/** The demo checkout, where choosing a plan takes no money. Off unless DEMO_CHECKOUT is "on", so testers get plans through access codes. */
+export function demoCheckoutOn(): boolean {
+  return envString("DEMO_CHECKOUT") === "on";
+}
+
 /** The licensed book shelf (Stage 4). Off unless BOOKS_MODE is "on". */
 export function booksModeOn(): boolean {
   return envString("BOOKS_MODE") === "on";

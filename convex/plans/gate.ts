@@ -4,7 +4,7 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { mailMode } from "../accounts/mail";
 import { deviceHashOf, noteDevice } from "../accounts/devices";
 import { requireLearner, requireProfile } from "../lib/access";
-import { plansOn } from "../lib/env";
+import { demoCheckoutOn, plansOn } from "../lib/env";
 import { tokenHash } from "../lib/tokens";
 import { today } from "../ai/usage";
 import { DAY_MS, DEPTHS, isDisposable, mailboxOf, METERS, PAID_PLANS, planHasDepth, PLANS, refusalMessage, type Depth, type Limits, type Meter, type PaidPlan, type PlanId, type Refusal } from "./config";
@@ -34,7 +34,7 @@ export function tierOf(depth: Depth | undefined): "fast" | "smart" | "deep" {
   return depth ?? "fast";
 }
 
-export type ActivePlan = { plan: PlanId; startsAt: number; endsAt: number; source: "trial" | "demo" | "reward" };
+export type ActivePlan = { plan: PlanId; startsAt: number; endsAt: number; source: "trial" | "demo" | "reward" | "code" };
 type Lookup = ActivePlan | { plan: null; reason: Refusal } | "none_yet";
 export type TakeResult = { ok: true } | { ok: false; reason: Refusal; message: string };
 
@@ -173,7 +173,8 @@ export const status = query({
     const { profile } = await requireProfile(ctx);
     const now = Date.now();
     const rewards = (await ctx.db.query("rewards").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).collect()).map((r) => ({ _id: r._id, kind: r.kind, months: r.months, used: r.usedAt !== undefined }));
-    if (!plansOn()) return { on: false as const, rewards };
+    const checkout = demoCheckoutOn();
+    if (!plansOn()) return { on: false as const, rewards, checkout };
     const found = await activePlan(ctx, profile._id, now);
     // Before the first visit starts it, the trial shows as it will be.
     const plan: ActivePlan | null = found === "none_yet" ? { plan: "trial", startsAt: now, endsAt: now + PLANS.trial.days * DAY_MS, source: "trial" } : found.plan === null ? null : found;
@@ -193,6 +194,7 @@ export const status = query({
       depths: DEPTHS.filter((d: Depth) => plan !== null && planHasDepth(plan.plan, d)),
       queued,
       rewards,
+      checkout,
     };
   },
 });
@@ -203,6 +205,7 @@ export const subscribe = mutation({
   handler: async (ctx, args) => {
     const { profile } = await requireLearner(ctx);
     if (!plansOn()) throw new ConvexError("Plans are not open yet.");
+    if (!demoCheckoutOn()) throw new ConvexError("Payments open soon. If you have an access code, enter it above.");
     const now = Date.now();
     for (const s of await ctx.db.query("subscriptions").withIndex("by_profile", (q) => q.eq("profileId", profile._id).gt("endsAt", now)).collect()) {
       if (s.source === "demo" && s.startsAt <= now) await ctx.db.patch(s._id, { endsAt: now });

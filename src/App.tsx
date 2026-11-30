@@ -49,6 +49,9 @@ const BadgePage = lazy(() => import("./market/BadgePage"));
 const Upgrade = lazy(() => import("./plans/Upgrade"));
 const Pricing = lazy(() => import("./plans/Pricing"));
 const GuestTry = lazy(() => import("./plans/GuestTry"));
+const OwnerCodes = lazy(() => import("./plans/OwnerCodes"));
+const PlanSheetHost = lazy(() => import("./plans/PlanPrompt").then((m) => ({ default: m.PlanSheetHost })));
+const PendingCode = lazy(() => import("./plans/AccessCode").then((m) => ({ default: m.PendingCode })));
 const PublicNotebook = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicNotebook })));
 
 /**
@@ -158,8 +161,12 @@ function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string
   const joinPath = joinCode === null ? null : `/join/${encodeURIComponent(joinCode)}`;
   if (joinPath !== null && pathname !== joinPath) return <Navigate to={joinPath} replace />;
   return (
+    <>
+    <PendingCode />
+    <PlanSheetHost />
     <Routes>
       <Route path="/" element={<Home profile={profile} />} />
+      <Route path="/owner/codes" element={<OwnerCodes />} />
       <Route path="/settings" element={<Settings profile={profile} email={email} />} />
       <Route path="/upgrade" element={<Upgrade />} />
       <Route path="/chat" element={<Chat profile={profile} />} />
@@ -195,5 +202,6 @@ function AppRoutes({ profile, email }: { profile: Doc<"profiles">; email: string
       )}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

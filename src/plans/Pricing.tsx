@@ -4,7 +4,7 @@ import { Layout } from "../components/Layout";
 import { copy } from "../copy/en";
 import { PlanCards } from "./PlanCards";
 
-/** The public pricing page (/pricing), linked from the landing footer only. */
+/** The public pricing page (/pricing), linked from the landing header and footer. */
 export default function Pricing() {
   const t = copy.plans;
   useEffect(() => {
@@ -18,12 +18,12 @@ export default function Pricing() {
         <PlanCards
           current={null}
           action={() => (
-            <Link to="/signin" className="pill">
+            <Link to="/signin?mode=signUp" className="pill">
               {t.signUp}
             </Link>
           )}
         />
-        <p className="soft small-text">{t.demo}</p>
+        <p className="soft small-text">{t.pricingNote}</p>
       </div>
     </Layout>
   );

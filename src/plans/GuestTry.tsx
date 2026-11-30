@@ -194,9 +194,14 @@ export default function GuestTry() {
     <div className="panel guest-used stack-tight" role="status">
       <b>{t.usedUp}</b>
       <p className="soft">{t.usedUpBody}</p>
-      <Link to={SIGN_UP} className="pill">
-        {t.prompt.go}
-      </Link>
+      <div className="actions">
+        <Link to={SIGN_UP} className="pill">
+          {t.prompt.go}
+        </Link>
+        <Link to="/signin" className="pill ghost">
+          {t.signIn}
+        </Link>
+      </div>
     </div>
   ) : (
     <Composer
@@ -318,10 +323,13 @@ export default function GuestTry() {
               <Link to={SIGN_UP} className="pill">
                 {t.prompt.go}
               </Link>
-              <button type="button" className="pill ghost" onClick={() => setPrompt(null)}>
-                {t.prompt.later}
-              </button>
+              <Link to="/signin" className="pill ghost">
+                {t.prompt.have}
+              </Link>
             </div>
+            <button type="button" className="link soft" onClick={() => setPrompt(null)}>
+              {t.prompt.later}
+            </button>
           </div>
         </Sheet>
       )}

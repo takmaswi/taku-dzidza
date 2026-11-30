@@ -1,5 +1,5 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Check, Eye, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -23,6 +23,7 @@ type Access = Doc<"profiles">["accessibility"];
 const ACCESS_KEYS: (keyof Access)[] = ["dyslexia", "largeText", "readAloud", "shortChunks", "reducedMotion"];
 
 export default function Settings({ profile, email }: { profile: Doc<"profiles">; email: string }) {
+  const owner = useQuery(api.plans.codes.isOwner);
   const t = copy.settings;
   const setVoice = useMutation(api.accounts.profiles.setVoice);
   const saveSupport = useMutation(api.accounts.profiles.setSupport);
@@ -179,6 +180,8 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
           )}
           <p className="actions" style={{ marginTop: "1rem" }}>
             <Link to="/upgrade">{copy.plans.title}</Link>
+            <Link to="/upgrade#code">{copy.codes.settingsLink}</Link>
+            {owner === true && <Link to="/owner/codes">{copy.codes.owner.link}</Link>}
             <Link to="/privacy">{copy.legal.privacyLink}</Link>
             <Link to="/terms">{copy.legal.termsLink}</Link>
           </p>

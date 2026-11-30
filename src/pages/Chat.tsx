@@ -27,6 +27,7 @@ import { NotebookPickerSheet, NotebooksChip, PickedChips } from "../components/N
 import type { Citation } from "./notebook/NotebookChat";
 import { SourcePage } from "./notebook/SourcePage";
 import { AttachButton, AttachTray, SentAttachments } from "../components/Attach";
+import { isPlanText, PlanNudge } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
 
 /** Replies this old that never finished have lost their server, so the dots stop. */
@@ -217,6 +218,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                         {t.getHelp}
                       </Link>
                     )}
+                    {m.kind === "error" && isPlanText(m.text) && <PlanNudge id={m._id} text={m.text} latest={i === latestTaku} />}
                     {m.kind === "answer" && m.streaming !== true && (
                       <div className="answer-actions">
                         <span className="general-note">{m.parts !== undefined ? t.fromNotebooks : t.general}</span>

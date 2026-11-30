@@ -334,3 +334,30 @@
 .workspace.chat-workspace.guest-chat { grid-template-columns: minmax(0, 1fr); }
 /* A menu opening downward from the Home question box stays above the sections below it. */
 .home-hero { z-index: 3; }
+
+/* ---------- Composer on phones: paperclip, one Options button and send (src/components/Composer.tsx) ---------- */
+.composer-chips { display: contents; }
+.composer-options { display: none; }
+.composer-bar > .attach-menu, .composer-bar > .menu { flex: none; }
+@media (max-width: 520px) {
+  .composer { padding: 0.45rem 0.45rem 0.45rem 0.8rem; border-radius: 20px; }
+  .composer-chips { display: none; }
+  .composer-options {
+    display: inline-flex; align-items: center; gap: 0.35rem; flex: none; min-height: 36px; padding: 0 0.7rem; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--sunken); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+  }
+  .composer-options > svg { display: inline; }
+  .composer-bar { flex-wrap: nowrap; gap: 0.4rem; }
+  .composer-bar .send { flex: none; width: 40px; height: 40px; }
+  /* Ask Taku on a phone: start at two lines and grow, so the conversation keeps most of the screen. */
+  .chat-workspace .composer textarea { min-height: calc(3em + 0.7rem); max-height: 32dvh; }
+}
+.composer-sheet { display: grid; gap: 1.1rem; padding-bottom: 0.5rem; }
+.composer-sheet section { display: grid; gap: 0.25rem; }
+.composer-sheet h3 { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-soft); }
+.composer-sheet .menu-choice { width: 100%; justify-items: start; text-align: left; padding: 0.7rem 2.4rem 0.7rem 0.9rem !important; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font: inherit; cursor: pointer; }
+.composer-sheet .menu-choice[aria-checked="true"] { background: var(--pick); border-color: var(--pick-line); }
+.composer-sheet .menu-choice + .menu-choice { margin-top: 0.35rem; }
+.composer-sheet .chip-menu .chip { display: inline-flex; }
+.composer-sheet .chip-full { display: inline; }
+.composer-sheet .chip-short { display: none; }
