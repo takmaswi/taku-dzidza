@@ -18,6 +18,7 @@ import { copy } from "../copy/en";
 import { AttachButton, AttachTray } from "../components/Attach";
 import { TrialCard } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
+import { Snapshot } from "./home/Snapshot";
 
 function today(): string {
   return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -179,6 +180,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
         )}
 
         <div className="home-grid">
+          <Snapshot profile={profile} now={now} due={due} />
           {(lastNotebook !== undefined || lastChat !== undefined) && (
             <section className="panel continue rise" aria-labelledby="continue">
               <h2 id="continue">{t.continueTitle}</h2>
