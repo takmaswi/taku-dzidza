@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, query } from "../_generated/server";
+import { internalMutation, mutation, query } from "../_generated/server";
 import { requireAdmin, requireLearner, requireProfile, requireUser } from "../lib/access";
 import { isAdminUser } from "../lib/features";
 import { today } from "../ai/usage";
@@ -114,5 +114,38 @@ export const setActive = mutation({
     await requireAdmin(ctx);
     await ctx.db.patch(args.codeId, { active: args.active });
     return null;
+  },
+});
+
+/**
+ * One time set up from the command line: makes the codes listed in the
+ * STARTER_CODES env var, so the owner need not type them in. Format:
+ * CODE:plan:days:people:name, comma between codes. Codes that exist are left.
+ * npx convex run plans/codes:seedFromEnv
+ */
+export const seedFromEnv = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const raw = process.env.STARTER_CODES ?? "";
+    const made: string[] = [];
+    const skipped: string[] = [];
+    for (const entry of raw.split(",").map((e) => e.trim()).filter((e) => e !== "")) {
+      const [rawCode = "", rawPlan = "", rawDays = "", rawPeople = "", ...name] = entry.split(":").map((x) => x.trim());
+      const code = normaliseCode(rawCode);
+      const plan = CODE_PLANS.find((p) => p === rawPlan.toLowerCase());
+      const days = Math.floor(Number(rawDays));
+      const maxUses = Math.floor(Number(rawPeople));
+      if (!validCode(code) || plan === undefined || !(days >= 1 && days <= 365) || !(maxUses >= 1 && maxUses <= 10000)) {
+        skipped.push(`${rawCode} (not valid)`);
+        continue;
+      }
+      if ((await ctx.db.query("accessCodes").withIndex("by_code", (q) => q.eq("code", code)).first()) !== null) {
+        skipped.push(`${code} (already there)`);
+        continue;
+      }
+      await ctx.db.insert("accessCodes", { code, label: name.join(" ").trim() || code, plan, days, maxUses, uses: 0, active: true, createdAt: Date.now() });
+      made.push(code);
+    }
+    return { made, skipped };
   },
 });
