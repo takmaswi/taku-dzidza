@@ -91,7 +91,7 @@ export function Composer({
 }) {
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
-  const [options, setOptions] = useState(false);
+  const [options, setOptions] = useState<null | "style" | "depth">(null);
   const [savedDepth, setDepth] = useDepth();
   const plan = useQuery(api.plans.gate.status, guest === undefined ? {} : "skip");
   const depth = guest === undefined ? savedDepth : "fast";
@@ -143,7 +143,7 @@ export function Composer({
 
   // In the sheet a pick stays open, so a learner can set several things in one go.
   const stay = () => undefined;
-  const closeSheet = () => setOptions(false);
+  const closeSheet = () => setOptions(null);
   const summary = `${t.answer[answerMode].short}, ${copy.study.modes[studyMode].name}, ${t.depth[depth].short}`;
 
   return (
@@ -230,12 +230,14 @@ export function Composer({
           </Menu>
           {notebooks}
         </div>
-        <button type="button" className="chip composer-options" aria-haspopup="dialog" aria-label={`${t.options}: ${summary}`} onClick={() => {
-            // The keyboard goes down first, so the sheet has the whole screen.
-            area.current?.blur();
-            setOptions(true);
-          }} data-testid="composer-options">
+        {/* Phones: two buttons. How Taku answers (style, study mode, notebooks) and how hard it thinks. The keyboard goes down first, so a sheet has the screen. */}
+        <button type="button" className="chip composer-options" aria-haspopup="dialog" aria-label={`${t.options}: ${summary}`} onClick={() => (area.current?.blur(), setOptions("style"))} data-testid="composer-options">
           <SlidersHorizontal size={15} aria-hidden="true" />
+          <span>{copy.study.modes[studyMode].name}</span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+        <button type="button" className="chip composer-options" aria-haspopup="dialog" aria-label={`${t.depthLabel}: ${t.depth[depth].name}`} onClick={() => (area.current?.blur(), setOptions("depth"))} data-testid="composer-depth">
+          <Gauge size={15} aria-hidden="true" />
           <span>{t.depth[depth].short}</span>
           <ChevronDown size={14} aria-hidden="true" />
         </button>
@@ -247,7 +249,7 @@ export function Composer({
           <span className="send-label">{sendLabel}</span>
         </button>
       </div>
-      {options &&
+      {options === "style" &&
         createPortal(
           <Sheet title={t.optionsTitle} onClose={closeSheet} testId="composer-options-sheet">
             <div className="composer-sheet">
@@ -271,10 +273,15 @@ export function Composer({
                 <h3>{copy.study.label}</h3>
                 {studyChoices(stay)}
               </section>
-              <section>
-                <h3>{t.depthLabel}</h3>
-                {depthChoices(stay, closeSheet)}
-              </section>
+            </div>
+          </Sheet>,
+          document.body,
+        )}
+      {options === "depth" &&
+        createPortal(
+          <Sheet title={t.depthLabel} onClose={closeSheet} testId="composer-depth-sheet">
+            <div className="composer-sheet">
+              <section>{depthChoices(closeSheet, closeSheet)}</section>
             </div>
           </Sheet>,
           document.body,

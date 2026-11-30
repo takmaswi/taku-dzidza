@@ -123,20 +123,21 @@ export function TrialCard() {
   const fastLeft = Math.max(0, status.limits.fast - status.used.fast);
   return (
     <section className="panel trial-card rise" aria-labelledby="trial-card">
-      <button type="button" className="icon-button trial-close" aria-label={t.closeCard} onClick={hide}>
-        <X size={18} aria-hidden="true" />
-      </button>
-      <span className="eyebrow">{status.plan === "trial" ? t.trialEyebrow : t.noPlanEyebrow}</span>
-      <h2 id="trial-card">{status.plan === "trial" ? t.trialTitle(daysLeft) : t.noPlanTitle}</h2>
-      <p className="soft">{status.plan === "trial" ? t.trialLine(fastLeft) : status.message}</p>
-      <div className="actions">
-        <Link to="/upgrade#code" className="pill">
+      <div className="trial-text">
+        <b id="trial-card">{status.plan === "trial" ? t.trialTitle(daysLeft) : t.noPlanTitle}</b>
+        <span>{status.plan === "trial" ? t.trialLine(fastLeft) : status.message}</span>
+      </div>
+      <div className="trial-actions">
+        <Link to="/upgrade#code" className="pill ghost small">
           {t.haveCode}
         </Link>
-        <button type="button" className="pill ghost" onClick={() => openPlans()}>
+        <button type="button" className="pill small" onClick={() => openPlans()}>
           {t.seePlans}
         </button>
       </div>
+      <button type="button" className="icon-button trial-close" aria-label={t.closeCard} onClick={hide}>
+        <X size={16} aria-hidden="true" />
+      </button>
     </section>
   );
 }

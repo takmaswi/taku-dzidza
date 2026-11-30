@@ -210,3 +210,10 @@ body:has(.composer textarea:focus) .tabbar { display: none; }
 }
 .composer-sheet .menu-choice[aria-checked="true"] { border: 2px solid var(--honey); box-shadow: none; }
 .composer-sheet .menu-choice[aria-checked="true"]::after { right: 0.9rem; margin-top: -10px; }
+
+/* Nothing may push the page sideways on a phone (it made the screen slide left and right). */
+html, body { overflow-x: clip; }
+@media (max-width: 899px) {
+  .tabbar :is(a, button) { min-width: 0; }
+  .tabbar .nav-icon { width: min(52px, 100%); }
+}

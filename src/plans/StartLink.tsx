@@ -1,21 +1,21 @@
-import { ChevronRight, LogIn, Sparkles, UserPlus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { Sheet } from "../components/ui";
+import { Cutout } from "../components/Art";
+import { BrandMark } from "../components/BrandMark";
 import { copy } from "../copy/en";
 import { GUEST_OPEN, START_HREF } from "./guestOpen";
 
 /**
- * "Start studying": opens a short choice, so nobody lands in the app unsure
- * whether they need an account. Try Taku free (3 questions on /try, a plain
- * link so it loads afresh with the policy that lets Turnstile run,
- * worker/guest.ts), create a free account, or sign in on a new device.
- * With /try closed it goes straight to sign up.
+ * "Start studying": a centred welcome, the way study and AI apps greet a new
+ * visitor. Create a free account is the main way in, Log in sits under it,
+ * and trying 3 questions without an account is a quiet link (a plain link,
+ * so /try loads afresh with the policy that lets Turnstile run,
+ * worker/guest.ts). With /try closed it goes straight to sign up.
  */
 export function StartLink({ className, children, onClick }: { className?: string; children: ReactNode; onClick?: () => void }) {
   const [open, setOpen] = useState(false);
-  const t = copy.guest.start;
   if (!GUEST_OPEN) {
     return (
       <Link to={START_HREF} className={className} onClick={onClick}>
@@ -36,44 +36,50 @@ export function StartLink({ className, children, onClick }: { className?: string
       >
         {children}
       </button>
-      {open &&
-        createPortal(
-          <Sheet title={t.title} onClose={() => setOpen(false)} testId="start-choice">
-            <div className="start-choices">
-              <a href="/try" className="start-choice main" data-testid="start-try">
-                <span className="start-icon" aria-hidden="true">
-                  <Sparkles size={20} />
-                </span>
-                <span className="start-text">
-                  <b>{t.tryTitle}</b>
-                  <small>{t.tryLine}</small>
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </a>
-              <Link to="/signin?mode=signUp" className="start-choice" onClick={() => setOpen(false)} data-testid="start-signup">
-                <span className="start-icon" aria-hidden="true">
-                  <UserPlus size={20} />
-                </span>
-                <span className="start-text">
-                  <b>{t.newTitle}</b>
-                  <small>{t.newLine}</small>
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </Link>
-              <Link to="/signin" className="start-choice" onClick={() => setOpen(false)} data-testid="start-signin">
-                <span className="start-icon" aria-hidden="true">
-                  <LogIn size={20} />
-                </span>
-                <span className="start-text">
-                  <b>{t.haveTitle}</b>
-                  <small>{t.haveLine}</small>
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
-          </Sheet>,
-          document.body,
-        )}
+      {open && createPortal(<StartDialog onClose={() => setOpen(false)} />, document.body)}
     </>
+  );
+}
+
+function StartDialog({ onClose }: { onClose: () => void }) {
+  const t = copy.guest.start;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    box.current?.focus();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = before;
+    };
+  }, [onClose]);
+  return (
+    <div className="start-layer">
+      <div className="start-scrim" onClick={onClose} />
+      <div className="start-dialog" role="dialog" aria-modal="true" aria-labelledby="start-title" tabIndex={-1} ref={box} data-testid="start-choice">
+        <div className="start-art" aria-hidden="true">
+          <Cutout slug="learner-snap-notes" alt="" sizes="(min-width: 760px) 300px, 0px" eager />
+        </div>
+        <div className="start-body">
+          <button type="button" className="start-close" aria-label={t.close} onClick={onClose}>
+            <X size={20} aria-hidden="true" />
+          </button>
+          <BrandMark className="start-mark" />
+          <h2 id="start-title">{t.title}</h2>
+          <p className="start-lead">{t.lead}</p>
+          <Link to="/signin?mode=signUp" className="start-primary" onClick={onClose} data-testid="start-signup">
+            {t.create}
+          </Link>
+          <Link to="/signin" className="start-secondary" onClick={onClose} data-testid="start-signin">
+            {t.logIn}
+          </Link>
+          <a href="/try" className="start-try" data-testid="start-try">
+            {t.tryFirst}
+          </a>
+        </div>
+      </div>
+    </div>
   );
 }
