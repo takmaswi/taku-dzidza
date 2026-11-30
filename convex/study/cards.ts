@@ -4,6 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, query } from "../_generated/server";
 import { requireLearner } from "../lib/access";
 import { ownNotebook } from "../notebooks/notebooks";
+import { recordAnswers } from "./topics";
 
 /**
  * Flashcard review with spaced repetition (SPEC.md 3.3). The scheduler is
@@ -77,6 +78,8 @@ export const review = mutation({
     if (card === null || card.profileId !== profile._id) throw new ConvexError("Card not found.");
     const next = schedule(card, args.got, new Date());
     await ctx.db.patch(card._id, next);
+    // A review counts on the Progress topic the card is about.
+    await recordAnswers(ctx, profile._id, [{ text: `${card.front} ${card.back}`, correct: args.got }]);
     return { due: next.due };
   },
 });

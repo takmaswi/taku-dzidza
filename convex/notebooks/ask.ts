@@ -362,6 +362,8 @@ async function settleNotebookTest(
   if (a.raw === null) return undefined;
   const correct = a.asked === null || a.raw.correct === "none" ? undefined : a.raw.correct === "yes";
   if (correct === false && a.asked !== null) await ctx.runMutation(internal.study.testCards.add, { profileId: a.profileId, notebookId: a.notebookId, front: a.asked.question, back: a.asked.answer, ...(a.asked.origin === undefined ? {} : { origin: a.asked.origin }) });
+  // The mark counts on the learner's Progress topic the question was about, matched by its words.
+  if (correct !== undefined && a.asked !== null) await ctx.runMutation(internal.study.topics.record, { profileId: a.profileId, text: `${a.asked.question} ${a.asked.answer}`, correct });
   const settled = a.raw.question === "" ? { kept: [], dropped: 0 } : settleParts([{ text: a.raw.answer, ref: a.raw.ref, page: a.raw.page, quote: a.raw.quote }], a.sourceMode, a.lookup);
   const next = settled.kept[0];
   if (a.raw.question !== "" && next === undefined) a.notes.push("Taku could not find the answer to its next question in your material, so it did not ask one. Send any message to try another.");

@@ -54,7 +54,10 @@ export const roleValidator = v.union(v.literal("teacher"), v.literal("guardian")
 export const orgTypeValidator = v.union(v.literal("secondary_school"), v.literal("university"), v.literal("college"), v.literal("training_provider"), v.literal("company"), v.literal("other"));
 export const orgRoleValidator = v.union(v.literal("learner"), v.literal("teacher"), v.literal("admin"), v.literal("guardian"));
 /** A Test me turn on Taku's reply: the question it asked (the answer is never sent to the browser) and the mark for the learner's last answer. */
-export const testTurnValidator = v.object({ question: v.string(), answer: v.string(), origin: v.optional(originValidator), correct: v.optional(v.boolean()) });
+/** topic: the learner's topic (studyTopics title) the question is about, so its mark counts on Progress. */
+export const testTurnValidator = v.object({ question: v.string(), answer: v.string(), origin: v.optional(originValidator), correct: v.optional(v.boolean()), topic: v.optional(v.string()) });
+export const topicStatusValidator = v.union(v.literal("todo"), v.literal("covered"), v.literal("weak"));
+export const topicSourceValidator = v.union(v.literal("draft"), v.literal("notes"), v.literal("mine"));
 export const perQuestionValidator = v.array(v.object({ number: v.number(), got: v.number(), marks: v.number() }));
 
 export default defineSchema({
@@ -842,6 +845,33 @@ export default defineSchema({
     .index("by_token", ["tokenHash"])
     .index("by_updated", ["updatedAt"])
     .index("by_file", ["fileId"]),
+
+  /**
+   * A topic on the learner's Progress list (convex/study/topics.ts). Covered and
+   * weak come from ticks and from marked answers (convex/study/topicRules.ts).
+   */
+  studyTopics: defineTable({
+    profileId: v.id("profiles"),
+    subject: v.string(),
+    title: v.string(),
+    status: topicStatusValidator,
+    source: topicSourceValidator,
+    right: v.number(),
+    wrong: v.number(),
+    lastStudiedAt: v.optional(v.number()),
+    order: v.number(),
+    examLabel: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_profile", ["profileId", "order"]),
+
+  /** A saved crash plan: one row per day to the exam, ticked off by the learner (convex/study/crash.ts). */
+  studyPlans: defineTable({
+    profileId: v.id("profiles"),
+    examLabel: v.string(),
+    examDate: v.string(),
+    days: v.array(v.object({ date: v.string(), kind: v.union(v.literal("learn"), v.literal("revise")), topics: v.array(v.string()), focus: v.optional(v.string()), done: v.boolean() })),
+    createdAt: v.number(),
+  }).index("by_profile", ["profileId", "createdAt"]),
 
   /** Reads per day by subject, course and institution, for the owner. Counts only, no learners. */
   readStats: defineTable({ day: v.string(), dim: v.union(v.literal("subject"), v.literal("course"), v.literal("institution")), key: v.string(), reads: v.number() })

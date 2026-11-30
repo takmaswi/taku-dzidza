@@ -16,6 +16,8 @@ import { citedTitles, readableNotebooks, retrieveAcross, scopeOf, type NotebookS
 import { needs, voiceOf, type StudyMode, type Voice } from "../accounts/voices";
 import { examFor, EXAM_TEXT, SIMPLE_ENGLISH } from "../ai/promptLines";
 import { extractTest, stripTestBlock, type TestTurn } from "./testTurns";
+import { planBlock, planContext, type PlanContext } from "../study/topics";
+import { findTitle } from "../study/topicRules";
 import { extractWidget, stripWidgetBlock, widgetFromText, type StoredWidget } from "../widgets/inline";
 import type { RouterPart } from "../ai/router";
 import { SCREEN_ERRORS, screenForMinor } from "../notebooks/read";
@@ -135,9 +137,11 @@ type ChatContext = {
   studyingFor: Doc<"profiles">["studyingFor"];
   history: { role: "learner" | "taku"; text: string }[];
   /** The question Taku asked last in Test me, with its answer (and its page, from notebooks), if the learner has not answered it yet. */
-  asked: { question: string; answer: string; origin?: Infer<typeof originValidator> } | null;
+  asked: { question: string; answer: string; origin?: Infer<typeof originValidator>; topic?: string } | null;
   /** The notebooks picked for this chat, if any. */
   notebooks: NotebookScope;
+  /** The next exam and the topic list from Progress, or null with neither (convex/study/topics.ts). */
+  plan: PlanContext | null;
 };
 
 export const context = internalQuery({
@@ -155,7 +159,7 @@ export const context = internalQuery({
       history = rows.filter((m) => (m.kind === "question" || m.kind === "answer") && m.text !== "").map((m) => ({ role: m.role, text: m.text }));
       // The newest message is Taku's, so the learner's next message answers its question.
       const lastTurn = rows[rows.length - 1];
-      if (lastTurn?.role === "taku" && lastTurn.test !== undefined && lastTurn.test.question !== "") asked = { question: lastTurn.test.question, answer: lastTurn.test.answer, ...(lastTurn.test.origin === undefined ? {} : { origin: lastTurn.test.origin }) };
+      if (lastTurn?.role === "taku" && lastTurn.test !== undefined && lastTurn.test.question !== "") asked = { question: lastTurn.test.question, answer: lastTurn.test.answer, ...(lastTurn.test.origin === undefined ? {} : { origin: lastTurn.test.origin }), ...(lastTurn.test.topic === undefined ? {} : { topic: lastTurn.test.topic }) };
     }
     return {
       profileId: profile._id,
@@ -168,6 +172,7 @@ export const context = internalQuery({
       history,
       asked,
       notebooks: await scopeOf(ctx, picked),
+      plan: await planContext(ctx, profile),
     };
   },
 });
@@ -243,7 +248,7 @@ const VOICE_TEXT: Record<Voice, string> = {
 
 const TEST_TEXT = `STUDY MODE: TEST ME. Test the learner on the topic of this chat. Ask one question at a time and wait for the answer. When the learner answers your last question, mark it at once: say plainly whether it is right, and if it is not, give the right answer in one or two sentences. Then ask the next question. Keep each reply short.
 
-At the very end of every reply, add a block on its own lines that starts with \`\`\`test and ends with \`\`\`, holding JSON only: {"correct": true or false or null, "question": "the question you just asked", "answer": "its right answer in a few words"}. correct is the mark for the learner's last answer, or null when there was nothing to mark. Never write the answer to your new question outside the block.`;
+At the very end of every reply, add a block on its own lines that starts with \`\`\`test and ends with \`\`\`, holding JSON only: {"correct": true or false or null, "question": "the question you just asked", "answer": "its right answer in a few words", "topic": "the learner's topic it tests, or empty"}. correct is the mark for the learner's last answer, or null when there was nothing to mark. Never write the answer to your new question outside the block.`;
 
 const MODE_TEXT: Record<StudyMode, string> = {
   learn: "STUDY MODE: LEARN. Explain the idea clearly at the learner's level, give one worked example, then end with one short check question for the learner to answer before you move on. When the learner answers a check question, say whether they are right before you go further.",
@@ -273,11 +278,16 @@ type ReplyKind = "answer" | "help" | "redirect" | "error";
 const NO_READY = "The notebooks you picked have no notes ready yet. Add some, wait for them to be read, or pick other notebooks.";
 
 /** A wrong answer to the last question becomes a review card; the new question is kept with its answer for the next mark. */
-async function settleTest(ctx: ActionCtx, c: ChatContext, turn: TestTurn | null): Promise<{ question: string; answer: string; correct?: boolean } | undefined> {
+async function settleTest(ctx: ActionCtx, c: ChatContext, turn: TestTurn | null): Promise<{ question: string; answer: string; correct?: boolean; topic?: string } | undefined> {
   if (turn === null) return undefined;
   const correct = c.asked === null || turn.correct === null ? undefined : turn.correct;
   if (correct === false && c.asked !== null) await ctx.runMutation(internal.study.testCards.add, { profileId: c.profileId, front: c.asked.question, back: c.asked.answer });
-  return { question: cleanDashes(turn.question), answer: cleanDashes(turn.answer), ...(correct === undefined ? {} : { correct }) };
+  // Every mark counts on the Progress topic the question was about.
+  if (correct !== undefined && c.asked !== null && c.plan !== null && c.plan.counts.total > 0) await ctx.runMutation(internal.study.topics.record, { profileId: c.profileId, text: `${c.asked.question} ${c.asked.answer}`, correct, ...(c.asked.topic === undefined ? {} : { topic: c.asked.topic }) });
+  // The new question keeps its topic, from the learner's list only, for the next mark.
+  const titles = c.plan?.titles ?? [];
+  const found = findTitle(turn.topic, titles);
+  return { question: cleanDashes(turn.question), answer: cleanDashes(turn.answer), ...(correct === undefined ? {} : { correct }), ...(found === null ? {} : { topic: titles[found] }) };
 }
 
 type Reply = { kind: ReplyKind; text: string; widget?: StoredWidget; test?: AskReply["test"]; parts?: AskReply["parts"]; note?: string };
@@ -289,7 +299,7 @@ type WithAttachment = { parts: RouterPart[]; block: string; key: { kind: string;
 /** Taku from general knowledge, or about a one page attachment: streamed to an adult, checked whole for an under 18. */
 async function generalReply(ctx: ActionCtx, a: { c: ChatContext; question: string; mode: StudyMode; tier: Tier3; messageId: Id<"chatMessages">; attachment?: WithAttachment }): Promise<Reply> {
   const { c, question, mode, tier, messageId, attachment } = a;
-  const text = `${mode === "test" ? askedBlock(c.asked) : ""}${attachment?.block ?? ""}<question>${asData(question)}</question>`;
+  const text = `${planBlock(c.plan, mode === "test")}${mode === "test" ? askedBlock(c.asked) : ""}${attachment?.block ?? ""}<question>${asData(question)}</question>`;
   // Learn keeps the key it had before study modes, so existing fixtures still match.
   const baseKey = mode === "learn" ? { kind: "chat", question, answerMode: c.answerMode } : { kind: "chat", question, answerMode: c.answerMode, studyMode: mode, asked: c.asked?.question ?? "" };
   const result = await ctx.runAction(internal.ai.router.call, {

@@ -66,7 +66,7 @@ describe("support preferences", () => {
 describe("Test me blocks", () => {
   test("the block is taken off the reply and read", () => {
     const reply = 'Right, chlorophyll absorbs light.\n\nNext one.\n```test\n{"correct": true, "question": "Where is chlorophyll found?", "answer": "In the chloroplasts"}\n```';
-    expect(extractTest(reply)).toEqual({ text: "Right, chlorophyll absorbs light.\n\nNext one.", turn: { correct: true, question: "Where is chlorophyll found?", answer: "In the chloroplasts" } });
+    expect(extractTest(reply)).toEqual({ text: "Right, chlorophyll absorbs light.\n\nNext one.", turn: { correct: true, question: "Where is chlorophyll found?", answer: "In the chloroplasts", topic: "" } });
   });
   test("no block, or a broken one, gives no turn but keeps the words", () => {
     expect(extractTest("Just words").turn).toBeNull();

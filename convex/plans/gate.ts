@@ -53,6 +53,13 @@ async function activePlan(ctx: QueryCtx, profileId: Id<"profiles">, now: number)
   return { plan: null, reason: hadPlan === null ? "trial_over" : "plan_over" };
 }
 
+/** The plan running now, for features only some plans include: "off" when plans are off, null with no plan. */
+export async function currentPlan(ctx: QueryCtx, profileId: Id<"profiles">, now = Date.now()): Promise<PlanId | null | "off"> {
+  if (!plansOn()) return "off";
+  const found = await activePlan(ctx, profileId, now);
+  return found === "none_yet" ? "trial" : found.plan;
+}
+
 /** The trial for a learner the gate has not seen, or the reason they have none. */
 async function ensureTrial(ctx: MutationCtx, profileId: Id<"profiles">, now: number): Promise<Doc<"trials">> {
   const existing = await ctx.db.query("trials").withIndex("by_profile", (q) => q.eq("profileId", profileId)).first();
