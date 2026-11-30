@@ -15,6 +15,11 @@
     // The production Convex deployment's HTTP address (public, not a secret).
     "CONVEX_SITE_URL": "https://disciplined-condor-946.eu-west-1.convex.site"
   },
+  // The live domain, bought on Spaceship with Cloudflare nameservers. Keep these so a deploy never drops them.
+  "routes": [
+    { "pattern": "takudzidza.com", "custom_domain": true },
+    { "pattern": "www.takudzidza.com", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true
   }
