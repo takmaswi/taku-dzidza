@@ -36,8 +36,23 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Pages are not precached: index.html is fetched network first (below), so it is never an old cached copy.
         globPatterns: ["**/*.{js,css,woff2,svg,png}"],
-        // Loaded on first use (src/components/MathText.tsx, src/widgets/WidgetHost.tsx) and cached then, below.
-        globIgnores: ["**/katex*", "**/KaTeX_*", "**/mhchem*", "**/EquationSteps*", "**/art/**"],
+        // Loaded on first use (src/components/MathText.tsx, src/widgets/WidgetHost.tsx, src/pages/Labs.tsx) and cached then, below.
+        globIgnores: [
+          "**/katex*",
+          "**/KaTeX_*",
+          "**/mhchem*",
+          "**/EquationSteps*",
+          "**/art/**",
+          "**/Labs*",
+          "**/LabPage*",
+          "**/GraphExplorerLab*",
+          "**/CircleTheoremsLab*",
+          "**/RayOpticsLab*",
+          "**/RampForcesLab*",
+          "**/TitrationLab*",
+          "**/OsmosisLab*",
+          "**/mafs*",
+        ],
         navigateFallback: null,
         runtimeCaching: [
           {

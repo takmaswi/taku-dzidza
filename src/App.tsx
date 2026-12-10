@@ -54,6 +54,8 @@ const OwnerCodes = lazy(() => import("./plans/OwnerCodes"));
 const PlanSheetHost = lazy(() => import("./plans/PlanPrompt").then((m) => ({ default: m.PlanSheetHost })));
 const PendingCode = lazy(() => import("./plans/AccessCode").then((m) => ({ default: m.PendingCode })));
 const PublicNotebook = lazy(() => import("./market/PublicPages").then((m) => ({ default: m.PublicNotebook })));
+const Labs = lazy(() => import("./pages/Labs"));
+const LabPage = lazy(() => import("./pages/LabPage"));
 
 /**
  * Takudzidza routes. Public: "/", "/signin", "/contact" (and "/help", which goes there), "/privacy", "/terms",
@@ -74,6 +76,8 @@ export default function App() {
         <Route path="/terms" element={<Legal page="terms" />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/try" element={<GuestTry />} />
+        <Route path="/labs" element={<Labs />} />
+        <Route path="/labs/:slug" element={<LabPage />} />
         <Route path="/u/:handle" element={<PublicProfile />} />
         <Route path="/notes/:listingId" element={<PublicNotebook />} />
         <Route path="/badge/:awardId" element={<BadgePage />} />

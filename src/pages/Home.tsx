@@ -1,5 +1,5 @@
 import { useAction, useMutation, usePaginatedQuery, useQuery } from "convex/react";
-import { ArrowRight, BookOpen, Check, Circle, FileUp, MessageCircle, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Circle, FileUp, FlaskConical, MessageCircle, Plus, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -212,6 +212,21 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               </div>
             </section>
           )}
+
+          <section className="panel home-lab rise" aria-labelledby="home-lab">
+            <div className="home-lab-head">
+              <h2 id="home-lab">{t.labsTitle}</h2>
+              <span className="ct-icon">
+                <FlaskConical size={18} aria-hidden="true" />
+              </span>
+            </div>
+            <p>{t.labsLine}</p>
+            <div>
+              <Link to="/labs" className="pill ghost small">
+                {t.labsAction} <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
 
           <section className="panel due-today rise" aria-labelledby="due">
             <ObjectArt name="index-cards" alt="" size={76} />
