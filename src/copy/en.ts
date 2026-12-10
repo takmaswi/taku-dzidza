@@ -12,7 +12,7 @@ export const copy = {
   byline: "by Taku",
   loading: "Loading",
   menu: { home: "Home", settings: "Settings", help: "Contact us", signOut: "Sign out", openMenu: "Open menu", closeMenu: "Close menu" },
-  nav: { home: "Home", chat: "Ask Taku", notebooks: "Notebooks", review: "Review", progress: "Progress", settings: "Settings", recentChats: "Recent chats", notebooksList: "Your notebooks" },
+  nav: { home: "Home", chat: "Ask Taku", notebooks: "Notebooks", review: "Review", progress: "Progress", labs: "Labs", settings: "Settings", recentChats: "Recent chats", notebooksList: "Your notebooks" },
 
   landing: {
     // Also the sign in page's floating card (src/pages/SignIn.tsx).
@@ -24,6 +24,7 @@ export const copy = {
       learners: "Learners",
       institutions: "Institutions",
       marketplace: "Marketplace",
+      labs: "Labs",
       pricing: "Pricing",
       signIn: "Sign in",
       start: "Start studying",
@@ -370,6 +371,7 @@ export const copy = {
     footer: {
       line: "Takudzidza by Taku. Takudzidza means we are learning.",
       links: "Site links",
+      labs: "Labs",
       pricing: "Pricing",
       region: "Region",
       regions: { GLOBAL: "Global", ZW: "Zimbabwe", ZA: "South Africa", KE: "Kenya", NG: "Nigeria", GB: "United Kingdom" },

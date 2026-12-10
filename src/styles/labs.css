@@ -1277,3 +1277,14 @@
 :root[data-contrast="true"] .lab-studio[data-lab-theme="dark"] .labs-hero {
   border-color: var(--line);
 }
+
+/* Signed-in Labs hub sits inside AppShell's scrollable .app-main pane */
+.app-main:has(> .lab-hub-in-shell) {
+  padding: 0;
+}
+
+.lab-studio.lab-hub-studio.lab-hub-in-shell {
+  min-height: 100%;
+  height: auto;
+  overflow: visible;
+}

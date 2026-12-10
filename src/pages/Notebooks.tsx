@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { BookOpen, Plus, Sparkles } from "lucide-react";
+import { BookOpen, FlaskConical, Plus, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -43,6 +43,9 @@ export default function Notebooks() {
               <button type="button" className="pill ghost" onClick={() => void createSample({}).then((id) => navigate(`/n/${id}`))}>
                 <Sparkles size={18} aria-hidden="true" /> {h.tiles.sample.title}
               </button>
+              <Link to="/labs" className="pill ghost small" data-testid="notebooks-labs">
+                <FlaskConical size={15} aria-hidden="true" /> {copy.nav.labs}
+              </Link>
             </div>
           </div>
         </div>

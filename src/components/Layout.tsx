@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { BookOpen, ChartNoAxesColumn, Home, Lock, Mail, MessageCircle, Store, UserPlus, X } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, FlaskConical, Home, Lock, Mail, MessageCircle, Store, UserPlus, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -50,7 +50,7 @@ function useAppShellMarker() {
   }, []);
 }
 
-type Tab = "home" | "chat" | "notebooks" | "progress" | "market" | "settings";
+type Tab = "home" | "chat" | "notebooks" | "progress" | "labs" | "market" | "settings";
 export type LockedTab = "notebooks" | "progress" | "market" | "settings";
 
 /**
@@ -93,6 +93,7 @@ function activeTab(path: string): Tab | null {
   if (path === "/") return "home";
   if (path.startsWith("/chat")) return "chat";
   if (path.startsWith("/progress") || /^\/n\/[^/]+\/review/.test(path)) return "progress";
+  if (path.startsWith("/labs")) return "labs";
   if (path.startsWith("/notebooks") || path.startsWith("/n/")) return "notebooks";
   if (path.startsWith("/market")) return "market";
   if (path.startsWith("/settings")) return "settings";
@@ -112,14 +113,18 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
   const name = me?.profile?.displayName ?? "";
   const flags = useFlags();
   // The marketplace shows only while MARKETPLACE_MODE lets this account in (convex/lib/features.ts).
-  // Five tabs at most (Android and Apple guidance), Ask Taku raised in the middle. Settings is the initial in the top bar.
-  const signedInItems: NavItem[] = [
+  // Desktop rail always shows Labs. Phone tab bar keeps five tabs at most (Android and Apple guidance),
+  // Ask Taku raised in the middle when Market is on: Labs fills slot 5 while Market is off, otherwise reached from Notebooks and Home.
+  const baseSignedIn: NavItem[] = [
     { tab: "home", to: "/", label: n.home, Icon: Home },
     { tab: "notebooks", to: "/notebooks", label: n.notebooks, Icon: BookOpen },
     { tab: "chat", to: "/chat", label: n.chat, Icon: MessageCircle, raised: flags.market },
     { tab: "progress", to: "/progress", label: n.progress, Icon: ChartNoAxesColumn, badge: dueCount },
-    ...(flags.market ? [{ tab: "market" as const, to: "/market", label: copy.market.nav, short: copy.market.navShort, Icon: Store }] : []),
   ];
+  const labsItem: NavItem = { tab: "labs", to: "/labs", label: n.labs, Icon: FlaskConical };
+  const marketItem: NavItem = { tab: "market", to: "/market", label: copy.market.nav, short: copy.market.navShort, Icon: Store };
+  const signedInRailItems: NavItem[] = [...baseSignedIn, labsItem, ...(flags.market ? [marketItem] : [])];
+  const signedInTabItems: NavItem[] = [...baseSignedIn, flags.market ? marketItem : labsItem];
   const lock = (tab: LockedTab) => () => guest?.onLocked(tab);
   const guestItems: NavItem[] = [
     { tab: "home", to: "/try", label: n.home, Icon: Home, onClick: () => guest?.onTab("home") },
@@ -128,13 +133,16 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
     { tab: "progress", to: "/try", label: n.progress, Icon: ChartNoAxesColumn, locked: true, onClick: lock("progress") },
     { tab: "market", to: "/try", label: copy.market.nav, short: copy.market.navShort, Icon: Store, locked: true, onClick: lock("market") },
   ];
-  const items = guest === undefined ? signedInItems : guestItems;
+  const railItems = guest === undefined ? signedInRailItems : guestItems;
+  const tabItems = guest === undefined ? signedInTabItems : guestItems;
   const nav = ready || guest !== undefined;
   const current = guest?.tab ?? activeTab(pathname);
-  const active = items.findIndex((i) => i.tab === current);
+  const railActive = railItems.findIndex((i) => i.tab === current);
+  const tabActive = tabItems.findIndex((i) => i.tab === current);
   const [welcome, setWelcome] = useState(() => !lookPicked());
-  const indicator = { ["--active" as string]: Math.max(active, 0), opacity: active < 0 ? 0 : 1 } as CSSProperties;
-  const tabCount = { ["--tabs" as string]: items.length } as CSSProperties;
+  const railIndicator = { ["--active" as string]: Math.max(railActive, 0), opacity: railActive < 0 ? 0 : 1 } as CSSProperties;
+  const tabIndicator = { ["--active" as string]: Math.max(tabActive, 0), opacity: tabActive < 0 ? 0 : 1 } as CSSProperties;
+  const tabCount = { ["--tabs" as string]: tabItems.length } as CSSProperties;
 
   return (
     <div className="app">
@@ -144,9 +152,9 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
             <BrandMark />
           </Link>
           <div className="rail-items">
-            <span className="rail-indicator" style={indicator} aria-hidden="true" />
-            {items.map((item, i) => (
-              <NavEntry key={item.tab} item={item} active={i === active} rail />
+            <span className="rail-indicator" style={railIndicator} aria-hidden="true" />
+            {railItems.map((item, i) => (
+              <NavEntry key={item.tab} item={item} active={i === railActive} rail />
             ))}
           </div>
           <ThemeToggle className="icon-button rail-theme" />
@@ -210,9 +218,9 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
         </main>
         {nav && tabs && (
           <nav className="tabbar" aria-label="Main" style={tabCount}>
-            <span className="tab-indicator" style={indicator} aria-hidden="true" />
-            {items.map((item, i) => (
-              <NavEntry key={item.tab} item={item} active={i === active} rail={false} />
+            <span className="tab-indicator" style={tabIndicator} aria-hidden="true" />
+            {tabItems.map((item, i) => (
+              <NavEntry key={item.tab} item={item} active={i === tabActive} rail={false} />
             ))}
           </nav>
         )}

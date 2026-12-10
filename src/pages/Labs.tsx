@@ -1,8 +1,9 @@
 import { useConvexAuth } from "convex/react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Moon, Sun } from "lucide-react";
+import { ArrowRight, CheckCircle2, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BrandMark } from "../components/BrandMark";
+import { AppShell } from "../components/Layout";
 import { copy } from "../copy/en";
 import { getLabTheme, loadLabProgress, saveLabTheme, type LabTheme } from "../labs/progress";
 import { LABS } from "../labs/registry";
@@ -108,43 +109,21 @@ export default function Labs() {
   const completedCount = LABS.filter((lab) => (progress[lab.slug]?.length ?? 0) >= lab.challengeCount).length;
   const pct = Math.round((completedCount / LABS.length) * 100);
 
-  return (
-    <div className="lab-studio lab-hub-studio" data-lab-theme={labTheme} data-testid="labs-hub-studio">
-      <header className="topbar">
-        {isAuthenticated ? (
-          <>
-            <Link to="/home" className="pill ghost small focus-exit">
-              <ArrowLeft size={15} aria-hidden="true" />
-              <span className="hide-narrow">{copy.nav.home}</span>
-            </Link>
-            <span className="topbar-title">{l.title}</span>
-          </>
-        ) : (
-          <>
-            <Link to="/" className="topbar-mark" aria-label={`${copy.appName}, ${copy.nav.home}`}>
-              <BrandMark />
-            </Link>
-            <span className="labs-brand-word">{copy.appName}</span>
-          </>
-        )}
-        <span className="spacer" />
-        <button
-          type="button"
-          className="pill ghost small"
-          onClick={toggleTheme}
-          aria-label={labTheme === "dark" ? l.lightMode : l.darkMode}
-          data-testid="hub-theme-toggle"
-        >
-          {labTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-          <span className="hide-narrow">{labTheme === "dark" ? l.lightMode : l.darkMode}</span>
-        </button>
-        {!isAuthenticated && (
-          <Link to="/signin" className="pill small">
-            {copy.landing.nav.signIn}
-          </Link>
-        )}
-      </header>
+  const themeButton = (
+    <button
+      type="button"
+      className="pill ghost small"
+      onClick={toggleTheme}
+      aria-label={labTheme === "dark" ? l.lightMode : l.darkMode}
+      data-testid="hub-theme-toggle"
+    >
+      {labTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+      <span className="hide-narrow">{labTheme === "dark" ? l.lightMode : l.darkMode}</span>
+    </button>
+  );
 
+  const hubBody = (
+    <>
       <section className="labs-hero">
         <div className="labs-hero-grid" aria-hidden="true" />
         <svg className="labs-hero-waves" viewBox="0 0 900 180" preserveAspectRatio="none" aria-hidden="true">
@@ -225,6 +204,45 @@ export default function Labs() {
           })}
         </div>
       </main>
+    </>
+  );
+
+  if (isAuthenticated) {
+    return (
+      <AppShell
+        title={l.title}
+        bar={
+          <>
+            <Link to="/" className="topbar-mark" aria-label={`${copy.appName}, ${copy.nav.home}`}>
+              <BrandMark />
+            </Link>
+            <span className="topbar-title">{l.title}</span>
+            <span className="spacer" />
+            {themeButton}
+          </>
+        }
+      >
+        <div className="lab-studio lab-hub-studio lab-hub-in-shell" data-lab-theme={labTheme} data-testid="labs-hub-studio">
+          {hubBody}
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <div className="lab-studio lab-hub-studio" data-lab-theme={labTheme} data-testid="labs-hub-studio">
+      <header className="topbar">
+        <Link to="/" className="topbar-mark" aria-label={`${copy.appName}, ${copy.nav.home}`}>
+          <BrandMark />
+        </Link>
+        <span className="labs-brand-word">{copy.appName}</span>
+        <span className="spacer" />
+        {themeButton}
+        <Link to="/signin" className="pill small">
+          {copy.landing.nav.signIn}
+        </Link>
+      </header>
+      {hubBody}
     </div>
   );
 }
