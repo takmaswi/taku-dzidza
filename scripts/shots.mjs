@@ -26,7 +26,7 @@ const onlyViewports = pick(process.argv[3]);
 const onlyLooks = pick(process.argv[4]);
 const onlyPages = pick(process.argv[5]);
 const out = join("shots", set);
-const port = 5195;
+const port = Number(process.env.SHOTS_PORT ?? 5195);
 const base = `http://localhost:${port}`;
 const win = process.platform === "win32";
 const target = requireLocalDeployment("shots");
@@ -46,10 +46,12 @@ const LOOKS = [
   { name: "contrast", theme: "light", surface: "clean", contrast: true },
 ];
 
+// A git worktree has no local Convex state of its own: SHOTS_CONVEX_CWD points the CLI at the folder that runs the backend.
+const convexCwd = process.env.SHOTS_CONVEX_CWD ?? process.cwd();
 function convex(args) {
-  return spawnSync(process.execPath, ["node_modules/convex/bin/main.js", ...args], { encoding: "utf8", env: convexDevEnv() });
+  return spawnSync(process.execPath, ["node_modules/convex/bin/main.js", ...args], { encoding: "utf8", env: convexDevEnv(), cwd: convexCwd });
 }
-spawnSync("node", ["scripts/setup-env.mjs", "--mode", "mock", "--site-url", base], { stdio: "inherit", shell: win, env: convexDevEnv() });
+spawnSync("node", ["scripts/setup-env.mjs", "--mode", "mock", "--site-url", base], { stdio: "inherit", shell: win, env: convexDevEnv(), cwd: convexCwd });
 // Production runs with plans on, which puts the trial strip on Home.
 convex(["env", "set", "PLANS_MODE", "on"]);
 const web = spawn("npx", ["vite", "--port", String(port), "--strictPort"], { stdio: "ignore", shell: win, detached: !win, env: { ...convexDevEnv(), VITE_CONVEX_URL: target.url } });
@@ -73,13 +75,17 @@ async function lookContext(browser, look, vp, email) {
   await context.addInitScript((l) => {
     localStorage.setItem("takudzidza-theme", l.theme);
     localStorage.setItem("takudzidza-surface", l.surface);
-    localStorage.setItem("takudzidza-look-chosen", "yes");
+    // The first run look dialog shows only when a shot asks for it (the look-dialog page below).
+    if (sessionStorage.getItem("shots-look-dialog") === null) localStorage.setItem("takudzidza-look-chosen", "yes");
     if (!l.contrast) return;
     const hold = () => {
       if (document.documentElement.dataset.contrast !== "true") document.documentElement.dataset.contrast = "true";
     };
-    new MutationObserver(hold).observe(document.documentElement, { attributes: true, attributeFilter: ["data-contrast"] });
-    hold();
+    // Init scripts run before the page's own <html> exists, so the watch starts once the document is parsed.
+    document.addEventListener("DOMContentLoaded", () => {
+      new MutationObserver(hold).observe(document.documentElement, { attributes: true, attributeFilter: ["data-contrast"] });
+      hold();
+    });
   }, look);
   if (email !== undefined) {
     const page = await context.newPage();
@@ -227,6 +233,16 @@ function pages(seeded) {
     { name: "settings", path: "/settings", ready: (p) => p.locator(".app-main h1").first().waitFor() },
     { name: "labs", path: "/labs", ready: (p) => p.locator("h1").first().waitFor() },
     { name: "lab", path: "/labs/circle-theorems", ready: (p) => p.locator("main svg").first().waitFor() },
+    {
+      name: "look-dialog",
+      path: "/",
+      ready: async (p) => {
+        await p.evaluate(() => (sessionStorage.setItem("shots-look-dialog", "1"), localStorage.removeItem("takudzidza-look-chosen")));
+        await p.reload();
+        await p.getByTestId("look-dialog").waitFor();
+      },
+      after: (p) => p.evaluate(() => (sessionStorage.removeItem("shots-look-dialog"), localStorage.setItem("takudzidza-look-chosen", "yes"))),
+    },
     { name: "signin", path: "/signin", signedOut: true, ready: (p) => p.getByLabel("Email").waitFor() },
     { name: "onboarding", path: "/", onboarding: true, ready: (p) => p.getByRole("button", { name: "Skip" }).first().waitFor() },
   ];
@@ -298,6 +314,7 @@ async function run() {
               await page.goto(`${base}${pg.path}`);
               await pg.ready(page);
               await shoot(page, join(out, pg.name), `${look.name}-${vp.name}.png`);
+              if (pg.after !== undefined) await pg.after(page);
             } catch (e) {
               console.log(`  ${pg.name} failed: ${String(e).split("\n")[0]}`);
               await shoot(page, join(out, pg.name), `${look.name}-${vp.name}-error.png`).catch(() => undefined);

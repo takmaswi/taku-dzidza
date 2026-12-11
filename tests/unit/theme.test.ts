@@ -28,7 +28,7 @@ describe("theme", () => {
     expect(light).toMatch(/--ink: #111111;/);
   });
 
-  test("Kyoto Light is the default look and stays light: clean surface, no dark selector in its block", () => {
+  test("Daylight (kyoto-light inside the code) is the default look and stays light: clean surface, no dark selector in its block", () => {
     const theme = readFileSync(join(process.cwd(), "src", "theme.ts"), "utf8");
     expect(theme).toMatch(/return "clean";/);
     expect(theme).toMatch(/=== "textured" \? "textured" : "clean"/);
@@ -37,7 +37,7 @@ describe("theme", () => {
     expect(block![0]).not.toMatch(/color-scheme:\s*dark/);
   });
 
-  test("Kyoto Obsidian hangs off the learner's dark switch on the clean surface", () => {
+  test("Obsidian hangs off the learner's dark switch on the clean surface", () => {
     expect(tokens).toMatch(/:root\[data-theme="dark"\]\[data-shell="app"\]\[data-surface="clean"\]:not\(\[data-contrast="true"\]\)/);
   });
 

@@ -949,8 +949,8 @@ export const copy = {
     appearance: "Appearance",
     appearanceLine: "Saved on this device. High contrast is with Reading and accessibility, and works with every look.",
     looks: {
-      "kyoto-light": { name: "Kyoto Light", line: "Crisp white, soft cloud depth, ultramarine and honey." },
-      "kyoto-obsidian": { name: "Kyoto Obsidian", line: "Pitch black, crisp edges, cobalt and honey." },
+      "kyoto-light": { name: "Daylight", line: "Bright white cards on a soft grey page, ultramarine and honey." },
+      "kyoto-obsidian": { name: "Obsidian", line: "Pitch black, crisp edges, cobalt and honey." },
       paper: { name: "Paper", line: "Cotton paper and honey bookcloth." },
       linen: { name: "Linen", line: "Charcoal linen, warm and dark." },
     },

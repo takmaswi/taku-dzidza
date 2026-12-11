@@ -88,7 +88,7 @@ const DARK: [string, string][] = [
   ["d-text", "d-page"],
 ];
 
-/** Kyoto Light (data-surface="clean"): sumi and soft text on porcelain and mist, the Ultramarine button and tints, the tiles. */
+/** Daylight (data-surface="clean", once Kyoto Light): sumi and soft text on porcelain and mist, the Ultramarine button and tints, the tiles. */
 const KYOTO_LIGHT: [string, string][] = [
   ["k-sumi", "k-canvas"],
   ["k-sumi", "k-mist"],
@@ -111,7 +111,7 @@ const KYOTO_LIGHT: [string, string][] = [
   ["sage", "k-canvas"],
 ];
 
-/** Kyoto Obsidian: white and soft text on carbon and graphite, cobalt text, the honey button, the tiles. */
+/** Obsidian (once Kyoto Obsidian): white and soft text on carbon and graphite, cobalt text, the honey button, the tiles. */
 const OBSIDIAN: [string, string][] = [
   ["o-text", "o-canvas"],
   ["o-text", "o-surface"],
@@ -157,13 +157,13 @@ describe("contrast", () => {
   }
 
   for (const [fg, bg] of KYOTO_LIGHT) {
-    test(`Kyoto Light: ${fg} on ${bg} is at least 4.5`, () => {
+    test(`Daylight: ${fg} on ${bg} is at least 4.5`, () => {
       expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
     });
   }
 
   for (const [fg, bg] of OBSIDIAN) {
-    test(`Kyoto Obsidian: ${fg} on ${bg} is at least 4.5`, () => {
+    test(`Obsidian: ${fg} on ${bg} is at least 4.5`, () => {
       expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
     });
   }

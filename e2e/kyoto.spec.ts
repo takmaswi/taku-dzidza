@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { adultOnHome } from "./helpers";
 
 /**
- * Kyoto UI phase 2 (docs/KYOTO_UI_HANDOFF.md): the default Kyoto Light look
- * and Kyoto Obsidian on Home, Notebooks and Progress. The drawings meet the
+ * Kyoto UI phase 2 (docs/KYOTO_UI_HANDOFF.md): the default Daylight look
+ * and Obsidian on Home, Notebooks and Progress. The drawings meet the
  * page through mix-blend-mode (multiply on light, screen on dark) and never
  * sit inside a card; the rail and the phone dock float. Screenshots go to
  * test-results/kyoto for review.
@@ -41,7 +41,7 @@ async function artPlacement(page: Page) {
   );
 }
 
-test("Kyoto Light and Obsidian: Home, Notebooks and Progress", async ({ page }, info) => {
+test("Daylight and Obsidian: Home, Notebooks and Progress", async ({ page }, info) => {
   await page.setViewportSize(DESKTOP);
   await adultOnHome(page, info, "kyoto");
   const html = page.locator("html");
@@ -98,7 +98,7 @@ test("Kyoto Light and Obsidian: Home, Notebooks and Progress", async ({ page }, 
   await page.getByTestId("lab-exit").click();
   await expect(page).toHaveURL(/\/progress$/);
 
-  // Kyoto Obsidian: the dark drawing screens into the carbon page.
+  // Obsidian: the dark drawing screens into the carbon page.
   await page.getByRole("button", { name: "Switch to dark mode" }).first().click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   // Osmosis moved from covered to weak.

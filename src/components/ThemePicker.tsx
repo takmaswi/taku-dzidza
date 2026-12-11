@@ -4,8 +4,9 @@ import { LOOKS, lookOf, setSurface, setThemeMode, type Look } from "../theme";
 import { useSurface, useThemeMode } from "./ThemeToggle";
 
 /**
- * Four looks as small pictures of the app: Kyoto Light (the default), Kyoto
- * Obsidian, Paper and Linen. A look is light or dark on a clean or textured
+ * Four looks as small pictures of the app: Daylight (the default), Obsidian,
+ * Paper and Linen. Their ids stay kyoto-light and kyoto-obsidian inside the
+ * code; only the names the learner reads changed (docs/UI_RESCUE_PLAN.md section 1). A look is light or dark on a clean or textured
  * surface, both kept on this device. High contrast is not a look: it is an
  * accessibility switch in Settings that sits on top of whichever look is picked.
  */

@@ -18,12 +18,14 @@ test.describe("looks", () => {
     await page.setViewportSize(DESKTOP);
     await adultOnHome(page, info, "looks");
     const html = page.locator("html");
-    // Kyoto Light is the default: light on the clean surface.
+    // Daylight is the default: light on the clean surface.
     await expect(html).toHaveAttribute("data-theme", "light");
     await expect(html).toHaveAttribute("data-surface", "clean");
     const dialog = page.getByTestId("look-dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("radio")).toHaveCount(4);
+    // The names learners read: Daylight and Obsidian, then Paper and Linen.
+    for (const name of ["Daylight", "Obsidian", "Paper", "Linen"]) await expect(dialog.getByRole("radio", { name, exact: true })).toBeVisible();
     await dialog.getByTestId("look-kyoto-obsidian").click();
     await expect(html).toHaveAttribute("data-theme", "dark");
     await expect(html).toHaveAttribute("data-surface", "clean");
@@ -35,7 +37,7 @@ test.describe("looks", () => {
     await expect(html).toHaveAttribute("data-surface", "clean");
     await page.reload();
     await expect(page.getByTestId("look-dialog")).toBeHidden();
-    // Settings shows the same four, with Kyoto Light picked; Paper is the textured light look.
+    // Settings shows the same four, with Daylight picked; Paper is the textured light look.
     await page.goto("/settings");
     await expect(page.getByTestId("look-kyoto-light")).toHaveAttribute("aria-checked", "true");
     await page.getByTestId("look-paper").click();
