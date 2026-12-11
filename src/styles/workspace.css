@@ -73,7 +73,7 @@
 .source-page h3 { font-size: 1rem; }
 .page-text { white-space: pre-wrap; background: var(--raised); border: 1px solid var(--line); padding: 1rem; border-radius: 14px; font-size: 0.92rem; }
 .page-text mark { background: var(--butter); color: var(--ink); border-radius: 4px; padding: 0 2px; box-shadow: 0 0 0 2px var(--honey); }
-.quote { border-left: 4px solid var(--honey); margin: 0 0 1rem; padding: 0.5rem 1rem; background: var(--raised); }
+.quote { border-left: 1px solid var(--honey); margin: 0 0 1rem; padding: 0.5rem 1rem; background: var(--raised); }
 
 /* ---------- Chat pane ---------- */
 .chat-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -97,7 +97,7 @@
 .msg-mark { width: 26px; height: 26px; margin-top: 0.1rem; }
 .msg-body { min-width: 0; }
 .answer-text .part { margin: 0 0 0.6rem; }
-.part.added { border-left: 3px solid var(--honey); padding-left: 0.7rem; }
+.part.added { border-left: 1px solid var(--honey); padding-left: 0.7rem; }
 .cite-mark {
   position: relative; display: inline-grid; place-items: center; vertical-align: super; min-width: 1.35rem; height: 1.35rem; margin: 0 0.15rem 0 0.3rem; padding: 0 0.35rem;
   border-radius: 999px; border: 0; background: var(--tint); color: var(--on-tint); font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; cursor: pointer;
@@ -205,13 +205,13 @@
 .drop-hint { margin-top: 0.75rem; }
 .sample-offer {
   display: flex; gap: 0.75rem; align-items: center; width: 100%; margin-top: 1rem; padding: 0.9rem 1rem; border-radius: var(--radius); text-align: left;
-  border: 1.5px dashed var(--mid); background: transparent; color: var(--text); font: inherit; cursor: pointer;
+  border: 1px dashed var(--mid); background: transparent; color: var(--text); font: inherit; cursor: pointer;
 }
 .sample-offer:hover { background: var(--raised); }
 .sample-offer span { display: grid; }
 .sample-offer small { color: var(--text-soft); }
 .drop-overlay {
-  position: absolute; inset: 0.75rem; z-index: 50; display: grid; place-items: center; border: 2px dashed var(--honey); border-radius: var(--radius);
+  position: absolute; inset: 0.75rem; z-index: 50; display: grid; place-items: center; border: 1px dashed var(--honey); border-radius: var(--radius);
   background: rgb(255 248 240 / 0.85); color: var(--ink); font-weight: 600; font-size: 1.1rem; pointer-events: none;
 }
 
@@ -270,12 +270,12 @@
 .thread-intro .chips { margin-top: 1rem; }
 
 /* ---------- Study modes above the question box (src/components/StudyBar.tsx) ---------- */
-.study-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; border-radius: var(--radius-sm); border: 1.5px solid var(--line); background: var(--panel-fill); font-size: 0.9rem; }
+.study-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel-fill); font-size: 0.9rem; }
 .study-bar.done { background: var(--pick); border-color: var(--pick-line); }
 .study-bar .sb-text { flex: 1 1 14rem; }
 .sprint-progress { flex: 1 1 8rem; height: 8px; border-radius: 999px; background: var(--muted-line); overflow: hidden; }
 .sprint-progress > span { display: block; height: 100%; background: var(--text); border-radius: inherit; transition: width 1s linear; }
-.test-mark { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; margin: 0 0 0.4rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1.5px solid currentColor; }
+.test-mark { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; margin: 0 0 0.4rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid currentColor; }
 .test-mark.right { color: var(--ok); }
 .test-mark.wrong { color: var(--danger); }
 .test-question { margin: 0.6rem 0 0; padding: 0.6rem 0.8rem; border: 1px solid var(--pick-line); background: var(--pick); border-radius: var(--radius-sm); }

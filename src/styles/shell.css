@@ -207,7 +207,7 @@
   content: ""; width: 20px; height: 20px; border: 0; border-radius: 50%; top: 50%; right: 0.7rem; margin-top: -10px; transform: none;
   background: var(--honey) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 13px no-repeat;
 }
-.composer-sheet .menu-choice[aria-checked="true"] { border: 2px solid var(--honey); box-shadow: none; }
+.composer-sheet .menu-choice[aria-checked="true"] { border: 1px solid var(--honey); box-shadow: none; }
 .composer-sheet .menu-choice[aria-checked="true"]::after { right: 0.9rem; margin-top: -10px; }
 
 /* Nothing may push the page sideways on a phone (it made the screen slide left and right). */

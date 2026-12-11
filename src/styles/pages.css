@@ -44,7 +44,7 @@
 }
 .nb-card b { font-weight: 600; margin-top: 0.4rem; }
 .nb-card small { color: var(--text-soft); }
-.nb-card.new { align-content: center; justify-items: center; gap: 0.4rem; border: 1.5px dashed var(--mid); background: transparent; box-shadow: none; font-weight: 500; }
+.nb-card.new { align-content: center; justify-items: center; gap: 0.4rem; border: 1px dashed var(--mid); background: transparent; box-shadow: none; font-weight: 500; }
 .nb-card.new:hover { background: var(--raised); }
 
 /* ---------- Settings: grouped cards, two columns on desktop ---------- */
@@ -93,7 +93,7 @@
 
 /* Onboarding and Settings: what gets in the way. */
 .support-picker { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.support-row { padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); border: 1.5px solid var(--line); background: var(--panel-fill); }
+.support-row { padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel-fill); }
 .support-row:has(input:checked) { background: var(--pick); border-color: var(--pick-line); }
 /* ---------- Review (focus mode) ---------- */
 .review { padding-top: 1rem; }
@@ -168,7 +168,7 @@
 .status-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 500; }
 .menu-link { text-decoration: none; color: var(--text); }
 .pricing-page, .guest-try { padding-block: 2rem; }
-.guest-try textarea { width: 100%; font: inherit; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1.5px solid var(--line); background: var(--raised); color: var(--text); }
+.guest-try textarea { width: 100%; font: inherit; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--raised); color: var(--text); }
 @media (max-width: 479px) { .plan-used li { grid-template-columns: minmax(0, 1fr) auto; } .plan-used .plan-meter { grid-column: 1 / -1; grid-row: 2; } }
 
 /* ---------- Sign in and create account (src/pages/SignIn.tsx) ---------- */
@@ -215,7 +215,7 @@
 }
 .start-primary { background: var(--ink); color: #fff; }
 .start-primary:hover { background: #2b2620; }
-.start-secondary { background: #fff; color: var(--ink); border: 1.5px solid #d9d2c3; }
+.start-secondary { background: #fff; color: var(--ink); border: 1px solid #d9d2c3; }
 .start-secondary:hover { border-color: var(--ink); }
 .start-primary:active, .start-secondary:active { transform: scale(0.98); }
 /* A third, quieter button (docs/FIX_ROUND_2.md section 8: an action is a button, not underlined text). */
@@ -256,7 +256,7 @@
 .plan-sheet .code-panel h2 { font-size: 1rem; }
 .plan-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .plan-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.8rem 0.95rem; border-radius: 16px; border: 1px solid var(--line); background: var(--raised); }
-.plan-row.is-pick { border: 2px solid var(--honey); }
+.plan-row.is-pick { border: 1px solid var(--honey); }
 .plan-row-text { display: grid; gap: 0.1rem; min-width: 0; }
 .plan-row-text .soft { font-size: 0.85rem; }
 .plan-row-price { display: grid; justify-items: end; flex: none; }

@@ -53,7 +53,7 @@ b, strong { font-weight: 600; }
 .pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   min-height: 44px; padding: 0.6rem 1.15rem; border-radius: var(--radius-pill);
-  border: 1.5px solid var(--primary); background: var(--primary); color: var(--on-primary);
+  border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
   font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: transform calc(0.18s * var(--speed)) var(--ease), box-shadow 0.2s, background 0.2s;
 }
@@ -94,12 +94,12 @@ label { display: block; font-weight: 500; margin-bottom: 0.35rem; }
 .field { margin-bottom: 1rem; }
 .field small { display: block; color: var(--text-soft); margin-top: 0.3rem; font-weight: 400; }
 input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="url"], input[type="search"], input[type="date"], select, textarea {
-  width: 100%; min-height: 46px; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1.5px solid var(--field-line);
+  width: 100%; min-height: 46px; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--field-line);
   background: var(--raised); color: var(--text); font: inherit; transition: border-color 0.15s, box-shadow 0.15s;
 }
 textarea { resize: vertical; }
 /* A date field looks like every other field: full width, the same height, text from the left. */
-input[type="date"] { display: block; -webkit-appearance: none; appearance: none; text-align: left; height: calc(1.5em + 1.3rem + 3px); }
+input[type="date"] { display: block; -webkit-appearance: none; appearance: none; text-align: left; height: calc(var(--line-height) * 1em + 1.3rem + 2px); }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.7; cursor: pointer; }
 /* A focused field: its 1.5px border turns the focus colour with a 1px outline, a ring of about 2.5px and no shadow.
@@ -125,7 +125,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); out
 @media (min-width: 700px) { .choices.three { grid-template-columns: repeat(3, 1fr); } .choices.two { grid-template-columns: 1fr 1fr; } }
 .choice {
   position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 0.85rem; row-gap: 0.15rem; align-items: start; text-align: left;
-  padding: 1rem 2.6rem 1rem 1rem; border-radius: var(--radius); border: 1.5px solid var(--line); background: var(--raised); color: var(--text); font: inherit; cursor: pointer;
+  padding: 1rem 2.6rem 1rem 1rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--raised); color: var(--text); font: inherit; cursor: pointer;
   transition: transform calc(0.2s * var(--speed)) var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 .choice:hover { transform: translateY(calc(-2px * var(--speed))); box-shadow: var(--shadow-raised); }

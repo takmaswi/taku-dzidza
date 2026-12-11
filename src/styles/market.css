@@ -58,7 +58,7 @@
 
 .demo-banner {
   display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.9rem 1rem; border-radius: 14px;
-  background: var(--tint); color: var(--on-tint); border: 2px solid var(--honey, var(--msasa));
+  background: var(--tint); color: var(--on-tint); border: 1px solid var(--honey, var(--msasa));
 }
 .demo-banner p { margin: 0.2rem 0 0; }
 .pay-methods { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; }

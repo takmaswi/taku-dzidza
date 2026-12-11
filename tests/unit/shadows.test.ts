@@ -103,6 +103,23 @@ describe("no drop shadows", () => {
     expect(problem("none", new Set())).toBeNull();
   });
 
+  test("borders are thin 1px lines, with no thick coloured strips", () => {
+    // Drawn objects, not borders: the slider knob in a lab, the medal on a badge page, and a tick drawn with two border sides.
+    const KEPT = [/^\.lab-range::-(webkit-slider|moz-range)-thumb/, /^\.badge-medal\b/, /^\.menu-choice\[aria-checked="true"\]::after$/];
+    const bad: string[] = [];
+    for (const { file, css } of sources) {
+      for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const selector = block[1].trim();
+        if (KEPT.some((k) => k.test(selector))) continue;
+        for (const m of block[2].matchAll(/(?<![-\w])border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-width)?\s*:\s*([^;]+)/g)) {
+          const widths = [...m[1].matchAll(/(\d*\.?\d+)px/g)].map((w) => Number(w[1]));
+          if (widths.some((w) => w > 1)) bad.push(`${file}: ${selector} { ${m[0].trim()} }`);
+        }
+      }
+    }
+    expect(bad.join("\n")).toBe("");
+  });
+
   test("no peeking stack under the anchor cards", () => {
     const all = sources.map((s) => s.css).join("\n");
     expect(all).not.toMatch(/--anchor-stack/);
