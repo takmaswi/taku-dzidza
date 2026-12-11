@@ -29,6 +29,12 @@
 }
 .topbar-mark .mark, .topbar-mark .mark-auto { width: 34px; height: 34px; }
 .topbar-title { font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A page that names itself in its own heading does not repeat the name in the top bar (docs/FIX_ROUND_2.md section 6).
+   On a computer the bar then holds nothing, so it goes, unless it carries a guest's sign in buttons or a link. */
+.app-col:has(.app-main h1) .topbar-title { display: none; }
+@media (min-width: 900px) {
+  .app:has(> .rail) .app-col:has(.app-main h1) > .topbar:has(> .topbar-title):not(:has(.guest-auth, .pill)) { display: none; }
+}
 .show-narrow { display: none; }
 @media (max-width: 520px) { .hide-narrow { display: none; } .show-narrow { display: inline; } }
 

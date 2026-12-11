@@ -109,6 +109,8 @@
   --heading: var(--ink);
   /* Text and icons on the yellow tiles (tint, butter): black in both modes. */
   --on-tint: var(--ink);
+  /* Ink on a honey fill: pressed and active chips (tests/unit/contrast.test.ts, "pressed and active chips"). */
+  --on-honey: var(--ink);
   --accent-text: var(--ink);
   --panel: var(--cream);
   --raised: var(--white);
@@ -240,6 +242,7 @@
   --text-soft: var(--k-soft);
   --heading: var(--k-sumi);
   --on-tint: var(--k-sumi);
+  --on-honey: var(--k-sumi);
   --accent-text: var(--k-ultra-ink);
   --tint: var(--k-ultra-tint);
   --honey: var(--k-honey);
@@ -363,6 +366,7 @@
   --accent-text: var(--o-cobalt-text);
   --tint: var(--o-active);
   --on-tint: var(--o-active-text);
+  --on-honey: var(--o-canvas);
   --honey: var(--k-honey);
   --panel: var(--o-surface);
   --raised: var(--o-raised);

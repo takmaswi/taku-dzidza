@@ -139,7 +139,8 @@
 #prerender ~ #root .app-loading { display: none; }
 
 /* Sign up answers (src/components/PersonalFields.tsx) and Taku's opening on Home (src/components/personal.ts). */
-.chip[aria-pressed="true"], .chip.on { border-color: var(--ink); background: var(--tint); color: var(--on-tint); font-weight: 600; }
+/* A pressed or picked chip: honey fill with ink text, in every look. */
+.chip[aria-pressed="true"], .chip.on { border-color: var(--honey); background: var(--honey); color: var(--on-honey); font-weight: 600; }
 .picked-subjects { list-style: none; margin: 0 0 0.5rem; padding: 0; }
 .inline-add { display: flex; gap: 0.5rem; align-items: center; }
 .inline-add input { flex: 1; min-width: 0; }
@@ -268,8 +269,31 @@
 .trial-close { position: absolute; top: 0.5rem; right: 0.5rem; }
 
 /* ---------- Progress (src/pages/Progress.tsx) ---------- */
-.progress-page { max-width: 760px; }
+/* One column on phones and tablets; two from 1200px so a computer uses the width (docs/FIX_ROUND_2.md section 6). */
+.progress-page { max-width: 760px; margin: 0 auto; display: grid; gap: 1rem; }
+.progress-cols, .progress-col { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+@media (min-width: 1200px) {
+  .progress-page { max-width: 1240px; }
+  .progress-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  /* Nothing set up yet: the setup card takes the width with its two steps side by side, Ask Taku and flashcards in a row below. */
+  .progress-cols.progress-empty { grid-template-columns: minmax(0, 1fr); }
+  .progress-empty > .progress-col + .progress-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progress-empty .setup-steps { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); column-gap: 2rem; }
+}
+.page-title { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.page-title h1 { margin: 0; }
+.page-title .status-chip { padding: 0.1rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--text-soft); }
 .progress-page .panel { display: grid; gap: 0.6rem; justify-items: start; }
+/* The setup card: two numbered steps, the exam date and the topics. */
+.progress-setup h2 { margin: 0; font-family: var(--display, inherit); font-size: clamp(1.3rem, 2.5vw, 1.55rem); }
+.progress-setup > p { margin: 0; }
+.setup-steps { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.9rem; width: 100%; }
+.setup-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0.75rem; align-items: start; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.setup-num { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); font-weight: 700; font-size: 0.9rem; }
+.setup-step.done .setup-num { background: var(--honey); border-color: var(--honey); color: var(--on-honey); }
+.setup-body { display: grid; gap: 0.5rem; justify-items: start; min-width: 0; }
+.setup-body h3 { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0 0; font-size: 1rem; }
+.setup-body p { margin: 0; }
 .progress-label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-soft); }
 .progress-count { display: flex; align-items: baseline; gap: 0.6rem; }
 .progress-count b { font-size: 3rem; line-height: 1; letter-spacing: -0.03em; }
@@ -306,8 +330,8 @@
 .topic-edit input { flex: 1 1 12rem; }
 .topic-error { flex-basis: 100%; }
 .add-topics, .add-way { display: grid; gap: 0.6rem; width: 100%; justify-items: start; }
-.add-way .field { width: 100%; }
-.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--butter-pick); }
+.add-way .field { width: 100%; margin-bottom: 0; }
+.progress-setup .add-way textarea { height: 7.5rem; }
 .snapshot { display: grid; gap: 0.5rem; justify-items: start; }
 .snapshot-exam { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
 .exam-spotted { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }

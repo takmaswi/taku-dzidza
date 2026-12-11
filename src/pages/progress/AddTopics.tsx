@@ -14,7 +14,7 @@ type Way = "exam" | "notes" | "typed";
  * exam and subjects, or from a notebook (each one study tool), or the learner
  * types or pastes it, split into topics here without AI.
  */
-export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profiles">; examLabel: string | null; onAdded: () => void }) {
+export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profiles">; examLabel: string | null; onAdded: (added: number) => void }) {
   const t = copy.progress;
   const draftExam = useAction(api.study.topics.draftFromExam);
   const draftNotes = useAction(api.study.topics.draftFromNotebook);
@@ -24,20 +24,15 @@ export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profi
   const subjects = profile.subjects ?? [];
   const [way, setWay] = useState<Way>(examLabel !== null || (profile.studying ?? "") !== "" || subjects.length > 0 ? "exam" : "typed");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = async (work: () => Promise<{ ok: true; added: number } | { ok: false; message: string }>) => {
     setBusy(true);
-    setNote(null);
     setError(null);
     try {
       const r = await work();
-      if (r.ok) {
-        // The form stays open after the first topics go in, so the learner sees what was added.
-        onAdded();
-        setNote(t.added(r.added));
-      }
+      // Progress says how many went in, above the topic list (src/pages/Progress.tsx).
+      if (r.ok) onAdded(r.added);
       else setError(r.message);
     } catch (e) {
       setError(errorText(e, copy.errors.generic));
@@ -146,11 +141,6 @@ export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profi
         </form>
       )}
 
-      {note !== null && (
-        <p className="ok-note" role="status">
-          {note}
-        </p>
-      )}
       {error !== null && (
         <p className="error" role="alert">
           {error}

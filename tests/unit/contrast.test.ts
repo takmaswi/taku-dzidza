@@ -152,7 +152,41 @@ const HC_DARK: [string, string][] = [
   ["ink", "hc-accent"],
 ];
 
+/**
+ * Pressed and active chips (docs/FIX_ROUND_2.md section 6): a honey fill with
+ * --on-honey text in every look. Before this, a pressed chip in Obsidian kept
+ * its pale blue active text on the pale butter fill, about 1.1 to 1.
+ */
+const CHIPS: { look: string; text: string; fill: string }[] = [
+  { look: "Paper, Linen and high contrast", text: "ink", fill: "honey" },
+  { look: "Daylight", text: "k-sumi", fill: "k-honey" },
+  { look: "Obsidian", text: "o-canvas", fill: "k-honey" },
+];
+const styles = (file: string) => readFileSync(join(process.cwd(), "src", "styles", file), "utf8");
+/** The custom properties a block of tokens.css sets, found by a piece of its selector. */
+function blockSets(selectorPart: string): string {
+  const block = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1].includes(selectorPart) && m[2].includes("--on-honey"));
+  return block?.[2] ?? "";
+}
+
 describe("contrast", () => {
+  for (const { look, text, fill } of CHIPS) {
+    test(`pressed and active chips, ${look}: ${text} on ${fill} is at least 4.5`, () => {
+      expect(ratio(token(text), token(fill))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  test("pressed and active chips use the honey fill and --on-honey in every look", () => {
+    expect(styles("pages.css")).toMatch(/\.chip\[aria-pressed="true"\], \.chip\.on \{[^}]*background: var\(--honey\);[^}]*color: var\(--on-honey\)/);
+    expect(styles("pages.css")).not.toMatch(/\.chip\[aria-pressed="true"\][^{]*\{[^}]*butter-pick/);
+    expect(styles("workspace.css")).toMatch(/\.chip-menu \.chip\.chip-on \{[^}]*background: var\(--honey\);[^}]*color: var\(--on-honey\)/);
+    expect(css).toMatch(/:root \{[^}]*--on-honey: var\(--ink\);/);
+    expect(blockSets(':not([data-theme="dark"]):not([data-contrast="true"])')).toContain("--on-honey: var(--k-sumi);");
+    expect(blockSets(':root[data-theme="dark"][data-shell="app"][data-surface="clean"]')).toContain("--on-honey: var(--o-canvas);");
+    // The old pressed chip: Obsidian's pale blue active text on the pale butter fill.
+    expect(ratio(token("o-active-text"), token("butter-pick"))).toBeLessThan(1.5);
+  });
+
   for (const [fg, bg] of [...LIGHT, ...DARK]) {
     test(`${fg} on ${bg} is at least 4.5`, () => {
       expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
