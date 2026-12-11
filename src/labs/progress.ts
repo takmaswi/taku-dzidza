@@ -1,9 +1,7 @@
 import type { LabSlug } from "./types";
 
 const PROGRESS_KEY = "takudzidza-labs-progress";
-const THEME_KEY = "takudzidza-lab-theme";
 
-export type LabTheme = "dark" | "light";
 export type LabProgressMap = Partial<Record<LabSlug, string[]>>;
 
 export function loadLabProgress(): LabProgressMap {
@@ -32,18 +30,3 @@ export function saveLabSolved(slug: LabSlug, solvedIds: string[]): void {
   }
 }
 
-export function getLabTheme(): LabTheme {
-  try {
-    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
-}
-
-export function saveLabTheme(theme: LabTheme): void {
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // Ignore when storage is blocked.
-  }
-}

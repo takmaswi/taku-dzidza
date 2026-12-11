@@ -41,15 +41,19 @@ export function Layout({ children, top, bleed = false, white = false }: { childr
   );
 }
 
-/** Marks <html> while the app shell is up: the page itself stops scrolling and dark mode may apply. */
-function useAppShellMarker() {
+/**
+ * Marks <html> while the app shell is up: the page itself stops scrolling and the learner's look applies.
+ * The signed in lab studio (src/labs/LabShell.tsx) uses it too, so a lab follows the chosen look.
+ */
+export function useAppShellMarker(on = true) {
   useEffect(() => {
+    if (!on) return;
     const root = document.documentElement;
     root.dataset.shell = "app";
     return () => {
       delete root.dataset.shell;
     };
-  }, []);
+  }, [on]);
 }
 
 type Tab = "home" | "chat" | "notebooks" | "progress" | "labs" | "market" | "settings";

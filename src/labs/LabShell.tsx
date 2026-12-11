@@ -1,12 +1,15 @@
 import { useConvexAuth } from "convex/react";
-import { ArrowLeft, CheckCircle2, Circle, Compass, Lightbulb, Moon, RotateCcw, Sun, Target, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Compass, Lightbulb, RotateCcw, Target, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BrandMark } from "../components/BrandMark";
+import { Confetti } from "../components/Confetti";
+import { useAppShellMarker } from "../components/Layout";
+import { ThemeToggle, useThemeMode } from "../components/ThemeToggle";
 import { copy } from "../copy/en";
 import { useMediaQuery } from "./LabControl";
 import { safeFrom } from "./links";
-import { getLabTheme, loadLabProgress, saveLabSolved, saveLabTheme, type LabTheme } from "./progress";
+import { loadLabProgress, saveLabSolved } from "./progress";
 import type { LabChallengeConfig, LabPredictionConfig, LabSlug, LabTelemetryItem } from "./types";
 
 export interface LabChallengeItem extends LabChallengeConfig {
@@ -56,7 +59,10 @@ export function LabShell({
   const [params] = useSearchParams();
   const from = safeFrom(params.get("from"));
   const exitTo = from ?? "/labs";
-  const [labTheme, setLabTheme] = useState<LabTheme>(() => getLabTheme());
+  // A signed in lab follows the learner's look (docs/UI_RESCUE_PLAN.md section 6); public pages are light.
+  useAppShellMarker(isAuthenticated);
+  const mode = useThemeMode();
+  const labTheme = isAuthenticated ? mode : "light";
   const [tab, setTab] = useState<"explore" | "challenge">("explore");
   const [idx, setIdx] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -78,12 +84,6 @@ export function LabShell({
   useEffect(() => {
     onChallengeChange?.(tab === "challenge" && !doneAll && current !== null ? current.id : null);
   }, [tab, doneAll, current, onChallengeChange]);
-
-  const toggleTheme = () => {
-    const next: LabTheme = labTheme === "dark" ? "light" : "dark";
-    setLabTheme(next);
-    saveLabTheme(next);
-  };
 
   const switchTab = (next: "explore" | "challenge") => {
     setTab(next);
@@ -256,6 +256,7 @@ export function LabShell({
                 <CheckCircle2 size={16} aria-hidden="true" style={{ verticalAlign: "-3px", marginRight: "6px" }} />
                 {l.completedTitle}
               </strong>
+              <Confetti />
               <p>{l.completedLine}</p>
             </div>
             <div className="actions">
@@ -364,19 +365,6 @@ export function LabShell({
     </div>
   );
 
-  const themeBtn = (
-    <button
-      type="button"
-      className="pill ghost small"
-      onClick={toggleTheme}
-      aria-label={labTheme === "dark" ? l.lightMode : l.darkMode}
-      data-testid="lab-theme-toggle"
-    >
-      {labTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-      <span className="hide-narrow">{labTheme === "dark" ? l.lightMode : l.darkMode}</span>
-    </button>
-  );
-
   return (
     <div className="lab-studio" data-lab-theme={labTheme} data-testid="lab-studio">
       <header className="topbar">
@@ -397,7 +385,7 @@ export function LabShell({
         )}
         <span className="topbar-title">{title}</span>
         <span className="spacer" />
-        {themeBtn}
+        {isAuthenticated && <ThemeToggle className="icon-button" />}
         {!isAuthenticated && (
           <Link to="/signin" className="pill small">
             {copy.landing.nav.signIn}

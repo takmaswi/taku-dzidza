@@ -1,11 +1,14 @@
 import { useConvexAuth } from "convex/react";
-import { ArrowRight, CheckCircle2, Moon, Sun } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BrandMark } from "../components/BrandMark";
 import { AppShell } from "../components/Layout";
+import { Beam } from "../components/motion/Beam";
+import { SlidingPill } from "../components/motion/SlidingPill";
+import { useThemeMode } from "../components/ThemeToggle";
 import { copy } from "../copy/en";
-import { getLabTheme, loadLabProgress, saveLabTheme, type LabTheme } from "../labs/progress";
+import { loadLabProgress } from "../labs/progress";
 import { LABS } from "../labs/registry";
 import type { LabSlug, LabSubject } from "../labs/types";
 
@@ -16,7 +19,7 @@ function LabPreviewThumb({ slug }: { slug: LabSlug }) {
         <svg viewBox="0 0 280 124" aria-hidden="true">
           <line x1={20} y1={68} x2={260} y2={68} stroke="var(--thumb-grid)" strokeWidth={1.5} />
           <line x1={140} y1={14} x2={140} y2={112} stroke="var(--thumb-grid)" strokeWidth={1.5} />
-          <path d="M 52 22 Q 140 124 228 22" fill="none" stroke="var(--thumb-honey)" strokeWidth={3} strokeLinecap="round" />
+          <path d="M 52 22 Q 140 124 228 22" fill="none" stroke="var(--thumb-honey)" strokeWidth={3} strokeLinecap="round" pathLength={1} className="thumb-draw" />
           <circle cx={90} cy={68} r={5} fill="var(--thumb-ok)" className="lab-anim-pulse" />
           <circle cx={190} cy={68} r={5} fill="var(--thumb-ok)" className="lab-anim-pulse" />
           <circle cx={140} cy={73} r={5.5} fill="var(--thumb-coral)" />
@@ -26,10 +29,12 @@ function LabPreviewThumb({ slug }: { slug: LabSlug }) {
       return (
         <svg viewBox="0 0 280 124" aria-hidden="true">
           <circle cx={140} cy={62} r={44} fill="none" stroke="var(--thumb-ink)" strokeWidth={2.2} />
-          <polygon points="103,86 177,86 150,19" fill="none" stroke="var(--thumb-honey)" strokeWidth={2.4} strokeLinejoin="round" />
-          <polyline points="103,86 140,62 177,86" fill="none" stroke="var(--thumb-coral)" strokeWidth={2.2} strokeLinejoin="round" />
+          <g className="thumb-turn">
+            <polygon points="103,86 177,86 150,19" fill="none" stroke="var(--thumb-honey)" strokeWidth={2.4} strokeLinejoin="round" />
+            <polyline points="103,86 140,62 177,86" fill="none" stroke="var(--thumb-coral)" strokeWidth={2.2} strokeLinejoin="round" />
+            <circle cx={150} cy={19} r={5} fill="var(--thumb-ok)" />
+          </g>
           <circle cx={140} cy={62} r={4.2} fill="var(--thumb-ink)" />
-          <circle cx={150} cy={19} r={5} fill="var(--thumb-ok)" className="lab-anim-pulse" />
         </svg>
       );
     case "ray-optics":
@@ -38,8 +43,8 @@ function LabPreviewThumb({ slug }: { slug: LabSlug }) {
           <line x1={18} y1={62} x2={262} y2={62} stroke="var(--thumb-grid)" strokeWidth={1.5} />
           <path d="M 140 20 Q 152 62 140 104 Q 128 62 140 20 Z" fill="var(--thumb-honey)" fillOpacity={0.28} stroke="var(--thumb-ink)" strokeWidth={1.8} />
           <line x1={74} y1={62} x2={74} y2={34} stroke="var(--thumb-ink)" strokeWidth={3} strokeLinecap="round" />
-          <polyline points="74,34 140,34 218,92" fill="none" stroke="var(--thumb-honey)" strokeWidth={2.4} className="lab-anim-ray" />
-          <line x1={74} y1={34} x2={218} y2={92} stroke="var(--thumb-ok)" strokeWidth={2} className="lab-anim-ray" />
+          <polyline points="74,34 140,34 218,92" fill="none" stroke="var(--thumb-honey)" strokeWidth={2.4} pathLength={1} className="thumb-draw" />
+          <line x1={74} y1={34} x2={218} y2={92} stroke="var(--thumb-ok)" strokeWidth={2} pathLength={1} className="thumb-draw late" />
           <line x1={218} y1={62} x2={218} y2={92} stroke="var(--thumb-coral)" strokeWidth={2.6} strokeLinecap="round" />
         </svg>
       );
@@ -91,7 +96,9 @@ export default function Labs() {
   const { isAuthenticated } = useConvexAuth();
   const [filter, setFilter] = useState<"all" | LabSubject>("all");
   const [progress, setProgress] = useState(() => loadLabProgress());
-  const [labTheme, setLabTheme] = useState<LabTheme>(() => getLabTheme());
+  // Signed in, the hub follows the learner's look (docs/UI_RESCUE_PLAN.md section 6); the public hub is light.
+  const mode = useThemeMode();
+  const labTheme = isAuthenticated ? mode : "light";
   const l = copy.labs;
 
   useEffect(() => {
@@ -99,39 +106,13 @@ export default function Labs() {
     setProgress(loadLabProgress());
   }, []);
 
-  const toggleTheme = () => {
-    const next: LabTheme = labTheme === "dark" ? "light" : "dark";
-    setLabTheme(next);
-    saveLabTheme(next);
-  };
-
   const visible = filter === "all" ? LABS : LABS.filter((lab) => lab.subject === filter);
   const completedCount = LABS.filter((lab) => (progress[lab.slug]?.length ?? 0) >= lab.challengeCount).length;
   const pct = Math.round((completedCount / LABS.length) * 100);
 
-  const themeButton = (
-    <button
-      type="button"
-      className="pill ghost small"
-      onClick={toggleTheme}
-      aria-label={labTheme === "dark" ? l.lightMode : l.darkMode}
-      data-testid="hub-theme-toggle"
-    >
-      {labTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-      <span className="hide-narrow">{labTheme === "dark" ? l.lightMode : l.darkMode}</span>
-    </button>
-  );
-
   const hubBody = (
     <>
       <section className="labs-hero">
-        <div className="labs-hero-grid" aria-hidden="true" />
-        <svg className="labs-hero-waves" viewBox="0 0 900 180" preserveAspectRatio="none" aria-hidden="true">
-          <path className="labs-wave-a" d="M-40 120 Q 120 45 280 110 T 600 95 T 960 115" fill="none" strokeWidth={2} />
-          <path className="labs-wave-b" d="M-40 90 Q 150 155 340 80 T 680 125 T 960 75" fill="none" strokeWidth={1.6} />
-          <path className="labs-wave-c" d="M-40 142 Q 180 95 400 135 T 760 88 T 960 132" fill="none" strokeWidth={1.4} />
-        </svg>
-
         <div className="labs-hero-inner">
           <div className="labs-head">
             <div className="labs-head-copy">
@@ -144,7 +125,7 @@ export default function Labs() {
                 <span className="labs-progress-label">{l.hubProgress(completedCount, LABS.length)}</span>
               </div>
               <div className="labs-progress-track" aria-hidden="true">
-                <div className="labs-progress-fill" style={{ width: `${Math.max(10, pct)}%` }} />
+                <div className="labs-progress-fill" style={{ ["--p" as string]: pct / 100 }} />
               </div>
             </div>
           </div>
@@ -158,6 +139,7 @@ export default function Labs() {
                 aria-pressed={filter === sub}
                 onClick={() => setFilter(sub)}
               >
+                {filter === sub && <SlidingPill id="labs-filter-pill" />}
                 {l.subjects[sub]}
               </button>
             ))}
@@ -171,7 +153,8 @@ export default function Labs() {
             const solved = progress[lab.slug]?.length ?? 0;
             const allDone = solved >= lab.challengeCount;
             return (
-              <Link key={lab.slug} to={`/labs/${lab.slug}`} className="lab-card lift spotlight">
+              <Link key={lab.slug} to={`/labs/${lab.slug}`} className="lab-card lift spotlight beam-hover">
+                <Beam />
                 <div className="lab-card-thumb">
                   <LabPreviewThumb slug={lab.slug} />
                 </div>
@@ -218,7 +201,6 @@ export default function Labs() {
             </Link>
             <span className="topbar-title">{l.title}</span>
             <span className="spacer" />
-            {themeButton}
           </>
         }
       >
@@ -237,7 +219,6 @@ export default function Labs() {
         </Link>
         <span className="labs-brand-word">{copy.appName}</span>
         <span className="spacer" />
-        {themeButton}
         <Link to="/signin" className="pill small">
           {copy.landing.nav.signIn}
         </Link>

@@ -1985,8 +1985,6 @@ export const copy = {
     },
     openLab: "Open lab",
     challengesBadge: (n: number) => `${n} challenges`,
-    darkMode: "Dark studio",
-    lightMode: "Light paper",
     whatYouTest: "What this shows",
     tryThisLabel: "Try this",
     tryThisDone: "Done",

@@ -1,4 +1,4 @@
-/* ---------- Virtual lab hub (Dark Observatory Studio) & workbench ---------- */
+/* ---------- Virtual lab hub and workbench: they follow the learner's look (docs/UI_RESCUE_PLAN.md section 6) ---------- */
 
 .lab-studio.lab-hub-studio {
   height: auto;
@@ -19,10 +19,15 @@
   color: var(--accent-text);
 }
 
+/* Card and hub edges come from the look's own tokens; the drawings keep their warm thumb colours. */
+.lab-studio {
+  --hub-border: var(--edge);
+  --hub-border-strong: var(--line);
+  --hub-stage: var(--sunken);
+  --card-grid: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
 .lab-studio[data-lab-theme="dark"] {
-  --hub-border: #3d3933;
-  --hub-border-strong: #524c44;
-  --hub-stage: #131210;
   --thumb-honey: #f2c766;
   --thumb-ink: #fff8ec;
   --thumb-ok: #bccba8;
@@ -32,16 +37,9 @@
   --dot-physics: #f4ab98;
   --dot-chemistry: #d79ab8;
   --dot-biology: #bccba8;
-  --wave-a: rgb(242 199 102 / 0.28);
-  --wave-b: rgb(188 203 168 / 0.22);
-  --wave-c: rgb(244 171 152 / 0.18);
-  --hub-dot-grid: rgb(242 199 102 / 0.16);
 }
 
 .lab-studio[data-lab-theme="light"] {
-  --hub-border: #2a2520;
-  --hub-border-strong: #c8b388;
-  --hub-stage: #f6edd6;
   --thumb-honey: #b0822f;
   --thumb-ink: #1d1915;
   --thumb-ok: #556b47;
@@ -51,49 +49,18 @@
   --dot-physics: #b4452f;
   --dot-chemistry: #8f4a6a;
   --dot-biology: #556b47;
-  --wave-a: rgb(176 130 47 / 0.25);
-  --wave-b: rgb(85 107 71 / 0.22);
-  --wave-c: rgb(180 69 47 / 0.16);
-  --hub-dot-grid: rgb(92 83 70 / 0.16);
 }
 
 .labs-hero {
   position: relative;
   overflow: hidden;
-  border-bottom: 2px solid var(--hub-border);
+  border-bottom: 1px solid var(--line);
 }
 
-.labs-hero-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(var(--hub-dot-grid) 1px, transparent 1px);
-  background-size: 22px 22px;
-  animation: labGridDrift 28s linear infinite;
-}
 
-.labs-hero-waves {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
 
-.labs-wave-a {
-  stroke: var(--wave-a);
-  animation: labWaveA 12s ease-in-out infinite;
-}
 
-.labs-wave-b {
-  stroke: var(--wave-b);
-  animation: labWaveB 16s ease-in-out infinite;
-}
 
-.labs-wave-c {
-  stroke: var(--wave-c);
-  animation: labWaveA 14s ease-in-out infinite reverse;
-}
 
 .labs-hero-inner {
   position: relative;
@@ -142,9 +109,10 @@
   display: grid;
   gap: 0.45rem;
   padding: 0.75rem 1rem;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--hub-border);
-  background: var(--panel-fill);
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
 }
 
 .labs-progress-row {
@@ -171,8 +139,9 @@
 .labs-progress-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--ok);
-  transition: width 0.25s var(--ease);
+  background: var(--honey);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
 }
 
 .labs-filters {
@@ -185,14 +154,20 @@
   min-height: 38px;
   padding: 0.4rem 0.95rem;
   border-radius: var(--radius-pill);
-  border: 2px solid var(--hub-border);
+  border: 1px solid var(--edge);
   background: var(--raised);
   color: var(--text-soft);
   font: inherit;
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  position: relative;
+  isolation: isolate;
+}
+
+.labs-filter[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--nav-active-text);
 }
 
 .labs-filter:hover {
@@ -200,17 +175,7 @@
   color: var(--text);
 }
 
-.lab-studio[data-lab-theme="dark"] .labs-filter[aria-pressed="true"] {
-  background: #332a18;
-  border-color: #f2c766;
-  color: #fff8ec;
-}
 
-.lab-studio[data-lab-theme="light"] .labs-filter[aria-pressed="true"] {
-  background: var(--pick-fill);
-  border-color: #2a2520;
-  color: #111111;
-}
 
 .labs-hub-main {
   width: 100%;
@@ -229,37 +194,41 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: 0.85rem;
-  padding: 1rem;
-  border-radius: var(--radius);
-  border: 2px solid var(--hub-border);
-  background: var(--panel-fill);
+  padding: 0.85rem 1rem 1rem;
+  border-radius: 22px;
+  border: 1px solid var(--hub-border);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
   text-decoration: none;
   color: var(--text);
-  transition: border-color 0.18s var(--ease), transform calc(0.18s * var(--speed)) var(--ease);
 }
 
-.lab-studio[data-lab-theme="dark"] .lab-card:hover {
-  border-color: var(--accent-text);
-  transform: translateY(calc(-2px * var(--speed)));
-}
 
-.lab-studio[data-lab-theme="light"] .lab-card:hover {
-  border-color: #111111;
-  transform: translateY(calc(-2px * var(--speed)));
-}
 
+/* The diagram floats on a faint grid at the top of the card: no box of its own. */
 .lab-card-thumb {
+  position: relative;
   height: 132px;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--hub-border-strong);
-  background: var(--hub-stage);
   display: grid;
   place-items: center;
   overflow: hidden;
   padding: 0.45rem;
 }
 
+.lab-card-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--card-grid) 1px, transparent 1px), linear-gradient(90deg, var(--card-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%);
+  pointer-events: none;
+}
+
 .lab-card-thumb svg {
+  position: relative;
   width: 100%;
   height: 100%;
   display: block;
@@ -327,7 +296,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding-top: 0.7rem;
-  border-top: 2px solid var(--hub-border-strong);
+  border-top: 1px solid var(--line);
   font-size: 0.84rem;
   font-weight: 600;
 }
@@ -356,20 +325,8 @@
   font-weight: 600;
 }
 
-@keyframes labGridDrift {
-  0% { background-position: 0 0; }
-  100% { background-position: 44px 22px; }
-}
 
-@keyframes labWaveA {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-18px, 3px); }
-}
 
-@keyframes labWaveB {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(14px, -3px); }
-}
 
 @keyframes labPulseDot {
   0%, 100% { transform: scale(1); opacity: 0.9; }
@@ -401,23 +358,19 @@
   50% { opacity: 1; }
 }
 
+/* Each diagram plays one short loop while its card is hovered (src/styles/motion.css). */
 .lab-anim-pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: labPulseDot 3.4s ease-in-out infinite;
 }
 
-.lab-anim-float-a { animation: labFloatA 5.2s ease-in-out infinite; }
-.lab-anim-float-b { animation: labFloatB 6.1s ease-in-out infinite; }
-.lab-anim-block { animation: labBlockSlide 4.8s ease-in-out infinite; }
-.lab-anim-ph { animation: labPhRise 4.2s ease-in-out infinite; }
-.lab-anim-ray { animation: labRayShimmer 3.8s ease-in-out infinite; }
+/* The chord turns about the circle's centre (140, 62 in the thumbnail's view box). */
+.thumb-turn {
+  transform-box: view-box;
+  transform-origin: 140px 62px;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .labs-hero-grid,
-  .labs-wave-a,
-  .labs-wave-b,
-  .labs-wave-c,
   .lab-anim-pulse,
   .lab-anim-float-a,
   .lab-anim-float-b,
@@ -428,10 +381,6 @@
   }
 }
 
-:root[data-motion="off"] .labs-hero-grid,
-:root[data-motion="off"] .labs-wave-a,
-:root[data-motion="off"] .labs-wave-b,
-:root[data-motion="off"] .labs-wave-c,
 :root[data-motion="off"] .lab-anim-pulse,
 :root[data-motion="off"] .lab-anim-float-a,
 :root[data-motion="off"] .lab-anim-float-b,
@@ -465,7 +414,7 @@
   font-size: 0.94rem;
 }
 
-/* ---------- Studio Workbench frame (Dark Studio default, toggleable to Light paper) ---------- */
+/* ---------- Studio workbench frame: the learner's look when signed in, light on public pages ---------- */
 
 .lab-studio {
   min-height: 100dvh;
@@ -477,37 +426,6 @@
 
 .lab-studio[data-lab-theme="dark"] {
   color-scheme: dark;
-  --text: #fff8ec;
-  --text-soft: #d9d3c8;
-  --heading: #fff8ec;
-  --accent-text: #f2c766;
-  --panel: #1b1a18;
-  --panel-fill: #1b1a18;
-  --raised: #1e1d1b;
-  --sunken: #121212;
-  --line: #3b3936;
-  --line-strong: #524f4a;
-  --primary: #f2b33d;
-  --on-primary: #111111;
-  --dark-fill: #262523;
-  --on-dark: #fff8ec;
-  --pick: #2c2a26;
-  --pick-fill: #2c2a26;
-  --pick-line: #f2c766;
-  --danger: #f4ab98;
-  --ok: #bccba8;
-  --topbar: rgb(18 18 18 / 0.9);
-  --muted-fill: #262523;
-  --muted-line: #3b3936;
-  --muted-text: #d9d3c8;
-  --chart-1: #f2c766;
-  --chart-2: #f4ede0;
-  --chart-3: #f08a6f;
-  --chart-4: #a9c08f;
-  --chart-5: #d79ab8;
-  --chart-6: #d9b45a;
-  --chart-grid: rgb(255 248 236 / 0.1);
-  background: var(--linen-tex) 0 0 / 512px 512px, #121212;
 }
 
 .lab-studio[data-lab-theme="dark"] .topbar {
@@ -521,25 +439,17 @@
 }
 
 .lab-studio[data-lab-theme="dark"] .pill.ghost:hover {
-  background: #262523;
-}
-
-.lab-studio[data-lab-theme="dark"] .lab-tab[aria-selected="true"],
-.lab-studio[data-lab-theme="dark"] .lab-seg button[aria-pressed="true"],
-.lab-studio[data-lab-theme="dark"] .lab-option[aria-pressed="true"] {
-  background: #332a18;
-  border-color: #f2c766;
-  color: #fff8ec;
+  background: var(--hover);
 }
 
 .lab-studio[data-lab-theme="dark"] .lab-stage {
-  background: #161513;
+  background: var(--sunken);
 }
 
 .lab-studio[data-lab-theme="dark"] .lab-range::-webkit-slider-thumb,
 .lab-studio[data-lab-theme="dark"] .lab-range::-moz-range-thumb {
-  background: #f2c766;
-  border-color: #121212;
+  background: var(--k-honey);
+  border-color: var(--page-bg);
 }
 
 :root[data-contrast="true"] .lab-studio[data-lab-theme="dark"] {
@@ -643,6 +553,7 @@
   border-radius: var(--radius-sm);
   padding: 0.45rem 0.65rem;
   display: grid;
+  align-content: start;
   gap: 0.12rem;
   min-width: 0;
 }
@@ -796,6 +707,11 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--accent-text);
+}
+
+.lab-predict-head .link {
+  font-size: 0.8rem;
+  color: var(--text-soft);
 }
 
 .lab-predict-q {
@@ -1124,7 +1040,7 @@
   color: var(--text-soft);
 }
 
-/* Warm Mafs coordinate overrides (adopts Dark Studio or Light paper cleanly) */
+/* Warm Mafs coordinate overrides (light or dark, from the learner's look) */
 .lab-mafs .MafsView {
   --mafs-bg: transparent;
   --mafs-fg: var(--text);
@@ -1201,26 +1117,21 @@
     max-height: 195px;
   }
 
+  /* Readouts wrap on a phone, so none is cut at the edge. */
   .lab-telemetry {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.35rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .lab-telemetry::-webkit-scrollbar {
-    display: none;
   }
 
   .lab-stat {
-    flex: 1 0 auto;
-    min-width: 92px;
+    flex: 1 1 92px;
     padding: 0.3rem 0.5rem;
   }
 
   .lab-stat dt {
     font-size: 0.68rem;
+    white-space: normal;
   }
 
   .lab-stat dd {
@@ -1287,4 +1198,12 @@
   min-height: 100%;
   height: auto;
   overflow: visible;
+}
+
+/* The finished lab's confetti bursts from the completed message. */
+.lab-feedback.ok { position: relative; }
+
+/* Signed in, the studio marks the app shell, so <html> stops scrolling: on a short window the studio scrolls itself. */
+@media (max-height: 539px) {
+  :root[data-shell="app"] .lab-studio:not(.lab-hub-studio) { height: 100dvh; overflow-y: auto; }
 }

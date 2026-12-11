@@ -134,6 +134,20 @@
   :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(6) { --i: 5; }
   :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(n + 7) { --i: 6; }
 
+  /* Labs (docs/UI_RESCUE_PLAN.md section 6): the completed meter fills with a spring; a card's diagram plays one short loop
+     on hover (the parabola draws, the chord turns, the ray traces). Explanatory, so a little longer than UI motion. */
+  :root:not([data-motion="off"]) .labs-progress-fill { animation: meter-in 760ms 150ms var(--spring) backwards; }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-motion="off"]) .lab-card:hover .thumb-draw { stroke-dasharray: 1; animation: thumb-draw 900ms var(--ease-out) both; }
+    :root:not([data-motion="off"]) .lab-card:hover .thumb-draw.late { animation-delay: 250ms; }
+    :root:not([data-motion="off"]) .lab-card:hover .thumb-turn { animation: thumb-turn 1100ms var(--ease-in-out); }
+    :root:not([data-motion="off"]) .lab-card:hover .lab-anim-pulse { animation: labPulseDot 900ms var(--ease-in-out); }
+    :root:not([data-motion="off"]) .lab-card:hover .lab-anim-float-a { animation: labFloatA 1400ms var(--ease-in-out); }
+    :root:not([data-motion="off"]) .lab-card:hover .lab-anim-float-b { animation: labFloatB 1400ms var(--ease-in-out); }
+    :root:not([data-motion="off"]) .lab-card:hover .lab-anim-block { animation: labBlockSlide 1600ms var(--ease-in-out); }
+    :root:not([data-motion="off"]) .lab-card:hover .lab-anim-ph { animation: labPhRise 1200ms var(--ease-in-out); }
+  }
+
   /* Bars grow from the baseline with a spring (the mock's .bar-grow), first view only. */
   :root:not([data-motion="off"]) .bar-grow { transform-origin: 50% 100%; animation: bar-grow 620ms var(--spring) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 
@@ -171,6 +185,9 @@
 @keyframes bar-grow { from { transform: scaleY(0); } }
 @keyframes badge-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
 @keyframes breathe { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes meter-in { from { transform: scaleX(0); } }
+@keyframes thumb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes thumb-turn { 0%, 100% { rotate: 0deg; } 50% { rotate: -28deg; } }
 @keyframes msg-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes pill-in { from { opacity: 0; transform: translateX(-8px); } }
 @keyframes nudge { 0% { transform: translateY(4px); opacity: 0.5; } 60% { transform: translateY(-2px); opacity: 1; } 100% { transform: none; } }
