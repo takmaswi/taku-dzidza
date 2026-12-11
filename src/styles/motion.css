@@ -1,13 +1,17 @@
 /*
- * Kyoto display type and motion primitives (docs/KYOTO_UI_HANDOFF.md section 5).
+ * Display type and the motion system (docs/UI_RESCUE_PLAN.md section 7).
  *
- * Display: Plus Jakarta Sans, light 300 against heavy 800, tight tracking.
- * Motion: springs on press and hover, a click ripple from the pointer
- * (src/motion.ts), a honey brush stroke that draws in under an accent word,
- * floating art and an orbital ring around a round call to action. Every moving
- * part sits inside the gate below: no motion when the learner turns it off
- * (data-motion="off") or the device asks for less. The still state is always
- * the finished state.
+ * Rules: a strong ease out (--ease-out) for everything that enters or leaves,
+ * never an ease in; UI moves in under 300 ms and a press answers in 100 to
+ * 160 ms; only transform and opacity move (the fold and the circle reveal are
+ * the two exceptions, and say so); and nothing moves outside the gate below:
+ * no motion when the learner turns it off (data-motion="off") or the device
+ * asks for less. The still state is always the finished state. Things used
+ * constantly (the rail, chips) get the least.
+ *
+ * Page change: the shell remounts on every route and polish.css fades each page's
+ * sections in with a 7px rise in 230 ms. Script parts: the ripple and the pointer spotlight (src/motion.ts), sliding
+ * pills, folds and counts (src/components/motion/).
  */
 
 /* ---------- Display type ---------- */
@@ -16,7 +20,7 @@
 .display-num { font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; line-height: 1; }
 .mono-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-/* The Kyoto looks use the display face for page titles too. Paper and Linen keep Inter. */
+/* The Kyoto looks (Daylight, Obsidian) use the display face for page titles too. Paper and Linen keep Inter. */
 :root[data-shell="app"][data-surface="clean"]:not([data-contrast="true"]) :is(.page, .page-head) > h1 {
   font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking);
 }
@@ -26,44 +30,126 @@
 .honey-stroke { position: absolute; left: -0.06em; right: -0.06em; bottom: -0.14em; width: calc(100% + 0.12em); height: 0.36em; overflow: visible; pointer-events: none; z-index: -1; }
 .honey-stroke path { fill: none; stroke: var(--k-honey); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- Click ripple (src/motion.ts) ---------- */
-/* The layer clips itself, so the host keeps its overflow and its badges; the script makes a static host relative. */
+/* ---------- Click ripple from the pointer (src/motion.ts), honey tinted ---------- */
 .ripple-layer { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: 0; transform: scale(0); pointer-events: none; }
+.ripple { position: absolute; border-radius: 50%; background: var(--ripple); opacity: 0; transform: scale(0); pointer-events: none; }
 
-/* ---------- Floating art and the orbital ring call to action ---------- */
+/* ---------- Pointer spotlight (src/motion.ts sets --mx and --my on .spotlight) ---------- */
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight), transparent 70%);
+}
+
+/* ---------- Border beam: a light that runs once around the edge (src/components/motion/Beam.tsx) ---------- */
+/* It runs just outside the edge, 2px wide with a 1px gap, so a honey head shows on a honey button too. */
+.beam {
+  position: absolute; inset: -3px; border-radius: inherit; padding: 2px; pointer-events: none; overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+}
+.beam-spin {
+  position: absolute; left: 50%; top: 50%; width: max(200%, 240px); aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0 52%, var(--beam-tail) 76%, var(--k-honey) 94%, transparent 100%);
+}
+
+/* The beam's host holds it: a pill or card with a beam inside is the box the light runs round. */
+:is(.pill, .lift):has(> .beam) { position: relative; }
+
+/* ---------- Sliding active pill (src/components/motion/SlidingPill.tsx) ---------- */
+.slide-pill { position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: var(--nav-active-bg); box-shadow: var(--nav-ring); }
+
+/* ---------- Floating art, sparkles and the orbital ring call to action ---------- */
 .orbit-cta { position: relative; display: inline-grid; place-items: center; width: 72px; height: 72px; flex: none; }
 .orbit-cta > :is(a, button) {
   width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; text-decoration: none;
   background: var(--dark-fill); color: var(--on-dark);
 }
 .orbit-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.orbit-ring circle { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.orbit-ring circle, .orbit-ring path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.orbit-ring .orbit-track { stroke: currentColor; stroke-opacity: 0.22; stroke-width: 1.5; }
 .orbit-ring .orbit-ink { stroke: var(--line-strong); }
 .orbit-ring .orbit-honey { stroke: var(--k-honey); }
+.orbit-ring .orbit-cobalt { stroke: var(--orbit-cobalt); }
+.sparkle { position: absolute; pointer-events: none; fill: var(--k-honey); }
+.sparkle.mint { fill: var(--sparkle-mint); }
 
 /* ---------- The gate: everything that moves ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* Springs: interactive things lift on hover and give on press. */
-  :root:not([data-motion="off"]) :is(.pill, .chip, .icon-button, .lift, .choice, .look, .rail-items a, .rail-items button, .tabbar a, .tabbar button) { transition-timing-function: var(--spring); }
-  :root:not([data-motion="off"]) :is(.pill, .chip):active { transform: scale(0.96); }
-  :root:not([data-motion="off"]) .nav-icon { transition: transform 0.35s var(--spring), background-color 0.25s var(--ease); }
-  :root:not([data-motion="off"]) :is(.rail-items, .tabbar) :is(a, button):active .nav-icon { transform: scale(0.9); }
+  /* Press: everything pressable gives a little, fast. */
+  :root:not([data-motion="off"]) :is(.pill, .chip, .icon-button, .send, .lift, .queue-tile, .look, .choice, .rail-items a, .rail-items button, .tabbar a, .tabbar button) { transition-property: transform, background-color, border-color, color, box-shadow, opacity; transition-duration: var(--dur-hover); transition-timing-function: var(--ease-out); }
+  :root:not([data-motion="off"]) :is(.pill, .chip, .icon-button, .send, .lift, .queue-tile, .look, .choice):active { transform: scale(0.97); transition-duration: var(--dur-press); }
 
-  :root:not([data-motion="off"]) .ripple { animation: ripple-out 600ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+  /* Hover lift with depth, on cards and tiles (the mock's .tactile). Pointer devices only: a tap would stick it. */
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-motion="off"]) :is(.lift, .queue-tile):hover { transform: translateY(-2.5px); box-shadow: var(--shadow-lift); }
+    :root:not([data-motion="off"]) :is(.lift, .queue-tile):hover:active { transform: translateY(-1px) scale(0.975); }
+    :root:not([data-motion="off"]) .spotlight:hover::after { opacity: 1; transition: opacity var(--dur-hover) var(--ease-out); }
+  }
 
-  :root:not([data-motion="off"]) .honey-stroke path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: honey-draw 0.9s 0.25s cubic-bezier(0.65, 0, 0.35, 1) forwards, honey-shimmer 5s 1.4s ease-in-out infinite; }
+  :root:not([data-motion="off"]) .ripple { animation: ripple-out 560ms var(--ease-out) forwards; }
 
+  /* The beam runs once: when it mounts switched on, or on hover of a card that asks for it. */
+  :root:not([data-motion="off"]) .beam-on { animation: beam-show 1s var(--ease-out) both; }
+  :root:not([data-motion="off"]) .beam-on .beam-spin { animation: beam-turn 1s var(--ease-in-out) both; }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-motion="off"]) .beam-hover:hover > .beam { animation: beam-show 1s var(--ease-out) both; }
+    :root:not([data-motion="off"]) .beam-hover:hover > .beam .beam-spin { animation: beam-turn 1s var(--ease-in-out) both; }
+  }
+
+  :root:not([data-motion="off"]) .honey-stroke path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: honey-draw 0.9s 0.25s var(--ease-in-out) forwards, honey-shimmer 5s 1.4s ease-in-out infinite; }
   :root:not([data-motion="off"]) .float-art { animation: float-bob 6s ease-in-out infinite; }
+  :root:not([data-motion="off"]) .sparkle { animation: twinkle 3.4s ease-in-out infinite; }
+  :root:not([data-motion="off"]) .sparkle:nth-of-type(2n) { animation-delay: 1.2s; }
+  :root:not([data-motion="off"]) .sparkle:nth-of-type(3n) { animation-delay: 2.1s; }
 
-  :root:not([data-motion="off"]) .orbit-ring { transition: transform 0.6s var(--spring); }
-  :root:not([data-motion="off"]) .orbit-cta:is(:hover, :focus-within) .orbit-ring { transform: rotate(52deg); }
-  :root:not([data-motion="off"]) .orbit-cta > :is(a, button) { transition: transform 0.35s var(--spring); }
-  :root:not([data-motion="off"]) .orbit-cta:hover > :is(a, button) { transform: scale(1.05); }
-  :root:not([data-motion="off"]) .orbit-cta > :is(a, button):active { transform: scale(0.94); }
+  :root:not([data-motion="off"]) .orbit-ring { transition: transform 440ms var(--spring); }
+  :root:not([data-motion="off"]) .orbit-cta:is(:hover, :focus-within) .orbit-ring { transform: rotate(58deg) scale(1.04); }
+  :root:not([data-motion="off"]) .orbit-cta:active .orbit-ring { transform: rotate(96deg) scale(0.98); }
+  :root:not([data-motion="off"]) .orbit-cta > :is(a, button) { transition: transform 200ms var(--ease-out); }
+  :root:not([data-motion="off"]) .orbit-cta > :is(a, button):active { transform: scale(0.9); }
+
+  /* Staggered rise, 40 ms apart, on the first view of a group (useFirstView). */
+  :root:not([data-motion="off"]) .stagger-in > * { animation: card-rise 300ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(1) { --i: 0; }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(2) { --i: 1; }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(3) { --i: 2; }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(4) { --i: 3; }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(5) { --i: 4; }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(6) { --i: 5; }
+  :root:not([data-motion="off"]) .stagger-in > :nth-child(n + 7) { --i: 6; }
+
+  /* Bars grow from the baseline with a spring (the mock's .bar-grow), first view only. */
+  :root:not([data-motion="off"]) .bar-grow { transform-origin: 50% 100%; animation: bar-grow 620ms var(--spring) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+
+  /* A badge pops when its count changes, not when the page opens. */
+  :root:not([data-motion="off"]) .badge.pop { animation: badge-pop 420ms var(--spring); }
+
+  /* Thinking: three honey dots breathing. */
+  :root:not([data-motion="off"]) .typing span { animation: breathe 1.3s ease-in-out infinite; }
+
+  /* New messages fade in and rise 6px. */
+  :root:not([data-motion="off"]) .msg-in { animation: msg-in 240ms var(--ease-out) backwards; }
 }
 
-@keyframes ripple-out { 0% { transform: scale(0); opacity: 0.22; } 100% { transform: scale(1); opacity: 0; } }
+/* Light and dark: a circle opens from the sun and moon button (src/theme.ts). clip-path is the one property here that is not transform
+   or opacity; it is what makes the circle, and it runs only during the browser's own view transition. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]).look-circle::view-transition-old(root) { animation: none; }
+  :root:not([data-motion="off"]).look-circle::view-transition-new(root) { animation: look-circle 460ms var(--ease-out); }
+}
+
+@keyframes ripple-out { 0% { transform: scale(0.08); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
 @keyframes honey-draw { to { stroke-dashoffset: 0; } }
-@keyframes honey-shimmer { 0%, 100% { filter: none; } 50% { filter: brightness(1.12) saturate(1.1); } }
+@keyframes honey-shimmer { 0%, 100% { filter: none; } 50% { filter: brightness(1.12) saturate(1.1) drop-shadow(0 0 6px rgb(245 192 78 / 0.45)); } }
 @keyframes float-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes twinkle { 0%, 100% { opacity: 0.95; transform: scale(1) rotate(0deg); } 50% { opacity: 0.5; transform: scale(0.82) rotate(12deg); } }
+@keyframes beam-show { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes beam-turn { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes card-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+@keyframes badge-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+@keyframes breathe { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes look-circle { from { clip-path: circle(0 at var(--look-x, 50%) var(--look-y, 50%)); } to { clip-path: circle(150vmax at var(--look-x, 50%) var(--look-y, 50%)); } }

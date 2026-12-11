@@ -25,7 +25,10 @@ export function ThemeToggle({ className = "icon-button" }: { className?: string 
   const label = dark ? copy.theme.toLight : copy.theme.toDark;
   const cut = `theme-cut${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
-    <button type="button" className={className} aria-label={label} title={label} onClick={() => setThemeMode(dark ? "light" : "dark")}>
+    <button type="button" className={className} aria-label={label} title={label} onClick={(event) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        setThemeMode(dark ? "light" : "dark", { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+      }}>
       <svg className="theme-icon" data-show={dark ? "sun" : "moon"} width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <mask id={cut}>
           <rect width="24" height="24" fill="#fff" />

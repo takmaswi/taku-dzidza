@@ -77,7 +77,7 @@ b, strong { font-weight: 600; }
 .panel { background: var(--panel-fill); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--card-edge), var(--shadow-panel); padding: 1.25rem; }
 .raised { background: var(--raised); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-raised); padding: 1.25rem; }
 .lift { transition: transform calc(0.25s * var(--speed)) var(--ease), box-shadow 0.25s; }
-.lift:hover { transform: translateY(calc(-3px * var(--speed))); box-shadow: var(--shadow-lift); }
+@media (hover: hover) and (pointer: fine) { .lift:hover { transform: translateY(calc(-2.5px * var(--speed))); box-shadow: var(--shadow-lift); } }
 .grid { display: grid; gap: 1rem; }
 @media (min-width: 760px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.three { grid-template-columns: repeat(3, 1fr); } }
 .row { display: flex; gap: 0.75rem; }
@@ -98,7 +98,9 @@ input[type="text"], input[type="email"], input[type="password"], input[type="tel
 }
 textarea { resize: vertical; }
 /* Focus on a field: its outline turns into a 2px ring in the look's focus colour. */
-input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); outline: none; box-shadow: 0 0 0 1px var(--focus-ring); }
+/* A 2px ring on a focused field (docs/UI_RESCUE_PLAN.md section 2): the 1.5px border plus half a pixel outside it.
+   Keyboard focus elsewhere keeps the 3px :focus-visible outline above. */
+input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); outline: none; box-shadow: 0 0 0 0.5px var(--focus-ring); }
 .check { display: flex; gap: 0.7rem; align-items: flex-start; font-weight: 400; margin-bottom: 0.8rem; }
 .check input { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; accent-color: var(--text); flex: none; }
 
@@ -164,7 +166,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); out
 /* Motion. Off when the learner or the phone asks. Three durations, one shared ease (--ease, tokens.css), all scaled by --speed:
    a tap answers in --dur-tap, a card or panel moves in --dur-card, a story beat (an entrance, a scene) takes --dur-story. */
 :root { --dur-tap: 180ms; --dur-card: 420ms; --dur-story: 900ms; }
-@keyframes rise { from { opacity: 0; transform: translateY(calc(12px * var(--speed))); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(7px * var(--speed))); } to { opacity: 1; transform: none; } }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
 .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {

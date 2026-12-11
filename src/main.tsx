@@ -4,6 +4,7 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { BrowserRouter } from "react-router";
 import App from "./App";
+import { MotionRoot } from "./components/motion/MotionRoot";
 import { getSurface, getThemeMode } from "./theme";
 import { startMotion } from "./motion";
 import { startErrorTracking } from "./observability";
@@ -24,7 +25,9 @@ createRoot(document.getElementById("root")!).render(
     ) : (
       <ConvexAuthProvider client={convex}>
         <BrowserRouter>
-          <App />
+          <MotionRoot>
+            <App />
+          </MotionRoot>
         </BrowserRouter>
       </ConvexAuthProvider>
     )}

@@ -13,7 +13,11 @@ export function getThemeMode(): ThemeMode {
   }
 }
 
-export function setThemeMode(mode: ThemeMode): void {
+/**
+ * Switches light and dark. Given the point the learner pressed (the sun and moon button), the new look opens as a
+ * circle from there (src/styles/motion.css, .look-circle); otherwise the page crossfades (src/styles/polish.css).
+ */
+export function setThemeMode(mode: ThemeMode, origin?: { x: number; y: number }): void {
   try {
     localStorage.setItem(THEME_KEY, mode);
   } catch {
@@ -23,10 +27,19 @@ export function setThemeMode(mode: ThemeMode): void {
     document.documentElement.dataset.theme = mode;
     window.dispatchEvent(new Event(THEME_EVENT));
   };
-  // A 300 ms crossfade of the whole page (src/styles/polish.css), where the browser can and the learner wants motion.
-  const still = document.documentElement.dataset.motion === "off" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-  if (!still && typeof document.startViewTransition === "function") document.startViewTransition(apply);
-  else apply();
+  const root = document.documentElement;
+  const still = root.dataset.motion === "off" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  if (still || typeof document.startViewTransition !== "function") {
+    apply();
+    return;
+  }
+  if (origin !== undefined) {
+    root.style.setProperty("--look-x", `${origin.x}px`);
+    root.style.setProperty("--look-y", `${origin.y}px`);
+    root.classList.add("look-circle");
+  }
+  const transition = document.startViewTransition(apply);
+  void transition.finished.finally(() => root.classList.remove("look-circle"));
 }
 
 /**

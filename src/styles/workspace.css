@@ -156,6 +156,7 @@
   box-shadow: var(--shadow-raised); transition: border-color 0.2s, box-shadow 0.2s;
 }
 /* The question box on focus: a steady 2px ring in the look's focus colour (Ultramarine in Daylight). */
+/* A 2px ring on focus: the 1px border plus 1px outside it. */
 .composer:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring), var(--shadow-lift); }
 .composer textarea {
   display: block; width: 100%; border: 0; padding: 0.35rem 0.1rem; min-height: 44px; max-height: 30dvh; resize: none; box-shadow: none;

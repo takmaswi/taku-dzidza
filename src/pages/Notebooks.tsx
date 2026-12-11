@@ -84,7 +84,7 @@ export default function Notebooks() {
         )}
         <div className="nb-grid">
           {(notebooks ?? []).map((nb, i) => (
-            <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift rise tone-${TONES[i % TONES.length]}`} style={{ ["--i" as string]: i }}>
+            <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift spotlight rise tone-${TONES[i % TONES.length]}`} style={{ ["--i" as string]: i }}>
               <span className="ct-icon">
                 <BookOpen size={18} aria-hidden="true" />
               </span>

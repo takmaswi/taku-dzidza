@@ -313,7 +313,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
           </div>
           <div className="nb-row">
             {(notebooks ?? []).slice(0, 6).map((nb, i) => (
-              <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift tone-${NB_TONES[i % NB_TONES.length]}`}>
+              <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift spotlight tone-${NB_TONES[i % NB_TONES.length]}`}>
                 <span className="ct-icon">
                   <BookOpen size={18} aria-hidden="true" />
                 </span>

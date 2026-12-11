@@ -171,7 +171,7 @@ export default function Labs() {
             const solved = progress[lab.slug]?.length ?? 0;
             const allDone = solved >= lab.challengeCount;
             return (
-              <Link key={lab.slug} to={`/labs/${lab.slug}`} className="lab-card">
+              <Link key={lab.slug} to={`/labs/${lab.slug}`} className="lab-card lift spotlight">
                 <div className="lab-card-thumb">
                   <LabPreviewThumb slug={lab.slug} />
                 </div>

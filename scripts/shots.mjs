@@ -287,6 +287,87 @@ async function states(page, look) {
   }
 }
 
+/**
+ * Motion frames at 1366: a press with its ripple, the beam on See plans, the circle that opens when the look
+ * changes. Then the gate: with reduced motion asked for, or motion off on the account, nothing may still be
+ * running a second after the page settles (logged, and written to motion-gate.json).
+ */
+async function motionStates(browser, page, look, email) {
+  const dir = join(out, "motion");
+  const file = (n) => `${n}-${look.name}-1366.png`;
+  // A tenth of normal speed, so a frame lands mid animation.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  const slow = (rate) => cdp.send("Animation.setPlaybackRate", { playbackRate: rate });
+  await slow(0.1);
+  await page.goto(`${base}/`);
+  await page.locator(".app-main h1").first().waitFor();
+  await page.waitForTimeout(3500);
+  await shoot(page, dir, file("beam"));
+  if (process.env.SHOTS_PROBE) console.log("PROBE beam", await page.evaluate(() => {
+    const b = document.querySelector(".beam");
+    if (!b) return "no .beam";
+    const cs = getComputedStyle(b);
+    return JSON.stringify({ cls: b.className, op: cs.opacity, anim: cs.animationName, pos: getComputedStyle(b.parentElement).position, rect: b.getBoundingClientRect().toJSON(), anims: b.getAnimations().map((x) => [x.animationName, x.playState, x.currentTime]), motion: document.documentElement.dataset.motion, mask: cs.maskComposite ?? cs.webkitMaskComposite });
+  }));
+  const tile = page.locator(".queue-tile").first();
+  if ((await tile.count()) > 0) {
+    await tile.scrollIntoViewIfNeeded();
+    const box = await tile.boundingBox();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4);
+    await page.mouse.down();
+    await page.waitForTimeout(1500);
+    await shoot(page, dir, file("press-ripple"));
+    if (process.env.SHOTS_PROBE) console.log("PROBE ripple", await page.evaluate(() => {
+      const t = document.querySelector(".queue-tile");
+      const r = t?.querySelector(".ripple");
+      return JSON.stringify({ layer: !!t?.querySelector(".ripple-layer"), ripple: r ? [getComputedStyle(r).opacity, getComputedStyle(r).transform, getComputedStyle(r).backgroundColor, r.getAnimations().map((x) => [x.animationName, x.playState])] : null, tileTransform: t ? getComputedStyle(t).transform : null, active: t?.matches(":active"), hover: t?.matches(":hover") });
+    }));
+    await page.mouse.move(2, 400);
+    await page.mouse.up();
+    await page.evaluate(() => document.querySelector(".app-main")?.scrollTo(0, 0));
+  }
+  const toggle = page.locator("nav.rail button[aria-label^='Switch']").first();
+  if ((await toggle.count()) > 0) {
+    await toggle.click();
+    await page.waitForTimeout(1600);
+    if (process.env.SHOTS_PROBE) console.log("PROBE circle", await page.evaluate(() => JSON.stringify({ cls: document.documentElement.className, x: document.documentElement.style.getPropertyValue("--look-x"), anims: document.getAnimations().map((a) => [a.animationName, a.playState, a.currentTime, a.effect?.pseudoElement]) })));
+    await shoot(page, dir, file("look-circle"));
+    await page.waitForTimeout(5000);
+    await slow(1);
+    await toggle.click();
+    await page.waitForTimeout(800);
+  }
+  await slow(1);
+  const gate = {};
+  for (const [name, options] of [["reduced", { reducedMotion: "reduce" }], ["off", {}]]) {
+    const ctx = await lookContext(browser, look, VIEWPORTS[0], email);
+    const p = ctx.pages()[0];
+    await p.emulateMedia(options.reducedMotion ? { reducedMotion: "reduce" } : { reducedMotion: "no-preference" });
+    if (name === "off") await p.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+      const hold = () => { if (document.documentElement.dataset.motion !== "off") document.documentElement.dataset.motion = "off"; };
+      new MutationObserver(hold).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+      hold();
+    }));
+    const found = [];
+    for (const path of ["/", "/notebooks", "/progress", "/labs"]) {
+      await p.goto(`${base}${path}`);
+      await p.locator(".app-main h1, main h1").first().waitFor();
+      await p.waitForTimeout(1200);
+      const running = await p.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => {
+        const el = a.effect && a.effect.target;
+        return `${a.animationName ?? a.constructor.name} on ${el ? el.tagName.toLowerCase() + "." + String(el.className.baseVal ?? el.className).split(" ").slice(0, 2).join(".") : "?"}`;
+      }));
+      found.push(...running.map((r) => `${path}: ${r}`));
+    }
+    gate[name] = found;
+    console.log(`  motion gate ${name}: ${found.length === 0 ? "still" : found.join("; ")}`);
+    await ctx.close();
+  }
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `motion-gate-${look.name}.json`), JSON.stringify(gate, null, 2));
+}
+
 async function run() {
   const browser = await chromium.launch();
   try {
@@ -323,6 +404,10 @@ async function run() {
           if (vp.name === "1366" && (onlyPages === null || onlyPages.has("states"))) {
             const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
             await states(page, look).catch((e) => console.log(`  states failed: ${String(e).split("\n")[0]}`));
+          }
+          if (vp.name === "1366" && onlyPages !== null && onlyPages.has("motion")) {
+            const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
+            await motionStates(browser, page, look, seeded.email).catch((e) => console.log(`  motion failed: ${String(e).split("\n")[0]}`));
           }
         } finally {
           for (const c of Object.values(contexts)) await c.close();

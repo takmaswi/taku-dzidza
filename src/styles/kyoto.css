@@ -56,7 +56,7 @@
   border-radius: 22px; border: 1px solid var(--edge); background: var(--tile-bg); color: var(--tile-text); text-decoration: none; box-shadow: var(--shadow-raised);
   transition: transform calc(0.25s * var(--speed)) var(--ease), box-shadow 0.25s;
 }
-.queue-tile:hover { transform: translateY(calc(-3px * var(--speed))); box-shadow: var(--shadow-raised); }
+@media (hover: hover) and (pointer: fine) { .queue-tile:hover { transform: translateY(calc(-2.5px * var(--speed))); box-shadow: var(--shadow-lift); } }
 .queue-num { color: var(--tile-num); font-size: clamp(2rem, 1.6rem + 1.4vw, 2.7rem); align-self: end; }
 .queue-label { font-weight: 600; font-size: 0.9rem; }
 :root[data-contrast="true"] .queue-tile { border-color: var(--line); }

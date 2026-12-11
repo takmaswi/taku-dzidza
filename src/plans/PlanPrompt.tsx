@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { DAY_MS, PAID_PLANS, PLANS } from "../../convex/plans/config";
+import { Beam } from "../components/motion/Beam";
 import { Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { AccessCodePanel } from "./AccessCode";
@@ -133,6 +134,7 @@ export function TrialCard() {
         </Link>
         <button type="button" className="pill small" onClick={() => openPlans()}>
           {t.seePlans}
+          <Beam on />
         </button>
       </div>
       <button type="button" className="icon-button trial-close" aria-label={t.closeCard} onClick={hide}>
