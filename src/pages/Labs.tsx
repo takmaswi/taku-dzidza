@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { BrandMark } from "../components/BrandMark";
 import { AppShell } from "../components/Layout";
 import { Beam } from "../components/motion/Beam";
+import { useFirstView } from "../components/motion/hooks";
 import { SlidingPill } from "../components/motion/SlidingPill";
 import { useThemeMode } from "../components/ThemeToggle";
 import { copy } from "../copy/en";
@@ -100,6 +101,8 @@ export default function Labs() {
   const mode = useThemeMode();
   const labTheme = isAuthenticated ? mode : "light";
   const l = copy.labs;
+  // The lab grid rises in, 40 ms apart, on its first view in a visit.
+  const first = useFirstView("lab-grid");
 
   useEffect(() => {
     document.getElementById("prerender")?.remove();
@@ -148,7 +151,7 @@ export default function Labs() {
       </section>
 
       <main className="labs-hub-main" data-testid="labs-hub">
-        <div className="labs-grid">
+        <div className={`labs-grid${first ? " stagger-in" : ""}`}>
           {visible.map((lab) => {
             const solved = progress[lab.slug]?.length ?? 0;
             const allDone = solved >= lab.challengeCount;

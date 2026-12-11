@@ -7,6 +7,8 @@ import type { Doc } from "../../convex/_generated/dataModel";
 import { nextExam } from "../../convex/accounts/personal";
 import { coveredPercent, pace, type Pace } from "../../convex/study/topicRules";
 import { AppShell } from "../components/Layout";
+import { Beam } from "../components/motion/Beam";
+import { useCountUp, useFirstView } from "../components/motion/hooks";
 import { gapsLink, practiseLink } from "../components/progressLinks";
 import { copy } from "../copy/en";
 import { LabPill } from "../labs/LabPill";
@@ -18,6 +20,12 @@ import { TopicList } from "./progress/TopicList";
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** The pace line in plain words (convex/study/topicRules.ts, pace). */
+/** A Progress total that counts up from zero the first time the totals are shown in a visit. */
+function Total({ n }: { n: number }) {
+  const first = useFirstView("progress-totals");
+  return <>{useCountUp(n, first)}</>;
+}
+
 function paceText(p: Pace): string {
   const t = copy.progress.pace;
   switch (p.kind) {
@@ -120,19 +128,19 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
                   <dt>
                     <CheckCircle2 size={16} aria-hidden="true" /> {t.covered}
                   </dt>
-                  <dd className="display-num">{counts.covered}</dd>
+                  <dd className="display-num"><Total n={counts.covered} /></dd>
                 </div>
                 <div className="tone-mist">
                   <dt>
                     <Circle size={16} aria-hidden="true" /> {t.left}
                   </dt>
-                  <dd className="display-num">{counts.left}</dd>
+                  <dd className="display-num"><Total n={counts.left} /></dd>
                 </div>
                 <div className="tone-matcha">
                   <dt>
                     <AlertCircle size={16} aria-hidden="true" /> {t.weak}
                   </dt>
-                  <dd className="display-num">{counts.weak}</dd>
+                  <dd className="display-num"><Total n={counts.weak} /></dd>
                 </div>
               </dl>
               <div className="progress-bar" role="progressbar" aria-label={t.barLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={t.coveredOf(counts.covered, counts.total)}>
@@ -226,6 +234,7 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
           <p className="soft">{t.cardsHow}</p>
           {dueCount > 0 && (
             <Link to={reviewTo} className="pill small">
+              <Beam on />
               {t.review}
             </Link>
           )}

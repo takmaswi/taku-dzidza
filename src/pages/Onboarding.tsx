@@ -6,6 +6,7 @@ import type { Doc } from "../../convex/_generated/dataModel";
 import { recommendedMode, type ExamDate, type StudyPref } from "../../convex/accounts/personal";
 import type { SupportNeed } from "../../convex/accounts/voices";
 import { BrandMark } from "../components/BrandMark";
+import { useAppShellMarker } from "../components/Layout";
 import { completeDates, DatesField, PrefsField, StudyingField, SubjectsField } from "../components/PersonalFields";
 import { SupportPicker, SupportSentence } from "../components/SupportPicker";
 import { useFlags } from "../classes/flags";
@@ -28,6 +29,8 @@ type Step = "what" | "dates" | "how" | "where" | "support";
  */
 export default function Onboarding({ profile }: { profile: Doc<"profiles"> }) {
   const t = copy.onboarding;
+  // Signed in, so the steps take the learner's look (Daylight on a new device), like the rest of the app.
+  useAppShellMarker();
   const setPersonal = useMutation(api.accounts.profiles.setPersonal);
   const finish = useMutation(api.accounts.profiles.finishOnboarding);
   const skip = useMutation(api.accounts.profiles.skipOnboarding);

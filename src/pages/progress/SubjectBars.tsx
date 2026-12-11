@@ -1,3 +1,4 @@
+import { useFirstView } from "../../components/motion/hooks";
 import { copy } from "../../copy/en";
 import { subjectBars } from "./subjectStats";
 import type { TopicView } from "./TopicList";
@@ -13,6 +14,8 @@ const MAX_BARS = 8;
  */
 export function SubjectBars({ topics }: { topics: readonly TopicView[] }) {
   const t = copy.progress;
+  // The bars grow from the baseline with a spring on their first view in a visit (src/styles/motion.css, .bar-grow).
+  const first = useFirstView("subject-bars");
   const all = subjectBars(topics);
   if (all.length < 2) return null;
   const bars = all.slice(0, MAX_BARS);
@@ -28,7 +31,7 @@ export function SubjectBars({ topics }: { topics: readonly TopicView[] }) {
           <li key={b.subject} className={`sb-col${i === peakIndex ? " peak" : ""}`} title={t.subjectLine(b.subject, b.percent, b.covered, b.total)}>
             <span className="sr-only">{t.subjectLine(b.subject, b.percent, b.covered, b.total)}</span>
             <span className="sb-track" aria-hidden="true">
-              <span className="sb-fill" style={{ height: `${b.percent}%` }}>
+              <span className={`sb-fill${first ? " bar-grow" : ""}`} style={{ height: `${b.percent}%`, ["--i" as string]: i }}>
                 {i === peakIndex && <span className="sb-cap">{b.percent}%</span>}
               </span>
             </span>

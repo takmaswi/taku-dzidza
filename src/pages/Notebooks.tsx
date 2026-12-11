@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import { errorText } from "../access";
 import { KyotoArt } from "../components/KyotoArt";
 import { AppShell } from "../components/Layout";
+import { useFirstView } from "../components/motion/hooks";
 import { ObjectArt } from "../components/ObjectArt";
 import { copy } from "../copy/en";
 import { day } from "../market/format";
@@ -20,6 +21,8 @@ const TONES = ["ultra", "honey", "matcha", "mist"] as const;
 export default function Notebooks() {
   const t = copy.notebooks;
   const h = copy.home;
+  // The grid rises in, 40 ms apart, the first time it is shown in a visit (docs/UI_RESCUE_PLAN.md section 7).
+  const first = useFirstView("notebook-grid");
   const notebooks = useQuery(api.notebooks.notebooks.list);
   const create = useMutation(api.notebooks.notebooks.create);
   const createSample = useMutation(api.notebooks.sample.create);
@@ -82,9 +85,9 @@ export default function Notebooks() {
             <p className="lead">{t.empty}</p>
           </div>
         )}
-        <div className="nb-grid">
+        <div className={`nb-grid${first ? " stagger-in" : ""}`}>
           {(notebooks ?? []).map((nb, i) => (
-            <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift spotlight rise tone-${TONES[i % TONES.length]}`} style={{ ["--i" as string]: i }}>
+            <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift spotlight tone-${TONES[i % TONES.length]}`}>
               <span className="ct-icon">
                 <BookOpen size={18} aria-hidden="true" />
               </span>
