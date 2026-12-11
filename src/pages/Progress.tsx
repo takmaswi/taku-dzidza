@@ -19,13 +19,13 @@ import { TopicList } from "./progress/TopicList";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-/** The pace line in plain words (convex/study/topicRules.ts, pace). */
 /** A Progress total that counts up from zero the first time the totals are shown in a visit. */
 function Total({ n }: { n: number }) {
   const first = useFirstView("progress-totals");
   return <>{useCountUp(n, first)}</>;
 }
 
+/** The pace line in plain words (convex/study/topicRules.ts, pace). */
 function paceText(p: Pace): string {
   const t = copy.progress.pace;
   switch (p.kind) {
