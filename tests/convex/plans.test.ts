@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { GUEST, PLAN_MESSAGES, PLANS } from "../../convex/plans/config";
@@ -90,6 +90,13 @@ describe("plans", () => {
   });
 
   test("a demo Weekly plan opens Smart; Deep study stays on Pro", async () => {
+    // The demo checkout is off unless DEMO_CHECKOUT is on (convex/lib/env.ts); this test is about the demo plans.
+    const demoBefore = process.env.DEMO_CHECKOUT;
+    process.env.DEMO_CHECKOUT = "on";
+    onTestFinished(() => {
+      if (demoBefore === undefined) delete process.env.DEMO_CHECKOUT;
+      else process.env.DEMO_CHECKOUT = demoBefore;
+    });
     const t = makeT();
     const p = await makeLearner(t, 20);
     const profileId = await verified(t, p);
