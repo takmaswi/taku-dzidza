@@ -281,6 +281,25 @@ function pages(seeded) {
     { name: "signin", path: "/signin", signedOut: true, ready: (p) => p.getByLabel("Email").waitFor() },
     { name: "landing", path: "/", signedOut: true, ready: (p) => p.locator("h1").first().waitFor() },
     { name: "market", path: "/market", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
+    {
+      // A subject nobody sells yet: the invitation to be its first seller.
+      name: "market-first",
+      path: "/market",
+      ready: async (p) => {
+        await p.locator("#market-search").fill("Astronomy");
+        await p.locator("#market-search").press("Enter");
+        await p.getByTestId("market-first").waitFor();
+        await p.locator("#market-search").blur();
+      },
+    },
+    {
+      name: "market-faq",
+      path: "/market",
+      ready: async (p) => {
+        await p.getByRole("button", { name: "Questions about selling" }).click();
+        await p.getByTestId("market-faq").waitFor();
+      },
+    },
     { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
     { name: "settings-studies", path: "/settings#studies", ready: (p) => p.locator("#studies").first().waitFor() },
     {

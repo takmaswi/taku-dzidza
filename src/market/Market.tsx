@@ -1,15 +1,23 @@
 import { useQuery } from "convex/react";
-import { Search, Star, Store } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, CircleHelp, Search, Star, Store } from "lucide-react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { MarketFaq } from "./MarketFaq";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { AppShell } from "../components/Layout";
+import { Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { dollars } from "./format";
+import { COMMISSION_PERCENT, REFUND_DAYS, RENT_DAYS } from "../../convex/market/rules";
 
-/** The marketplace tab (Step 9): search with filters, or the Popular, New and For your exam sections. */
+/**
+ * The marketplace tab (docs/FIX_ROUND_2.md section 7): a pitch to sell notes
+ * with the facts from convex/market/rules.ts, search and subjects to browse,
+ * then the results or the Popular, New and For your exam sections. An empty
+ * search or subject invites the learner to be its first seller. The questions
+ * about selling open in a sheet from one small button at the bottom.
+ */
 
 type Card = { _id: Id<"listings">; title: string; subject: string; level: string; exam: string; author: string; sales: number; stars: number | null; reviews: number; from: number | null; free: boolean; freeChapters: number };
 
@@ -28,6 +36,9 @@ export default function Market() {
   const [price, setPrice] = useState("");
   const [offer, setOffer] = useState<"" | "buy" | "rent">("");
   const [stars, setStars] = useState("");
+  const [faqOpen, setFaqOpen] = useState(false);
+  // The subjects stay on screen during a search, so one tap goes back to browsing even when nothing matched.
+  const subjectsSeen = useRef<string[]>([]);
   const data = useQuery(api.market.listings.browse, {
     ...(text.trim() === "" ? {} : { text }),
     ...(price === "" ? {} : { maxCents: Number(price) }),
@@ -38,35 +49,38 @@ export default function Market() {
     <AppShell title={t.title}>
       <div className="page stack market">
         <div className="market-head">
-          <div>
-            <h1>{t.title}</h1>
-            <p className="soft">{t.line}</p>
-          </div>
-          <div className="actions">
-            <Link to="/market/sell" className="pill small">
-              <Store size={16} aria-hidden="true" /> {t.sell}
-            </Link>
-            <Link to="/market/sell?share=free" className="pill small ghost">
-              {t.shareFree}
-            </Link>
-          </div>
+          <h1>{t.title}</h1>
+          <p className="soft">{t.line}</p>
         </div>
+        <SellPitch />
         <form
           className="market-search"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
             setText(typed);
+            // On a touch screen the keyboard closes so the results show.
+            if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.querySelector("input")?.blur();
           }}
         >
           <label htmlFor="market-search" className="sr-only">
             {t.search}
           </label>
-          <input id="market-search" type="search" placeholder={t.search} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <input id="market-search" type="search" enterKeyHint="search" placeholder={t.searchShort} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <button type="submit" className="pill small">
             <Search size={16} aria-hidden="true" /> {t.searchButton}
           </button>
         </form>
+        {data != null && (
+          <Subjects
+            subjects={(subjectsSeen.current = mergeSubjects(subjectsSeen.current, subjectsOf(data)))}
+            current={text}
+            onPick={(s) => {
+              setTyped(s);
+              setText(s);
+            }}
+          />
+        )}
         <div className="market-filters" role="group" aria-label={t.filters}>
           <label>
             <span className="sr-only">{t.price}</span>
@@ -100,23 +114,108 @@ export default function Market() {
             <p className="soft small-text" role="status">
               {t.results(data.results.length)}
             </p>
-            {data.results.length === 0 ? <p className="soft">{t.noResults}</p> : <Cards cards={data.results} />}
+            {data.results.length === 0 ? <FirstSeller subject={text.trim()} /> : <Cards cards={data.results} />}
           </section>
         )}
         {data !== undefined && data.results === null && (
           <>
-            {data.fresh.length === 0 && <p className="soft">{t.empty}</p>}
+            {data.fresh.length === 0 && <FirstSeller subject="" />}
             <Section title={t.forExam} cards={data.forExam} />
             <Section title={t.popular} cards={data.popular} />
             <Section title={t.fresh} cards={data.fresh} />
           </>
         )}
-        <p className="small-text">
-          <Link to="/market/terms">{t.sellerTerms}</Link>
-        </p>
-        <MarketFaq />
+        <footer className="market-foot">
+          <button type="button" className="pill ghost small" onClick={() => setFaqOpen(true)} aria-haspopup="dialog">
+            <CircleHelp size={15} aria-hidden="true" /> {t.faqOpen}
+          </button>
+          <Link to="/market/terms" className="pill ghost small">
+            {t.sellerTerms}
+          </Link>
+        </footer>
+        {faqOpen && (
+          <Sheet title={t.faqTitle} onClose={() => setFaqOpen(false)} testId="market-faq">
+            <MarketFaq heading={false} />
+          </Sheet>
+        )}
       </div>
     </AppShell>
+  );
+}
+
+/** The pitch to sell: what a seller keeps and when it is paid, all from convex/market/rules.ts and the payout rules. */
+function SellPitch() {
+  const t = copy.market;
+  return (
+    <section className="market-pitch" aria-labelledby="market-pitch">
+      <div className="market-pitch-copy">
+        <span className="eyebrow">{t.pitch.eyebrow}</span>
+        <h2 id="market-pitch">{t.pitch.title}</h2>
+        <ul className="market-pitch-facts">
+          <li>{t.pitch.keep(100 - COMMISSION_PERCENT)}</li>
+          <li>{t.pitch.paid(REFUND_DAYS)}</li>
+          <li>{t.pitch.rent(...RENT_DAYS)}</li>
+          <li>{t.pitch.free}</li>
+        </ul>
+      </div>
+      <div className="market-pitch-actions">
+        <Link to="/market/sell" className="pill">
+          <Store size={17} aria-hidden="true" /> {t.sell}
+        </Link>
+        <Link to="/market/sell?share=free" className="pill ghost">
+          {t.shareFree}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** Subjects that have notes listed now, to browse with one tap. */
+function subjectsOf(data: { results: Card[] | null; popular: Card[]; fresh: Card[]; forExam: Card[] }): string[] {
+  const seen = new Map<string, string>();
+  for (const c of [...data.forExam, ...data.popular, ...data.fresh, ...(data.results ?? [])]) {
+    const s = c.subject.trim();
+    if (s !== "" && !seen.has(s.toLowerCase())) seen.set(s.toLowerCase(), s);
+  }
+  return [...seen.values()].slice(0, 10);
+}
+
+function mergeSubjects(before: string[], now: string[]): string[] {
+  const all = [...before];
+  for (const s of now) if (!all.some((b) => b.toLowerCase() === s.toLowerCase())) all.push(s);
+  return all.slice(0, 10);
+}
+
+function Subjects({ subjects, current, onPick }: { subjects: string[]; current: string; onPick: (subject: string) => void }) {
+  const t = copy.market;
+  if (subjects.length === 0) return null;
+  return (
+    <div className="chips market-subjects" role="group" aria-label={t.bySubject}>
+      <button type="button" className="chip" aria-pressed={current.trim() === ""} onClick={() => onPick("")}>
+        {t.allSubjects}
+      </button>
+      {subjects.map((s) => (
+        <button key={s} type="button" className="chip" aria-pressed={current.trim().toLowerCase() === s.toLowerCase()} onClick={() => onPick(s)}>
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Nothing listed for a search or a subject yet: an invitation to be its first seller. */
+function FirstSeller({ subject }: { subject: string }) {
+  const t = copy.market;
+  return (
+    <section className="panel market-first" aria-labelledby="market-first" data-testid="market-first">
+      <h2 id="market-first">{subject === "" ? t.firstTitle : t.firstTitleFor(subject)}</h2>
+      <p className="soft">{t.firstLine(100 - COMMISSION_PERCENT)}</p>
+      <div className="actions">
+        <Link to="/market/sell" className="pill">
+          {t.firstAction} <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
   );
 }
 
