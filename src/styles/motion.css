@@ -150,7 +150,7 @@
   :root:not([data-motion="off"]) .answer-actions .lab-pill { animation: pill-in 300ms 120ms var(--ease-out) backwards; }
 
   /* Send, the moment there is text: the arrow nudges up once. */
-  :root:not([data-motion="off"]) .composer .send:not(:disabled) svg { animation: nudge 320ms var(--ease-out); }
+  :root:not([data-motion="off"]) .composer .send:not(:disabled) svg { animation: nudge 280ms var(--ease-out); }
 }
 
 /* Light and dark: a circle opens from the sun and moon button (src/theme.ts). clip-path is the one property here that is not transform
