@@ -1,0 +1,336 @@
+// node scripts/shots.mjs <set> [viewports] [looks] [pages]
+//
+// The UI rescue screenshot set (docs/UI_RESCUE_PLAN.md section 10). Needs the
+// local Convex backend (pnpm dev:convex) running; everything runs in mock
+// mode, so no AI is spent. One learner is seeded per run: an exam date,
+// topics on Progress (one weak), a notebook with notes, an answer and five
+// flashcards, and one Ask Taku chat. A second account stops at onboarding.
+//
+// Every page at 1366x768, 1920x1080 and 390x844 in Daylight, Obsidian, Paper,
+// Linen and high contrast, plus hover and focus states for the rail, the cards
+// and the composer at 1366x768. Files: shots/<set>/<page>/<look>-<viewport>.png
+// Filters are comma lists, for example: node scripts/shots.mjs after 1366 daylight,obsidian home,chat
+//
+// Each shot also looks for anything drawn in the bottom centre of the screen
+// that is not the phone dock (the grey pill hunt, plan section 0) and prints it.
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { chromium } from "@playwright/test";
+import { requireLocalDeployment } from "./lib/convex-target.mjs";
+import { convexDevEnv } from "./lib/local-backend.mjs";
+
+const set = process.argv[2] ?? "after";
+const pick = (arg) => (arg === undefined || arg === "all" ? null : new Set(arg.split(",")));
+const onlyViewports = pick(process.argv[3]);
+const onlyLooks = pick(process.argv[4]);
+const onlyPages = pick(process.argv[5]);
+const out = join("shots", set);
+const port = 5195;
+const base = `http://localhost:${port}`;
+const win = process.platform === "win32";
+const target = requireLocalDeployment("shots");
+const NOTES = "Photosynthesis\nGreen plants make glucose from carbon dioxide and water using light energy.\nChlorophyll in the chloroplasts absorbs the light.\nOxygen is released as a by product.";
+const PASSWORD = "studyhard2026";
+
+const VIEWPORTS = [
+  { name: "1366", viewport: { width: 1366, height: 768 }, scale: 1, mobile: false },
+  { name: "1920", viewport: { width: 1920, height: 1080 }, scale: 1, mobile: false },
+  { name: "390", viewport: { width: 390, height: 844 }, scale: 2, mobile: true },
+];
+const LOOKS = [
+  { name: "daylight", theme: "light", surface: "clean", contrast: false },
+  { name: "obsidian", theme: "dark", surface: "clean", contrast: false },
+  { name: "paper", theme: "light", surface: "textured", contrast: false },
+  { name: "linen", theme: "dark", surface: "textured", contrast: false },
+  { name: "contrast", theme: "light", surface: "clean", contrast: true },
+];
+
+function convex(args) {
+  return spawnSync(process.execPath, ["node_modules/convex/bin/main.js", ...args], { encoding: "utf8", env: convexDevEnv() });
+}
+spawnSync("node", ["scripts/setup-env.mjs", "--mode", "mock", "--site-url", base], { stdio: "inherit", shell: win, env: convexDevEnv() });
+// Production runs with plans on, which puts the trial strip on Home.
+convex(["env", "set", "PLANS_MODE", "on"]);
+const web = spawn("npx", ["vite", "--port", String(port), "--strictPort"], { stdio: "ignore", shell: win, detached: !win, env: { ...convexDevEnv(), VITE_CONVEX_URL: target.url } });
+
+function outbox(to) {
+  const r = convex(["run", "accounts/outbox:latest", JSON.stringify({ to })]);
+  return JSON.parse(r.stdout.trim().split("\n").pop() || "null");
+}
+async function code(to) {
+  for (let i = 0; i < 60; i++) {
+    const c = outbox(to);
+    if (c !== null) return c;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error("no code");
+}
+
+/** Keeps the look fixed for the whole visit: theme and surface in storage, high contrast held on <html>. */
+async function lookContext(browser, look, vp, email) {
+  const context = await browser.newContext({ viewport: vp.viewport, deviceScaleFactor: vp.scale, isMobile: vp.mobile, hasTouch: vp.mobile });
+  await context.addInitScript((l) => {
+    localStorage.setItem("takudzidza-theme", l.theme);
+    localStorage.setItem("takudzidza-surface", l.surface);
+    localStorage.setItem("takudzidza-look-chosen", "yes");
+    if (!l.contrast) return;
+    const hold = () => {
+      if (document.documentElement.dataset.contrast !== "true") document.documentElement.dataset.contrast = "true";
+    };
+    new MutationObserver(hold).observe(document.documentElement, { attributes: true, attributeFilter: ["data-contrast"] });
+    hold();
+  }, look);
+  if (email !== undefined) {
+    const page = await context.newPage();
+    page.setDefaultTimeout(60_000);
+    await page.goto(`${base}/signin`);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Email").waitFor({ state: "detached" });
+    await page.waitForTimeout(1500);
+  }
+  return context;
+}
+
+async function signUp(page, email, name, skip = true) {
+  await page.goto(`${base}/signin?mode=signUp`, { timeout: 240_000 });
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Code from the email").fill(await code(email));
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByLabel("What should Taku call you?").fill(name);
+  await page.getByLabel("Month").selectOption({ label: "January" });
+  await page.getByLabel("Year").selectOption(String(new Date().getFullYear() - 22));
+  await page.getByRole("button", { name: "Continue" }).click();
+  if (skip) await page.getByRole("button", { name: "Skip" }).first().click();
+}
+
+const iso = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * One learner with something on every page. Returns the two accounts and the
+ * notebook and chat paths. Convex Auth turns its refresh token over on use, so
+ * a saved session works once: every context signs in with the password instead.
+ */
+async function seed(browser) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  await context.addInitScript(() => localStorage.setItem("takudzidza-look-chosen", "yes"));
+  const page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  const email = `shots-${Date.now()}@example.com`;
+  await signUp(page, email, "Farai");
+  await page.getByRole("heading", { name: /Farai/ }).waitFor();
+  console.log("seed: signed up");
+
+  await page.goto(`${base}/notebooks`);
+  await page.getByRole("button", { name: "New notebook" }).first().click();
+  await page.getByLabel("What is this notebook for?").fill("Form 4 Biology");
+  await page.getByRole("button", { name: "Create notebook" }).click();
+  await page.waitForURL(/\/n\//);
+  const notebook = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: /^Paste text/ }).first().click();
+  await page.getByLabel("Your text").fill(NOTES);
+  await page.getByRole("button", { name: "Add text" }).click();
+  await page.getByText("1 page").first().waitFor();
+  await page.getByLabel("Ask Taku about your notes").fill("What does chlorophyll do?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByText("Chlorophyll absorbs the light").last().waitFor();
+  await page.getByRole("button", { name: /^Flashcards/ }).click();
+  await page.getByLabel("How many").fill("5");
+  await page.getByRole("button", { name: "Make flashcards" }).click();
+  await page.getByTestId("flashcard").waitFor();
+  console.log("seed: notebook and flashcards");
+
+  await page.goto(`${base}/chat`);
+  await page.getByRole("button", { name: "Explain osmosis simply" }).first().click();
+  await page.getByText("partially permeable membrane").last().waitFor();
+  const chat = new URL(page.url()).pathname;
+  console.log("seed: chat");
+
+  await page.goto(`${base}/settings#studies`);
+  await page.locator("#exam-label-0").fill("Physics Paper 2");
+  await page.locator("#exam-date-0").fill(iso(12));
+  await page.locator("#studies").getByRole("button", { name: "Save" }).click();
+  await page.locator("#studies").getByRole("button", { name: /Saved/ }).waitFor();
+  console.log("seed: exam date");
+
+  await page.goto(`${base}/progress`);
+  await page.getByRole("button", { name: "Type or paste your topics" }).click();
+  await page.getByLabel("Subject").fill("Physics");
+  await page.getByLabel("Topics", { exact: true }).fill("Refraction\nLenses\nForces on a ramp\nCircle theorems\nMoments");
+  await page.getByRole("button", { name: "Add topics" }).click();
+  await page.getByText("5 topics added.").waitFor();
+  await page.getByRole("button", { name: "More for Circle theorems" }).click();
+  await page.getByRole("menuitem", { name: "Mark as weak" }).click();
+  await page.getByRole("button", { name: "Mark Refraction as covered" }).click();
+  console.log("seed: topics");
+
+  await context.close();
+
+  // A second account that stops at onboarding.
+  const fresh = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const fp = await fresh.newPage();
+  fp.setDefaultTimeout(60_000);
+  const onboardingEmail = `shots-onboarding-${Date.now()}@example.com`;
+  await signUp(fp, onboardingEmail, "Rudo", false);
+  await fp.getByRole("button", { name: "Skip" }).first().waitFor();
+  await fresh.close();
+  console.log("seed: onboarding account");
+  return { email, onboardingEmail, notebook, chat };
+}
+
+/** Anything painted in the bottom centre that is not the dock, a sheet or the page content flow. */
+async function bottomCentre(page) {
+  return page.evaluate(() => {
+    const W = innerWidth;
+    const H = innerHeight;
+    const hits = [];
+    for (const el of document.querySelectorAll("body *")) {
+      if (el.closest(".tabbar, .sheet, .app-main, .focus-main, .public-main, .look-dialog, [class^='lab-']")) continue;
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.width > W * 0.6) continue;
+      if (r.bottom < H - 140 || r.top > H || Math.abs(r.left + r.width / 2 - W / 2) > W * 0.2) continue;
+      hits.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`);
+    }
+    return hits;
+  });
+}
+
+const report = [];
+
+async function shoot(page, dir, file) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, file) });
+  const pill = await bottomCentre(page);
+  if (pill.length > 0) {
+    report.push({ file: join(dir, file), pill });
+    console.log(`  bottom centre in ${file}: ${pill.join(" | ")}`);
+  }
+}
+
+function pages(seeded) {
+  return [
+    { name: "home", path: "/", ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "chat-empty", path: "/chat", ready: (p) => p.locator(".app-main textarea").first().waitFor() },
+    { name: "chat", path: seeded.chat, ready: (p) => p.getByText("partially permeable membrane").last().waitFor() },
+    { name: "notebooks", path: "/notebooks", ready: (p) => p.getByText("Form 4 Biology").first().waitFor() },
+    { name: "notebook", path: seeded.notebook, ready: (p) => p.getByText("Chlorophyll absorbs the light").last().waitFor() },
+    { name: "progress", path: "/progress", ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "review", path: `${seeded.notebook}/review`, ready: (p) => p.locator("main").first().waitFor() },
+    { name: "settings", path: "/settings", ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "labs", path: "/labs", ready: (p) => p.locator("h1").first().waitFor() },
+    { name: "lab", path: "/labs/circle-theorems", ready: (p) => p.locator("main svg").first().waitFor() },
+    { name: "signin", path: "/signin", signedOut: true, ready: (p) => p.getByLabel("Email").waitFor() },
+    { name: "onboarding", path: "/", onboarding: true, ready: (p) => p.getByRole("button", { name: "Skip" }).first().waitFor() },
+  ];
+}
+
+/** Hover and focus states at 1366: the rail, a Home tile, a notebook card, a lab card and the Home composer. */
+async function states(page, look) {
+  const dir = join(out, "states");
+  const file = (n) => `${n}-${look.name}-1366.png`;
+  await page.goto(`${base}/`);
+  await page.locator(".app-main h1").first().waitFor();
+  await page.waitForTimeout(700);
+  const rail = page.locator("nav.rail a, nav.rail button").filter({ hasText: "Notebooks" }).first();
+  if (await rail.isVisible()) {
+    await rail.hover();
+    await shoot(page, dir, file("rail-hover"));
+  }
+  const tile = page.locator(".app-main a[class*='tile'], .app-main [class*='tile'] a").first();
+  if ((await tile.count()) > 0) {
+    await tile.hover();
+    await shoot(page, dir, file("tile-hover"));
+  }
+  const field = page.locator(".app-main textarea").first();
+  if ((await field.count()) > 0) {
+    await page.mouse.move(5, 5);
+    await field.focus();
+    await shoot(page, dir, file("composer-focus"));
+    await field.blur();
+  }
+  await page.goto(`${base}/notebooks`);
+  await page.getByText("Form 4 Biology").first().waitFor();
+  const card = page.locator(".app-main a").filter({ hasText: "Form 4 Biology" }).first();
+  await card.hover();
+  await shoot(page, dir, file("notebook-card-hover"));
+  await page.goto(`${base}/labs`);
+  await page.locator("h1").first().waitFor();
+  const lab = page.locator("main a[href^='/labs/']").first();
+  if ((await lab.count()) > 0) {
+    await lab.hover();
+    await page.waitForTimeout(400);
+    await shoot(page, dir, file("lab-card-hover"));
+  }
+}
+
+async function run() {
+  const browser = await chromium.launch();
+  try {
+    const seeded = await seed(browser).catch(async (e) => {
+      for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: join("shots", `seed-error-${Date.now()}.png`) }).catch(() => undefined);
+      throw e;
+    });
+    for (const vp of VIEWPORTS) {
+      if (onlyViewports !== null && !onlyViewports.has(vp.name)) continue;
+      for (const look of LOOKS) {
+        if (onlyLooks !== null && !onlyLooks.has(look.name)) continue;
+        console.log(`${look.name} ${vp.name}`);
+        const contexts = {
+          main: await lookContext(browser, look, vp, seeded.email),
+          onboarding: await lookContext(browser, look, vp, seeded.onboardingEmail),
+          signedOut: await lookContext(browser, look, vp, undefined),
+        };
+        try {
+          for (const pg of pages(seeded)) {
+            if (onlyPages !== null && !onlyPages.has(pg.name)) continue;
+            const ctx = pg.signedOut ? contexts.signedOut : pg.onboarding ? contexts.onboarding : contexts.main;
+            const page = ctx.pages()[0] ?? (await ctx.newPage());
+            page.setDefaultTimeout(45_000);
+            try {
+              await page.goto(`${base}${pg.path}`);
+              await pg.ready(page);
+              await shoot(page, join(out, pg.name), `${look.name}-${vp.name}.png`);
+            } catch (e) {
+              console.log(`  ${pg.name} failed: ${String(e).split("\n")[0]}`);
+              await shoot(page, join(out, pg.name), `${look.name}-${vp.name}-error.png`).catch(() => undefined);
+            }
+          }
+          if (vp.name === "1366" && (onlyPages === null || onlyPages.has("states"))) {
+            const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
+            await states(page, look).catch((e) => console.log(`  states failed: ${String(e).split("\n")[0]}`));
+          }
+        } finally {
+          for (const c of Object.values(contexts)) await c.close();
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "bottom-centre.json"), JSON.stringify(report, null, 2));
+  console.log(`done: ${out} (${report.length} shots with something in the bottom centre)`);
+}
+
+try {
+  for (let i = 0; i < 240; i++) {
+    try {
+      if ((await fetch(base)).ok) break;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  await run();
+} finally {
+  if (win) spawnSync("taskkill", ["/pid", String(web.pid), "/T", "/F"], { stdio: "ignore" });
+  else process.kill(-web.pid);
+}
