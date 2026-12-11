@@ -92,13 +92,13 @@
 
   /* The beam runs once: when it mounts switched on, or on hover of a card that asks for it. */
   :root:not([data-motion="off"]) .beam-on { animation: beam-show 1s var(--ease-out) both; }
-  :root:not([data-motion="off"]) .beam-on .beam-spin { animation: beam-turn 1s var(--ease-in-out) both; }
+  :root:not([data-motion="off"]) .beam-on .beam-spin { animation: beam-turn 1s linear both; }
   @media (hover: hover) and (pointer: fine) {
     :root:not([data-motion="off"]) .beam-hover:hover > .beam { animation: beam-show 1s var(--ease-out) both; }
-    :root:not([data-motion="off"]) .beam-hover:hover > .beam .beam-spin { animation: beam-turn 1s var(--ease-in-out) both; }
+    :root:not([data-motion="off"]) .beam-hover:hover > .beam .beam-spin { animation: beam-turn 1s linear both; }
   }
 
-  :root:not([data-motion="off"]) .honey-stroke path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: honey-draw 0.9s 0.25s var(--ease-in-out) forwards, honey-shimmer 5s 1.4s ease-in-out infinite; }
+  :root:not([data-motion="off"]) .honey-stroke path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: honey-draw 0.9s 0.25s var(--ease-out) forwards, honey-shimmer 5s 1.4s ease-in-out infinite; }
   :root:not([data-motion="off"]) .float-art { animation: float-bob 6s ease-in-out infinite; }
   :root:not([data-motion="off"]) .sparkle { animation: twinkle 3.4s ease-in-out infinite; }
   :root:not([data-motion="off"]) .sparkle:nth-of-type(2n) { animation-delay: 1.2s; }

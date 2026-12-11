@@ -42,7 +42,6 @@ function ripple(event: PointerEvent): void {
   window.setTimeout(() => layer.remove(), RIPPLE_FALLBACK_MS);
 }
 
-let lit: HTMLElement | null = null;
 let frame = 0;
 let last: PointerEvent | null = null;
 
@@ -55,7 +54,6 @@ function spotlight(event: PointerEvent): void {
     const e = last;
     if (e === null) return;
     const card = e.target instanceof Element ? e.target.closest<HTMLElement>(".spotlight") : null;
-    if (card !== lit) lit = card;
     if (card === null || !motionAllowed()) return;
     const box = card.getBoundingClientRect();
     card.style.setProperty("--mx", `${e.clientX - box.left}px`);
