@@ -45,7 +45,8 @@ b, strong { font-weight: 600; }
 .stack > * + * { margin-top: 1rem; }
 .stack-lg > * + * { margin-top: 1.75rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.app-loading { padding: 3rem; text-align: center; color: var(--text-soft); }
+/* The loading screen: centred on the page, in the look index.html put on <html> before the first paint (docs/FIX_ROUND_2.md section 9). */
+.app-loading { max-width: none; margin: 0; padding: 3rem; text-align: center; color: var(--text-soft); }
 .eyebrow { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 0.5rem; display: block; }
 
 /* Buttons */

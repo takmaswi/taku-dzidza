@@ -82,6 +82,39 @@ export function applyTheme(profile: Pick<Doc<"profiles">, "accessibility"> | nul
   root.dataset.large = String(a?.largeText ?? false);
   root.dataset.contrast = String(a?.highContrast ?? false);
   root.dataset.motion = a?.reducedMotion ? "off" : "on";
+  rememberContrast(a?.highContrast ?? false);
+}
+
+/** High contrast lives on the account; this device keeps a copy so the look script in index.html can show it before the first paint. */
+const CONTRAST_KEY = "takudzidza-contrast";
+function rememberContrast(on: boolean): void {
+  try {
+    localStorage.setItem(CONTRAST_KEY, String(on));
+  } catch {
+    // Storage blocked: the account's setting still applies once it loads.
+  }
+}
+
+/**
+ * The look script in index.html (LOOK_SCRIPT, scripts/lib/security-headers.mjs)
+ * marks the app shell for a signed in visit, so the loading screen paints in
+ * the learner's look. An app page takes the mark over (useAppShellMarker in
+ * src/components/Layout.tsx); any other first page loses it before it paints.
+ */
+export function endBootShell(): void {
+  const html = document.documentElement;
+  const root = document.getElementById("root");
+  if (html.dataset.boot !== "app" || root === null) return;
+  // Still loading while #root shows nothing but "Loading" (React can hold more than one while it switches).
+  const loading = () => Array.from(root.querySelectorAll(".app-loading")).reduce((text, p) => text.replace(p.textContent ?? "", ""), root.textContent ?? "").trim() === "";
+  const watch = new MutationObserver(() => {
+    if (html.dataset.boot !== "app") return watch.disconnect();
+    if (loading()) return;
+    delete html.dataset.boot;
+    delete html.dataset.shell;
+    watch.disconnect();
+  });
+  watch.observe(root, { childList: true, subtree: true, characterData: true });
 }
 
 /**
@@ -122,4 +155,5 @@ export function markLookPicked(): void {
 /** Shows high contrast at once, before the account copy comes back. */
 export function previewContrast(on: boolean): void {
   document.documentElement.dataset.contrast = String(on);
+  rememberContrast(on);
 }

@@ -311,6 +311,14 @@ function pages(seeded) {
     },
     { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
     { name: "settings-studies", path: "/settings#studies", ready: (p) => p.locator("#studies").first().waitFor() },
+    {
+      // Section 9: the loading screen, held on screen by holding back the Progress page's code.
+      name: "loading",
+      path: "/progress",
+      before: (p) => p.route("**/src/pages/Progress.tsx*", () => new Promise(() => undefined)),
+      ready: (p) => p.locator(".app-loading:visible").first().waitFor(),
+      after: (p) => p.unrouteAll({ behavior: "ignoreErrors" }),
+    },
     // Section 8: the buttons that were underlined text, scrolled to the middle of the screen.
     { name: "settings-links", path: "/settings", ready: (p) => centreOn(p, p.getByRole("link", { name: "Your plan" })) },
     { name: "settings-orgs", path: "/settings", ready: (p) => centreOn(p, p.getByRole("button", { name: "Not listed? Add it" })) },
@@ -592,6 +600,7 @@ async function run() {
             const page = ctx.pages()[0] ?? (await ctx.newPage());
             page.setDefaultTimeout(45_000);
             try {
+              if (pg.before !== undefined) await pg.before(page);
               await page.goto(`${base}${pg.path}`);
               await pg.ready(page);
               await shoot(page, join(out, pg.name), `${look.name}-${vp.name}.png`);

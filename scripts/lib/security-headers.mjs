@@ -6,11 +6,23 @@
 import { createHash } from "node:crypto";
 
 /**
- * The one inline script: it hides the prerendered landing page before paint
- * for anyone signed in or on another address (scripts/prerender.mjs). The
- * policy allows it by its hash, so no other inline script can run.
+ * The two inline scripts. The policy allows each by its hash, so no other
+ * inline script can run.
+ *
+ * LANDING_HIDE_SCRIPT hides the prerendered landing page before paint for
+ * anyone signed in or on another address (scripts/prerender.mjs).
  */
 export const LANDING_HIDE_SCRIPT = `(function(){var saved=false;try{saved=Object.keys(localStorage).some(function(k){return k.indexOf("__convexAuth")===0})}catch(e){}if(saved||location.pathname!=="/"){document.getElementById("prerender").remove()}})()`;
+
+/**
+ * LOOK_SCRIPT sits in the head of index.html (docs/FIX_ROUND_2.md section 9).
+ * Before the first paint it puts the look saved on this device on <html>:
+ * light or dark (src/theme.ts), clean or textured, and high contrast as the
+ * account last had it. For a signed in visit it also marks the app shell, so
+ * the loading screen paints in the learner's look from the same tokens;
+ * src/main.tsx takes the mark off if the first page is not an app page.
+ */
+export const LOOK_SCRIPT = `(function(){var d=document.documentElement;try{var s=localStorage;d.dataset.theme=s.getItem("takudzidza-theme")==="dark"?"dark":"light";d.dataset.surface=s.getItem("takudzidza-surface")==="textured"?"textured":"clean";if(s.getItem("takudzidza-contrast")==="true"){d.dataset.contrast="true"}if(Object.keys(s).some(function(k){return k.indexOf("__convexAuth")===0})){d.dataset.shell="app";d.dataset.boot="app"}}catch(e){}})()`;
 
 export function scriptHash(script = LANDING_HIDE_SCRIPT) {
   return `sha256-${createHash("sha256").update(script, "utf8").digest("base64")}`;
@@ -32,7 +44,7 @@ export function contentSecurityPolicy(convexUrl) {
   const convex = convexOrigins(convexUrl);
   return [
     "default-src 'self'",
-    `script-src 'self' '${scriptHash()}'`,
+    `script-src 'self' '${scriptHash()}' '${scriptHash(LOOK_SCRIPT)}'`,
     // KaTeX and the art set styles on elements, so inline styles stay allowed; scripts do not.
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${convex.http.join(" ")}`,

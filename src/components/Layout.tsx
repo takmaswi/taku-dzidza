@@ -1,6 +1,6 @@
 import { useQuery } from "convex/react";
 import { BookOpen, ChartNoAxesColumn, FlaskConical, Home, Lock, Mail, MessageCircle, Store, UserPlus, X } from "lucide-react";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { useFlags } from "../classes/flags";
@@ -46,10 +46,12 @@ export function Layout({ children, top, bleed = false, white = false }: { childr
  * The signed in lab studio (src/labs/LabShell.tsx) uses it too, so a lab follows the chosen look.
  */
 export function useAppShellMarker(on = true) {
-  useEffect(() => {
+  // Before paint, so the look never flips for a frame, and before src/theme.ts endBootShell sees the page.
+  useLayoutEffect(() => {
     if (!on) return;
     const root = document.documentElement;
     root.dataset.shell = "app";
+    delete root.dataset.boot;
     return () => {
       delete root.dataset.shell;
     };

@@ -5,13 +5,14 @@ import { ConvexReactClient } from "convex/react";
 import { BrowserRouter } from "react-router";
 import App from "./App";
 import { MotionRoot } from "./components/motion/MotionRoot";
-import { getSurface, getThemeMode } from "./theme";
+import { endBootShell, getSurface, getThemeMode } from "./theme";
 import { startMotion } from "./motion";
 import { startErrorTracking } from "./observability";
 import "./styles/app.css";
 
 document.documentElement.dataset.theme = getThemeMode();
 document.documentElement.dataset.surface = getSurface();
+endBootShell();
 startMotion();
 void startErrorTracking();
 
