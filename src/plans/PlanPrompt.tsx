@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { DAY_MS, PAID_PLANS, PLANS } from "../../convex/plans/config";
 import { Beam } from "../components/motion/Beam";
+import { Fold } from "../components/motion/Fold";
 import { Sheet } from "../components/ui";
 import { copy } from "../copy/en";
 import { AccessCodePanel } from "./AccessCode";
@@ -98,7 +99,7 @@ export function PlanSheetHost() {
   );
 }
 
-/** Home: one card, once, saying what the trial gives, with the code box and plans a tap away. */
+/** Home: one slim line saying what the trial gives, with the code box and plans a tap away. Closing it folds it away (Fold). */
 export function TrialCard() {
   const status = useQuery(api.plans.gate.status);
   const [hidden, setHidden] = useState(() => {
@@ -110,7 +111,7 @@ export function TrialCard() {
   });
   const [now] = useState(() => Date.now());
   const t = copy.plans;
-  if (hidden || status === undefined || !status.on) return null;
+  if (status === undefined || !status.on) return null;
   const hide = () => {
     try {
       localStorage.setItem(TRIAL_CARD_KEY, "closed");
@@ -123,23 +124,25 @@ export function TrialCard() {
   const daysLeft = status.endsAt === null ? 0 : Math.max(1, Math.ceil((status.endsAt - now) / DAY_MS));
   const fastLeft = Math.max(0, status.limits.fast - status.used.fast);
   return (
-    <section className="panel trial-card rise" aria-labelledby="trial-card">
-      <div className="trial-text">
-        <b id="trial-card">{status.plan === "trial" ? t.trialTitle(daysLeft) : t.noPlanTitle}</b>
-        <span>{status.plan === "trial" ? t.trialLine(fastLeft) : status.message}</span>
-      </div>
-      <div className="trial-actions">
-        <Link to="/upgrade#code" className="pill ghost small">
-          {t.haveCode}
-        </Link>
-        <button type="button" className="pill small" onClick={() => openPlans()}>
-          {t.seePlans}
-          <Beam on />
+    <Fold show={!hidden}>
+      <section className="panel trial-card" aria-labelledby="trial-card">
+        <div className="trial-text">
+          <b id="trial-card">{status.plan === "trial" ? t.trialTitle(daysLeft) : t.noPlanTitle}</b>
+          <span>{status.plan === "trial" ? t.trialLine(fastLeft) : status.message}</span>
+        </div>
+        <div className="trial-actions">
+          <Link to="/upgrade#code" className="pill ghost small">
+            {t.haveCode}
+          </Link>
+          <button type="button" className="pill small" onClick={() => openPlans()}>
+            {t.seePlans}
+            <Beam on />
+          </button>
+        </div>
+        <button type="button" className="icon-button trial-close" aria-label={t.closeCard} onClick={hide}>
+          <X size={16} aria-hidden="true" />
         </button>
-      </div>
-      <button type="button" className="icon-button trial-close" aria-label={t.closeCard} onClick={hide}>
-        <X size={16} aria-hidden="true" />
-      </button>
-    </section>
+      </section>
+    </Fold>
   );
 }

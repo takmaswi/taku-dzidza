@@ -33,8 +33,14 @@ test("a learner types topics, ticks one, marks one weak and practises it", async
   await expect(page).toHaveURL(/\/chat\?mode=test/);
   await expect(page.locator("#chat-input")).toHaveValue("Test me on Risk and return, one question at a time.");
 
+  // Home: the next move is the top of today's list, and the honey tile opens the list (src/pages/home/today.ts).
   await page.goto("/");
-  const card = page.locator(".snapshot");
-  await expect(card.getByText("Work on Risk and return, your weakest topic right now")).toBeVisible();
-  await expect(card.getByRole("link", { name: /Practise this/ })).toBeVisible();
+  const card = page.getByTestId("next-move");
+  await expect(card.getByText("Start with Risk and return, your weakest topic")).toBeVisible();
+  await expect(card.getByRole("link", { name: /Practise/ })).toBeVisible();
+  await page.getByTestId("today-tile").click();
+  const today = page.getByTestId("today-list");
+  await expect(today.getByText("Risk and return")).toBeVisible();
+  await expect(today.getByText("Weak spot")).toBeVisible();
+  await expect(today.getByText("Present value")).toHaveCount(0);
 });

@@ -21,8 +21,13 @@ import { copy } from "../copy/en";
 import { AttachButton, AttachTray } from "../components/Attach";
 import { TrialCard } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
+import { Fold } from "../components/motion/Fold";
+import { useStaggerIn } from "../components/motion/hooks";
 import { Snapshot } from "./home/Snapshot";
 import { StudyQueue } from "./home/StudyQueue";
+import { TodayPanel } from "./home/TodayPanel";
+import { useToday } from "./home/useToday";
+import { todayCount } from "./home/today";
 
 const NB_TONES = ["ultra", "honey", "matcha", "mist"] as const;
 
@@ -30,12 +35,25 @@ function today(): string {
   return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
+/** Small four point sparkles that twinkle beside the drawn learner (src/styles/motion.css, .sparkle). */
+function Sparkles4() {
+  const star = "M12 0C12.9 6.4 17.6 11.1 24 12C17.6 12.9 12.9 17.6 12 24C11.1 17.6 6.4 12.9 0 12C6.4 11.1 11.1 6.4 12 0Z";
+  return (
+    <>
+      <svg className="sparkle home-sparkle s1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={star} /></svg>
+      <svg className="sparkle mint home-sparkle s2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={star} /></svg>
+      <svg className="sparkle home-sparkle s3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={star} /></svg>
+    </>
+  );
+}
+
 /**
- * Home is a dashboard, not a poster: a greeting in display type, the ask box,
- * the study queue (all notes, due today, active this week, weak spots) beside
- * the next move, where to carry on, then starter questions and notebooks.
- * The Kyoto looks set the drawn learner (public/art/kyoto) on the page beside
- * the greeting; Paper and Linen keep the sky object for the time of day.
+ * Home is one screen at 1366 by 768 (docs/UI_RESCUE_PLAN.md section 3): a
+ * compact greeting in display type with the drawn learner beside it, the ask
+ * box full width, a slim trial line, then the study tiles beside the next
+ * move. The honey tile opens today's list (src/pages/home/today.ts). Below
+ * the fold: Taku's opening, where to carry on, starter questions and
+ * notebooks. Paper and Linen keep the sky object for the time of day.
  */
 export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const t = copy.home;
@@ -54,7 +72,11 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const [now] = useState(() => Date.now());
   const sky = skyFor(new Date(now).getHours());
   const clean = useSurface() === "clean";
-  const due = useQuery(api.study.cards.dueCount, { now });
+  const { today: todayList, loading: todayLoading } = useToday(profile, now);
+  const [todayOpen, setTodayOpen] = useState(false);
+  const gridIn = useStaggerIn<HTMLDivElement>("home-grid");
+  const startersIn = useStaggerIn<HTMLDivElement>("home-starters");
+  const notebooksIn = useStaggerIn<HTMLDivElement>("home-notebooks");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,48 +134,58 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
     <AppShell title={t.title}>
       <div className="home">
         <section className="home-hero">
-          <div className="home-ask rise">
-            <div className="home-head">
-              <span className="eyebrow">{today()}</span>
-              <h1 className="home-title">
-                <span className="thin">{first}</span>{" "}
-                <span className="highlight">
-                  <HoneyUnderline>{t.greetingWord}</HoneyUnderline>
-                </span>{" "}
-                {rest.join(" ")}
-              </h1>
-            </div>
-            <Composer
-              id="home-ask"
-              label={t.askPlaceholder}
-              placeholder={t.askPlaceholder}
-              value={message}
-              onChange={setMessage}
-              onSend={() => void ask(message, true)}
-              busy={busy}
-              attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={busy} up={false} />}
-              tray={<AttachTray items={files.items} onRemove={files.remove} saveToNotes={files.saveToNotes} onSaveToNotes={files.setSaveToNotes} />}
-              hasAttachment={files.has}
-              waiting={files.uploading}
-              sendLabel={t.send}
-              answerMode={profile.answerMode}
-              onAnswerMode={(answerMode) => void setAnswerMode({ answerMode })}
-              studyMode={studyMode}
-              onStudyMode={setStudyMode}
-              extra={
-                <button type="button" className="icon-button" onClick={() => setNewOpen(true)}>
-                  <FileUp size={16} aria-hidden="true" /> <span className="hide-narrow">{t.attach}</span>
-                </button>
-              }
-            />
-            {(error ?? files.problem) !== null && (
-              <p className="error" role="alert">
-                {error ?? files.problem}
-              </p>
+          <div className="home-head">
+            <span className="eyebrow">{today()}</span>
+            <h1 className="home-title">
+              <span className="thin">{first}</span>{" "}
+              <span className="highlight">
+                <HoneyUnderline>{t.greetingWord}</HoneyUnderline>
+              </span>{" "}
+              {rest.join(" ")}
+            </h1>
+          </div>
+          <div className={`home-sky${clean ? " kyoto" : ""}`}>
+            {clean ? (
+              <>
+                <KyotoArt name="hero-learner" className="home-hero-art float-art" size={440} eager />
+                <Sparkles4 />
+              </>
+            ) : (
+              <ObjectArt name={sky} alt="" className="home-object" />
             )}
           </div>
-          <div className={`home-sky${clean ? " kyoto" : ""}`}>{clean ? <KyotoArt name="hero-learner" className="home-hero-art float-art" size={440} eager /> : <ObjectArt name={sky} alt="" className="home-object" />}</div>
         </section>
+
+        <div className="home-ask">
+          <Composer
+            id="home-ask"
+            label={t.askPlaceholder}
+            placeholder={t.askPlaceholder}
+            value={message}
+            onChange={setMessage}
+            onSend={() => void ask(message, true)}
+            busy={busy}
+            attach={<AttachButton onFiles={(f) => void files.add(f)} disabled={busy} up={false} />}
+            tray={<AttachTray items={files.items} onRemove={files.remove} saveToNotes={files.saveToNotes} onSaveToNotes={files.setSaveToNotes} />}
+            hasAttachment={files.has}
+            waiting={files.uploading}
+            sendLabel={t.send}
+            answerMode={profile.answerMode}
+            onAnswerMode={(answerMode) => void setAnswerMode({ answerMode })}
+            studyMode={studyMode}
+            onStudyMode={setStudyMode}
+            extra={
+              <button type="button" className="icon-button" onClick={() => setNewOpen(true)}>
+                <FileUp size={16} aria-hidden="true" /> <span className="hide-narrow">{t.attach}</span>
+              </button>
+            }
+          />
+          {(error ?? files.problem) !== null && (
+            <p className="error" role="alert">
+              {error ?? files.problem}
+            </p>
+          )}
+        </div>
 
         {newOpen && (
           <form onSubmit={newNotebook} className="panel new-notebook rise">
@@ -174,6 +206,17 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
 
         <TrialCard />
 
+        <section className="home-queue" aria-labelledby="home-queue">
+          <h2 id="home-queue" className="sr-only">
+            {t.queue.title}
+          </h2>
+          <StudyQueue notebooks={notebooks} todayCount={todayLoading ? undefined : todayCount(todayList)} todayOpen={todayOpen} onToday={() => setTodayOpen((o) => !o)} now={now} />
+          <Snapshot today={todayList} loading={todayLoading} />
+        </section>
+        <Fold show={todayOpen} className="home-today-fold">
+          <TodayPanel today={todayList} />
+        </Fold>
+
         {personal !== null && (
           <section className="panel taku-opening rise" aria-labelledby="taku-opening">
             <span id="taku-opening" className="eyebrow">
@@ -190,15 +233,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
           </section>
         )}
 
-        <section className="home-queue rise" aria-labelledby="home-queue">
-          <h2 id="home-queue" className="sr-only">
-            {t.queue.title}
-          </h2>
-          <StudyQueue notebooks={notebooks} due={due} now={now} />
-          <Snapshot profile={profile} now={now} due={due} />
-        </section>
-
-        <div className="home-grid">
+        <div className="home-grid" ref={gridIn}>
           {(lastNotebook !== undefined || lastChat !== undefined) && (
             <section className="panel continue rise" aria-labelledby="continue">
               <h2 id="continue">{t.continueTitle}</h2>
@@ -295,9 +330,9 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
 
         <section className="home-section">
           <h2>{t.startersTitle}</h2>
-          <div className="chips">
-            {starters.map((s, i) => (
-              <button key={s} type="button" className="chip rise" style={{ ["--i" as string]: i }} onClick={() => void ask(s)} disabled={busy}>
+          <div className="chips" ref={startersIn}>
+            {starters.map((s) => (
+              <button key={s} type="button" className="chip" onClick={() => void ask(s)} disabled={busy}>
                 <Sparkles size={14} aria-hidden="true" /> {prettyPlain(s)}
               </button>
             ))}
@@ -311,7 +346,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               {t.seeAll}
             </Link>
           </div>
-          <div className="nb-row">
+          <div className="nb-row" ref={notebooksIn}>
             {(notebooks ?? []).slice(0, 6).map((nb, i) => (
               <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift spotlight tone-${NB_TONES[i % NB_TONES.length]}`}>
                 <span className="ct-icon">

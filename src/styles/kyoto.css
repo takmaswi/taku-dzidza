@@ -32,15 +32,16 @@
 .home-hero-art { width: 100%; height: 100%; object-fit: contain; }
 :root[data-surface="clean"]:not([data-contrast="true"]) .home-head { padding-right: 104px; min-height: 96px; }
 @media (min-width: 760px) {
-  .home-hero:has(.home-sky.kyoto) { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 1rem; }
-  .home-sky.kyoto { position: relative; top: auto; right: auto; width: 340px; height: 320px; margin: -2.25rem 0 0; }
+  /* A compact hero strip (docs/UI_RESCUE_PLAN.md section 3): the greeting with the drawn learner at about 170px beside it. */
+  .home-hero:has(.home-sky.kyoto) { grid-template-columns: minmax(0, 1fr) 190px; column-gap: 1.5rem; }
+  .home-sky.kyoto { position: relative; top: auto; right: auto; width: 190px; height: 158px; margin: -0.5rem 0 -0.75rem; }
   :root[data-surface="clean"]:not([data-contrast="true"]) .home-head { padding-right: 0; min-height: 0; }
 }
 
 /* The greeting: display type in Kyoto, light words against heavy ones, the honey brush stroke under the accent word. */
-:root[data-surface="clean"]:not([data-contrast="true"]) .home-ask h1.home-title {
-  font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking); line-height: 1.04;
-  font-size: clamp(2rem, 1.35rem + 2.4vw, 3.15rem); margin: 0.1rem 0 0.4rem;
+:root[data-surface="clean"]:not([data-contrast="true"]) .home-head h1.home-title {
+  font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking); line-height: 1.06;
+  font-size: clamp(1.8rem, 1.15rem + 1.6vw, 2.45rem); margin: 0.15rem 0 0; max-width: 18em;
 }
 :root[data-surface="clean"]:not([data-contrast="true"]) .home-title .thin { font-weight: 300; }
 :root[data-surface="clean"]:not([data-contrast="true"]) .home-title .highlight::after { display: none; }
@@ -48,20 +49,25 @@
 :root[data-surface="clean"]:not([data-contrast="true"]) { --home-wash: transparent; }
 
 /* ---------- Home: the study queue beside the next move ---------- */
-.home-queue { position: relative; z-index: 1; display: grid; gap: 1rem; align-items: stretch; }
-@media (min-width: 900px) { .home-queue { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.home-queue { position: relative; z-index: 1; display: grid; gap: 1rem; align-items: start; }
+@media (min-width: 900px) { .home-queue { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
 .queue-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+/* A bento tile, as in the mock: the icon in a soft circle top left, the label bottom left, the number bottom right. */
 .queue-tile {
-  display: grid; grid-template-rows: auto 1fr auto; gap: 0.25rem; height: 100%; min-height: 118px; padding: 0.95rem 1.05rem 1rem;
-  border-radius: 22px; border: 1px solid var(--edge); background: var(--tile-bg); color: var(--tile-text); text-decoration: none; box-shadow: var(--shadow-raised);
-  transition: transform calc(0.25s * var(--speed)) var(--ease), box-shadow 0.25s;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 0.5rem; width: 100%; height: 100%; min-height: 100px;
+  padding: 0.8rem 1rem 0.8rem; border-radius: 22px; border: 1px solid var(--edge); background: var(--tile-bg); color: var(--tile-text);
+  text-decoration: none; text-align: left; font: inherit; cursor: pointer; box-shadow: var(--shadow-raised);
 }
 @media (hover: hover) and (pointer: fine) { .queue-tile:hover { transform: translateY(calc(-2.5px * var(--speed))); box-shadow: var(--shadow-lift); } }
-.queue-num { color: var(--tile-num); font-size: clamp(2rem, 1.6rem + 1.4vw, 2.7rem); align-self: end; }
-.queue-label { font-weight: 600; font-size: 0.9rem; }
+.queue-icon { grid-column: 1 / -1; align-self: start; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, currentColor 11%, transparent); }
+.queue-label { grid-row: 2; grid-column: 1; align-self: end; font-weight: 600; font-size: 0.9rem; line-height: 1.2; }
+.queue-num { grid-row: 2; grid-column: 2; align-self: end; color: var(--tile-num); font-size: clamp(1.8rem, 1.4rem + 1vw, 2.3rem); line-height: 0.9; }
+/* The honey tile while today's list is open below it. */
+.queue-tile.open { box-shadow: inset 0 0 0 2px var(--tile-text), var(--shadow-raised); }
 :root[data-contrast="true"] .queue-tile { border-color: var(--line); }
-.home-queue .snapshot { align-content: center; }
+.home-queue .snapshot { align-content: start; }
 .home-queue .snapshot p { margin: 0; }
+.snapshot-move { font-weight: 500; }
 
 /* ---------- Anchor cards: sumi (graphite in Obsidian) with a peeking stack card under them ---------- */
 :root[data-surface="clean"]:not([data-contrast="true"]) :is(.snapshot, .progress-exam.anchor) {
@@ -121,3 +127,40 @@
 .sb-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; font-weight: 600; }
 .sb-value { font: 0.72rem/1.2 var(--mono); font-variant-numeric: tabular-nums; color: var(--text-soft); }
 :root[data-contrast="true"] .sb-track { box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ---------- Home: the command bar, the slim trial line, today's list (docs/UI_RESCUE_PLAN.md section 3) ---------- */
+/* The composer's real choices are round chips; the one whose menu is open fills honey. */
+.home .chip-menu .chip { border-radius: var(--radius-pill); }
+.home .chip-menu:has(> [aria-expanded="true"]) .chip { background: var(--k-honey); border-color: var(--k-honey); color: var(--k-sumi); }
+:root[data-contrast="true"] .home .chip-menu:has(> [aria-expanded="true"]) .chip { background: var(--pick); border-color: var(--text); color: var(--text); }
+
+/* The trial as one slim line under the composer. */
+.home .trial-card { min-height: 44px; padding: 0.4rem 2.75rem 0.4rem 1rem; border-radius: 16px; flex-wrap: nowrap; }
+.home .trial-text { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.home .trial-text b { font-size: 0.92rem; }
+.home .trial-text span { font-size: 0.85rem; }
+.home .trial-close { top: 50%; translate: 0 -50%; }
+@media (max-width: 640px) { .home .trial-card { flex-wrap: wrap; } }
+
+/* Twinkling sparkles beside the drawn learner. */
+.home-sparkle { width: 14px; height: 14px; }
+.home-sparkle.s1 { top: 8%; left: 4%; }
+.home-sparkle.s2 { top: 2%; right: 8%; width: 11px; height: 11px; }
+.home-sparkle.s3 { bottom: 18%; right: 0; width: 9px; height: 9px; }
+
+/* Today's list, opened from the honey tile. */
+.today-panel { display: grid; gap: 0.6rem; }
+.today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; }
+.today-head h2 { margin: 0; font-size: 1.1rem; }
+.today-exam { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text-soft); font-size: 0.9rem; }
+.today-source { margin: 0; }
+.today-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.today-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.6rem 0.55rem 0.75rem; border-radius: 14px; background: var(--sunken); }
+.today-item .status { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--raised); color: var(--text); }
+.today-item.done .status { background: var(--tile-matcha); color: var(--tile-matcha-text); }
+.today-item.done b { color: var(--text-soft); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.today-item .grow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.today-tag { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: var(--radius-pill); background: var(--tile-matcha, var(--tint)); color: var(--tile-matcha-text, var(--on-tint)); }
+.today-done { margin: 0; font-weight: 600; }
+.today-actions { display: flex; justify-content: flex-start; }
+.today-actions .pill { position: relative; }

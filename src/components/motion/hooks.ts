@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { motionAllowed } from "../../motion";
 
 const seen = new Set<string>();
@@ -49,4 +49,35 @@ export function useCountUp(target: number | undefined, run: boolean): number | u
     };
   }, [target, run]);
   return shown;
+}
+
+/**
+ * Below the fold, a group's items rise in 40 ms apart the first time the group
+ * scrolls into view in this visit (src/styles/motion.css, data-stagger). A
+ * group already on screen is left to the page entrance. Without motion, or
+ * without IntersectionObserver, nothing is hidden.
+ */
+export function useStaggerIn<T extends HTMLElement>(key: string): RefObject<T | null> {
+  const first = useFirstView(key);
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!first || el === null || !motionAllowed() || typeof IntersectionObserver === "undefined") return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    el.dataset.stagger = "wait";
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        el.dataset.stagger = "go";
+        watch.disconnect();
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      if (el.dataset.stagger === "wait") delete el.dataset.stagger;
+    };
+  }, [first]);
+  return ref;
 }

@@ -9,8 +9,8 @@
 .home { max-width: 1100px; margin: 0 auto; display: grid; gap: 1.5rem; }
 .home-hero { display: grid; gap: 1rem; align-items: center; }
 .home-ask { display: grid; gap: 0.6rem; }
-.home-ask h1 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 1.75rem); margin: 0 0 0.3rem; }
-.home-ask .eyebrow { margin: 0; }
+.home-head h1 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 1.75rem); margin: 0 0 0.3rem; }
+.home-head .eyebrow { margin: 0; }
 .new-notebook { max-width: 560px; }
 .home-grid { display: grid; gap: 1rem; align-items: start; }
 @media (min-width: 900px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-grid .checklist, .home-grid > .due-today:first-child { grid-column: span 2; } }

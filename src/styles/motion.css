@@ -122,15 +122,17 @@
   :root:not([data-motion="off"]) .orbit-cta > :is(a, button) { transition: transform 200ms var(--ease-out); }
   :root:not([data-motion="off"]) .orbit-cta > :is(a, button):active { transform: scale(0.9); }
 
-  /* Staggered rise, 40 ms apart, on the first view of a group (useFirstView). */
-  :root:not([data-motion="off"]) .stagger-in > * { animation: card-rise 300ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(1) { --i: 0; }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(2) { --i: 1; }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(3) { --i: 2; }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(4) { --i: 3; }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(5) { --i: 4; }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(6) { --i: 5; }
-  :root:not([data-motion="off"]) .stagger-in > :nth-child(n + 7) { --i: 6; }
+  /* Staggered rise, 40 ms apart, on the first view of a group: .stagger-in at once, data-stagger once a group below the fold
+     scrolls into view (useStaggerIn). "wait" is set only by script, only while motion is allowed. */
+  :root:not([data-motion="off"]) [data-stagger="wait"] > * { opacity: 0; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > * { animation: card-rise 300ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(1) { --i: 0; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(2) { --i: 1; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(3) { --i: 2; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(4) { --i: 3; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(5) { --i: 4; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(6) { --i: 5; }
+  :root:not([data-motion="off"]) :is(.stagger-in, [data-stagger="go"]) > :nth-child(n + 7) { --i: 6; }
 
   /* Bars grow from the baseline with a spring (the mock's .bar-grow), first view only. */
   :root:not([data-motion="off"]) .bar-grow { transform-origin: 50% 100%; animation: bar-grow 620ms var(--spring) backwards; animation-delay: calc(var(--i, 0) * 50ms); }

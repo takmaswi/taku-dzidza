@@ -55,7 +55,9 @@ test("Daylight and Obsidian: Home, Notebooks and Progress", async ({ page }, inf
   const [h, g] = [await hero.boundingBox(), await page.locator(".home-head h1").boundingBox()];
   expect(h!.x, "to the right of the greeting").toBeGreaterThan(g!.x + g!.width - 2);
   await expect.poll(() => artPlacement(page)).toEqual([expect.objectContaining({ blend: "multiply", boxed: false, isolatedBy: null })]);
-  await expect(page.getByTestId("study-queue").getByRole("link")).toHaveCount(4);
+  // Three tiles open a page; the honey Today tile opens today's list on Home.
+  await expect(page.getByTestId("study-queue").getByRole("link")).toHaveCount(3);
+  await expect(page.getByTestId("today-tile")).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("study-queue").getByRole("link", { name: "All notes: 0" })).toBeVisible();
   // The rail floats: rounded, inset from the window edge.
   const rail = page.locator("nav.rail");

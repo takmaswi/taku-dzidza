@@ -171,7 +171,10 @@ async function seed(browser) {
   await page.getByText("5 topics added.").waitFor();
   await page.getByRole("button", { name: "More for Circle theorems" }).click();
   await page.getByRole("menuitem", { name: "Mark as weak" }).click();
+  await page.getByText("Topics to work on").first().waitFor();
   await page.getByRole("button", { name: "Mark Refraction as covered" }).click();
+  // Wait for both saves, or the next page load drops them.
+  await page.getByText("1 of 5 topics covered").first().waitFor();
   console.log("seed: topics");
 
   await context.close();
@@ -388,6 +391,54 @@ async function motionStates(browser, page, look, email) {
   writeFileSync(join(dir, `motion-gate-${look.name}.json`), JSON.stringify(gate, null, 2));
 }
 
+/** Home fold (docs/UI_RESCUE_PLAN.md section 3): greeting, composer, tiles and next move all end above the bottom of 1366 by 768. */
+async function foldCheck(page, look) {
+  await page.goto(`${base}/`);
+  await page.getByTestId("next-move").waitFor();
+  await page.waitForTimeout(800);
+  const r = await page.evaluate(() => {
+    const bottom = (sel) => { const el = document.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().bottom) : null; };
+    return { height: window.innerHeight, greeting: bottom(".home-head h1"), composer: bottom(".home .composer"), tiles: bottom("[data-testid='study-queue']"), nextMove: bottom("[data-testid='next-move']") };
+  });
+  const ok = [r.greeting, r.composer, r.tiles, r.nextMove].every((b) => b !== null && b <= r.height);
+  console.log(`  fold ${look.name}: ${ok ? "pass" : "FAIL"} ${JSON.stringify(r)}`);
+}
+
+/**
+ * Today on Home (docs/UI_RESCUE_PLAN.md section 3): the list opened from the honey tile without a crash plan, then,
+ * when the pages include "crash", with a crash plan built on Progress, and with today ticked done from Home.
+ * Run "crash" last: it gives the shared learner a plan.
+ */
+async function todayStates(page, look, crash) {
+  const dir = join(out, "today");
+  const file = (n) => `${n}-${look.name}-1366.png`;
+  const open = async () => {
+    await page.goto(`${base}/`);
+    await page.getByTestId("next-move").waitFor();
+    await page.getByTestId("today-tile").click();
+    await page.getByTestId("today-list").waitFor();
+    await page.waitForTimeout(700);
+    await page.getByTestId("today-list").scrollIntoViewIfNeeded();
+  };
+  await open();
+  await shoot(page, dir, file(crash ? "plan" : "open"));
+  if (!crash) return;
+  await page.getByRole("button", { name: "Mark today done" }).click();
+  await page.getByRole("button", { name: "Not done yet" }).waitFor();
+  await page.waitForTimeout(300);
+  await shoot(page, dir, file("plan-done"));
+  await page.getByRole("button", { name: "Not done yet" }).click();
+  await page.getByRole("button", { name: "Mark today done" }).waitFor();
+}
+
+async function buildCrashPlan(page) {
+  await page.goto(`${base}/progress`);
+  await page.getByText("topics covered").first().waitFor();
+  const build = page.getByRole("button", { name: "Build me a crash plan" });
+  if ((await build.count()) > 0) await build.click();
+  await page.getByText("Your crash plan").first().waitFor({ timeout: 120_000 });
+}
+
 async function run() {
   const browser = await chromium.launch();
   try {
@@ -424,6 +475,21 @@ async function run() {
           if (vp.name === "1366" && (onlyPages === null || onlyPages.has("states"))) {
             const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
             await states(page, look).catch((e) => console.log(`  states failed: ${String(e).split("\n")[0]}`));
+          }
+          if (vp.name === "1366" && onlyPages !== null && (onlyPages.has("today") || onlyPages.has("crash"))) {
+            const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
+            const crash = onlyPages.has("crash");
+            try {
+              if (crash) await buildCrashPlan(page);
+              await todayStates(page, look, crash);
+            } catch (e) {
+              console.log(`  today failed: ${String(e).split("\n")[0]}`);
+              await shoot(page, join(out, "today"), `error-${look.name}.png`).catch(() => undefined);
+            }
+          }
+          if (vp.name === "1366" && onlyPages !== null && onlyPages.has("fold")) {
+            const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
+            await foldCheck(page, look).catch((e) => console.log(`  fold failed: ${String(e).split("\n")[0]}`));
           }
           if (vp.name === "1366" && onlyPages !== null && onlyPages.has("motion")) {
             const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
