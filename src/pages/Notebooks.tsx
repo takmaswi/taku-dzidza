@@ -4,11 +4,19 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { errorText } from "../access";
+import { KyotoArt } from "../components/KyotoArt";
 import { AppShell } from "../components/Layout";
 import { ObjectArt } from "../components/ObjectArt";
 import { copy } from "../copy/en";
 import { day } from "../market/format";
 
+/** Card accents cycle through the four study tones, so a long list still has rhythm (src/styles/kyoto.css). */
+const TONES = ["ultra", "honey", "matcha", "mist"] as const;
+
+/**
+ * Notebooks: the title in display type with the notebooks doodle floating on
+ * the page beside it (never in a box), the actions, then every notebook.
+ */
 export default function Notebooks() {
   const t = copy.notebooks;
   const h = copy.home;
@@ -31,11 +39,12 @@ export default function Notebooks() {
 
   return (
     <AppShell title={t.title}>
-      <div className="page stack-lg">
-        <div className="page-head rise">
-          <div>
+      <div className="page stack-lg notebooks-page">
+        <div className="page-head nb-hero">
+          <div className="nb-hero-text">
+            {notebooks !== undefined && notebooks.length > 0 && <span className="eyebrow">{h.queue.label(notebooks.length, h.queue.all)}</span>}
             <h1>{t.title}</h1>
-            <p className="soft">{t.lead}</p>
+            <p className="soft lead">{t.lead}</p>
             <div className="actions">
               <button type="button" className="pill" onClick={() => setOpen(true)}>
                 <Plus size={18} aria-hidden="true" /> {h.newNotebook}
@@ -48,6 +57,7 @@ export default function Notebooks() {
               </Link>
             </div>
           </div>
+          <KyotoArt name="doodle-notebooks" className="nb-hero-art float-art" size={360} eager />
         </div>
         {open && (
           <form onSubmit={submit} className="panel stack rise new-notebook">
@@ -74,7 +84,7 @@ export default function Notebooks() {
         )}
         <div className="nb-grid">
           {(notebooks ?? []).map((nb, i) => (
-            <Link key={nb._id} to={`/n/${nb._id}`} className="nb-card lift rise" style={{ ["--i" as string]: i }}>
+            <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift rise tone-${TONES[i % TONES.length]}`} style={{ ["--i" as string]: i }}>
               <span className="ct-icon">
                 <BookOpen size={18} aria-hidden="true" />
               </span>

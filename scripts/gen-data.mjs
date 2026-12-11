@@ -9,7 +9,7 @@
 //
 // Art: the web sizes in art/web (made by art/web/build_web.py from the
 // cutouts and scenes Codex committed), the decor, the surface textures (made
-// by tools/make-textures.py) and any raster objects in art/objects are copied
+// by tools/make-textures.py), the Kyoto drawings in art/kyoto and any raster objects in art/objects are copied
 // to public/art, and src/art.generated.ts lists each image with its sizes.
 
 import { createHash } from "node:crypto";
@@ -111,6 +111,8 @@ export function buildArt() {
   copyDir(join(ROOT, "art", "web"), to, (n) => n === "og-landing.jpg");
   copyDir(join(ROOT, "art", "decor"), join(to, "decor"), (n) => n.endsWith(".webp") || n.endsWith(".svg"));
   copyDir(join(ROOT, "art", "textures"), join(to, "textures"), (n) => TEXTURES.includes(n));
+  // Kyoto UI art (docs/KYOTO_UI_HANDOFF.md): the 800 px WebP of each drawing ships; the 1024 px JPEG originals stay in art/kyoto.
+  copyDir(join(ROOT, "art", "kyoto"), join(to, "kyoto"), (n) => n.endsWith(".webp"));
   // Raster objects (Codex, art/BRIEF-batch-4.md) replace the inline SVG in src/components/ObjectArt.tsx one by one.
   // Files follow art/BRIEF-batch-4.md: <slug>-<width>.webp for each width, and <slug>-shadow.webp.
   const objects = JSON.parse(read(join(ROOT, "art", "objects", "manifest.json"))).objects ?? {};

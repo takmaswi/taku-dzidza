@@ -12,6 +12,7 @@ import { copy } from "../copy/en";
 import { LabPill } from "../labs/LabPill";
 import { AddTopics } from "./progress/AddTopics";
 import { CrashButton, CrashPlan } from "./progress/CrashPlan";
+import { SubjectBars } from "./progress/SubjectBars";
 import { TopicList } from "./progress/TopicList";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -70,7 +71,7 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
       <div className="page stack progress-page">
         <h1>{t.title}</h1>
 
-        <section className="panel progress-exam" aria-labelledby="progress-exam">
+        <section className="panel progress-exam anchor" aria-labelledby="progress-exam">
           <span className="progress-label" id="progress-exam">
             <CalendarDays size={16} aria-hidden="true" /> {t.examTitle}
           </span>
@@ -84,7 +85,7 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
           ) : (
             <>
               <div className="progress-count">
-                <b>{exam.days}</b>
+                <b className="display-num">{exam.days}</b>
                 <span>{t.daysTo(exam.days, exam.label)}</span>
               </div>
               <p className="soft">{DATE.format(new Date(`${exam.date}T00:00:00`))}</p>
@@ -115,29 +116,30 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
           {counts.total > 0 && (
             <>
               <dl className="progress-stats">
-                <div>
+                <div className="tone-ultra">
                   <dt>
                     <CheckCircle2 size={16} aria-hidden="true" /> {t.covered}
                   </dt>
-                  <dd>{counts.covered}</dd>
+                  <dd className="display-num">{counts.covered}</dd>
                 </div>
-                <div>
+                <div className="tone-mist">
                   <dt>
                     <Circle size={16} aria-hidden="true" /> {t.left}
                   </dt>
-                  <dd>{counts.left}</dd>
+                  <dd className="display-num">{counts.left}</dd>
                 </div>
-                <div>
+                <div className="tone-matcha">
                   <dt>
                     <AlertCircle size={16} aria-hidden="true" /> {t.weak}
                   </dt>
-                  <dd>{counts.weak}</dd>
+                  <dd className="display-num">{counts.weak}</dd>
                 </div>
               </dl>
               <div className="progress-bar" role="progressbar" aria-label={t.barLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={t.coveredOf(counts.covered, counts.total)}>
                 <span style={{ width: `${pct}%` }} />
               </div>
               <p className="soft">{t.coveredOf(counts.covered, counts.total)}</p>
+              {topics !== undefined && <SubjectBars topics={topics.topics} />}
             </>
           )}
           <p className="lead">{paceText(p)}</p>

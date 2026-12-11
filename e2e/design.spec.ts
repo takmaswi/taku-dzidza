@@ -55,7 +55,17 @@ test("no image sits inside an arch, a circle or a box frame", async ({ page }, i
   expect(await framedImages(page)).toEqual([]);
 });
 
-/** People belong to Landing, SignIn and Setup. Inside the signed in app the art is objects (src/components/ObjectArt.tsx). */
+/** The Paper look (data-surface="textured"), where the warm design's rules below still hold. Kyoto is the default; see e2e/kyoto.spec.ts. */
+async function usePaperLook(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("takudzidza-surface", "textured"));
+}
+
+/**
+ * People belong to Landing, SignIn and Setup. In the Paper and Linen looks the
+ * art inside the signed in app is objects (src/components/ObjectArt.tsx). The
+ * Kyoto looks add the drawn learner from docs/KYOTO_UI_HANDOFF.md on Home
+ * (e2e/kyoto.spec.ts), but never photo cutouts or scenes.
+ */
 async function peopleInApp(page: Page): Promise<string[]> {
   await page.waitForLoadState("load");
   return page.evaluate(() =>
@@ -65,7 +75,8 @@ async function peopleInApp(page: Page): Promise<string[]> {
   );
 }
 
-test("no person is drawn anywhere in the signed in app", async ({ page }, info) => {
+test("no person is drawn anywhere in the signed in app in the Paper look", async ({ page }, info) => {
+  await usePaperLook(page);
   await adultOnHome(page, info, "people");
   await expect(page.locator(".home .object-art").first()).toBeVisible();
   expect(await peopleInApp(page)).toEqual([]);
@@ -86,7 +97,8 @@ test("no person is drawn anywhere in the signed in app", async ({ page }, info) 
   expect(await peopleInApp(page)).toEqual([]);
 });
 
-test("the sky on Home is hero size beside the greeting on a computer, and small beside it on a phone", async ({ page }, info) => {
+test("the sky on Home is hero size beside the greeting on a computer, and small beside it on a phone (Paper look)", async ({ page }, info) => {
+  await usePaperLook(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await adultOnHome(page, info, "sky");
   const sky = page.locator(".home-sky .object-art");

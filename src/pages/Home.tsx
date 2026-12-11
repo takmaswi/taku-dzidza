@@ -9,7 +9,10 @@ import { useTrack } from "../analytics";
 import { Composer } from "../components/Composer";
 import { HomeClasses } from "../classes/HomeClasses";
 import { AppShell } from "../components/Layout";
+import { HoneyUnderline } from "../components/HoneyUnderline";
+import { KyotoArt } from "../components/KyotoArt";
 import { ObjectArt } from "../components/ObjectArt";
+import { useSurface } from "../components/ThemeToggle";
 import { skyFor } from "../components/sky";
 import { useDepth, useStudyMode } from "../components/studySession";
 import { personalOpening, type Suggestion } from "../components/personal";
@@ -19,15 +22,20 @@ import { AttachButton, AttachTray } from "../components/Attach";
 import { TrialCard } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
 import { Snapshot } from "./home/Snapshot";
+import { StudyQueue } from "./home/StudyQueue";
+
+const NB_TONES = ["ultra", "honey", "matcha", "mist"] as const;
 
 function today(): string {
   return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
 /**
- * Home is a dashboard, not a poster: a short greeting with the sky for the
- * time of day, the ask box, where to carry on, cards due today, then starter
- * questions and notebooks. No people inside the app; objects carry the warmth.
+ * Home is a dashboard, not a poster: a greeting in display type, the ask box,
+ * the study queue (all notes, due today, active this week, weak spots) beside
+ * the next move, where to carry on, then starter questions and notebooks.
+ * The Kyoto looks set the drawn learner (public/art/kyoto) on the page beside
+ * the greeting; Paper and Linen keep the sky object for the time of day.
  */
 export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const t = copy.home;
@@ -45,6 +53,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const { results: chats } = usePaginatedQuery(api.chat.chats.list, {}, { initialNumItems: 5 });
   const [now] = useState(() => Date.now());
   const sky = skyFor(new Date(now).getHours());
+  const clean = useSurface() === "clean";
   const due = useQuery(api.study.cards.dueCount, { now });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,8 +115,12 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
           <div className="home-ask rise">
             <div className="home-head">
               <span className="eyebrow">{today()}</span>
-              <h1>
-                {first} <span className="highlight">{t.greetingWord}</span> {rest.join(" ")}
+              <h1 className="home-title">
+                <span className="thin">{first}</span>{" "}
+                <span className="highlight">
+                  <HoneyUnderline>{t.greetingWord}</HoneyUnderline>
+                </span>{" "}
+                {rest.join(" ")}
               </h1>
             </div>
             <Composer
@@ -139,9 +152,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               </p>
             )}
           </div>
-          <div className="home-sky">
-            <ObjectArt name={sky} alt="" className="home-object" />
-          </div>
+          <div className={`home-sky${clean ? " kyoto" : ""}`}>{clean ? <KyotoArt name="hero-learner" className="home-hero-art float-art" size={440} eager /> : <ObjectArt name={sky} alt="" className="home-object" />}</div>
         </section>
 
         {newOpen && (
@@ -179,8 +190,15 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
           </section>
         )}
 
-        <div className="home-grid">
+        <section className="home-queue rise" aria-labelledby="home-queue">
+          <h2 id="home-queue" className="sr-only">
+            {t.queue.title}
+          </h2>
+          <StudyQueue notebooks={notebooks} due={due} now={now} />
           <Snapshot profile={profile} now={now} due={due} />
+        </section>
+
+        <div className="home-grid">
           {(lastNotebook !== undefined || lastChat !== undefined) && (
             <section className="panel continue rise" aria-labelledby="continue">
               <h2 id="continue">{t.continueTitle}</h2>
@@ -225,23 +243,6 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               <Link to="/labs" className="pill ghost small">
                 {t.labsAction} <ArrowRight size={15} aria-hidden="true" />
               </Link>
-            </div>
-          </section>
-
-          <section className="panel due-today rise" aria-labelledby="due">
-            <ObjectArt name="index-cards" alt="" size={76} />
-            <div className="due-text">
-              <h2 id="due">{t.dueToday}</h2>
-              {due !== undefined && due.count > 0 ? (
-                <>
-                  <p>{t.dueTitle(due.count)}</p>
-                  <Link to={due.notebookId !== null ? `/n/${due.notebookId}/review` : "/notebooks"} className="pill small">
-                    {copy.tools.startReview} <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                </>
-              ) : (
-                <p className="soft">{t.noneDue}</p>
-              )}
             </div>
           </section>
 
@@ -311,8 +312,8 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
             </Link>
           </div>
           <div className="nb-row">
-            {(notebooks ?? []).slice(0, 6).map((nb) => (
-              <Link key={nb._id} to={`/n/${nb._id}`} className="nb-card lift">
+            {(notebooks ?? []).slice(0, 6).map((nb, i) => (
+              <Link key={nb._id} to={`/n/${nb._id}`} className={`nb-card lift tone-${NB_TONES[i % NB_TONES.length]}`}>
                 <span className="ct-icon">
                   <BookOpen size={18} aria-hidden="true" />
                 </span>

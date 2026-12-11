@@ -1,0 +1,123 @@
+/*
+ * Kyoto UI phase 2: Home, Notebooks and Progress (docs/KYOTO_UI_HANDOFF.md).
+ *
+ * The study tiles, the bars and the art work in all four looks through the
+ * tokens in tokens.css. The Kyoto only parts (display headings, anchor cards
+ * with a peeking stack card, borderless cards) sit behind
+ * :root[data-surface="clean"]:not([data-contrast="true"]), so Paper, Linen and
+ * high contrast keep their own character. Colours only through var().
+ */
+
+/* ---------- Tones: a tile fill with its label and number colours ---------- */
+.tone-mist { --tile-bg: var(--tile-mist); --tile-text: var(--tile-mist-text); --tile-num: var(--tile-mist-num); }
+.tone-honey { --tile-bg: var(--tile-honey); --tile-text: var(--tile-honey-text); --tile-num: var(--tile-honey-num); }
+.tone-ultra { --tile-bg: var(--tile-ultra); --tile-text: var(--tile-ultra-text); --tile-num: var(--tile-ultra-num); }
+.tone-matcha { --tile-bg: var(--tile-matcha); --tile-text: var(--tile-matcha-text); --tile-num: var(--tile-matcha-num); }
+
+/* ---------- The art: on the page, never in a box ---------- */
+.kyoto-art { display: block; max-width: 100%; height: auto; mix-blend-mode: var(--art-blend); pointer-events: none; user-select: none; }
+
+/* ---------- Home: hero ---------- */
+/*
+ * mix-blend-mode only blends with what is inside the nearest stacking context.
+ * The sky's glow isolated its box, and the entrance animation (polish.css,
+ * fill both) plus z-index 3 made the hero one too, so the drawing blended with
+ * nothing and showed its white or black ground. The heroes that carry art drop
+ * all three; the composer's menus keep their own z-index above the sections below.
+ */
+.home-sky.kyoto::before { display: none; }
+.home-sky.kyoto { isolation: auto; }
+.app-main .home > .home-hero:has(.home-sky.kyoto), .app-main .notebooks-page > .nb-hero { animation: none; z-index: auto; isolation: auto; }
+.home-sky.kyoto { width: 112px; height: 112px; top: -0.75rem; right: -0.5rem; }
+.home-hero-art { width: 100%; height: 100%; object-fit: contain; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .home-head { padding-right: 104px; min-height: 96px; }
+@media (min-width: 760px) {
+  .home-hero:has(.home-sky.kyoto) { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 1rem; }
+  .home-sky.kyoto { position: relative; top: auto; right: auto; width: 340px; height: 320px; margin: -2.25rem 0 0; }
+  :root[data-surface="clean"]:not([data-contrast="true"]) .home-head { padding-right: 0; min-height: 0; }
+}
+
+/* The greeting: display type in Kyoto, light words against heavy ones, the honey brush stroke under the accent word. */
+:root[data-surface="clean"]:not([data-contrast="true"]) .home-ask h1.home-title {
+  font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking); line-height: 1.04;
+  font-size: clamp(2rem, 1.35rem + 2.4vw, 3.15rem); margin: 0.1rem 0 0.4rem;
+}
+:root[data-surface="clean"]:not([data-contrast="true"]) .home-title .thin { font-weight: 300; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .home-title .highlight::after { display: none; }
+:root:not([data-surface="clean"]) .home-title .honey-stroke, :root[data-contrast="true"] .home-title .honey-stroke { display: none; }
+:root[data-surface="clean"]:not([data-contrast="true"]) { --home-wash: transparent; }
+
+/* ---------- Home: the study queue beside the next move ---------- */
+.home-queue { position: relative; z-index: 1; display: grid; gap: 1rem; align-items: stretch; }
+@media (min-width: 900px) { .home-queue { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.queue-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.queue-tile {
+  display: grid; grid-template-rows: auto 1fr auto; gap: 0.25rem; height: 100%; min-height: 118px; padding: 0.95rem 1.05rem 1rem;
+  border-radius: 22px; border: 1px solid transparent; background: var(--tile-bg); color: var(--tile-text); text-decoration: none;
+  transition: transform calc(0.25s * var(--speed)) var(--ease), box-shadow 0.25s;
+}
+.queue-tile:hover { transform: translateY(calc(-3px * var(--speed))); box-shadow: var(--shadow-raised); }
+.queue-num { color: var(--tile-num); font-size: clamp(2rem, 1.6rem + 1.4vw, 2.7rem); align-self: end; }
+.queue-label { font-weight: 600; font-size: 0.9rem; }
+:root[data-contrast="true"] .queue-tile { border-color: var(--line); }
+.home-queue .snapshot { align-content: center; }
+.home-queue .snapshot p { margin: 0; }
+
+/* ---------- Anchor cards: sumi (graphite in Obsidian) with a peeking stack card under them ---------- */
+:root[data-surface="clean"]:not([data-contrast="true"]) :is(.snapshot, .progress-exam.anchor) {
+  --text: var(--anchor-text); --heading: var(--anchor-text); --text-soft: var(--anchor-soft);
+  background: var(--anchor-bg); color: var(--anchor-text); border-color: var(--edge);
+  box-shadow: 0 14px 0 -7px var(--anchor-stack), var(--shadow-lift); margin-bottom: 8px;
+}
+:root[data-surface="clean"]:not([data-contrast="true"]) .snapshot-exam b { font-family: var(--display); font-weight: 800; letter-spacing: -0.01em; font-size: 1.15rem; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .snapshot .lead, :root[data-surface="clean"]:not([data-contrast="true"]) .snapshot > p:not(.snapshot-exam) { font-size: 1.02rem; }
+:root[data-surface="clean"]:not([data-contrast="true"]) :is(.snapshot, .progress-exam.anchor) :is(.link-quiet, a:not(.pill)) { color: var(--anchor-text); }
+
+/* ---------- Notebook cards ---------- */
+.nb-card .ct-icon { background: var(--tile-bg, var(--tint)); color: var(--tile-text, var(--on-tint)); display: grid; place-items: center; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .nb-card:not(.new) { border-color: var(--edge); border-radius: 22px; padding: 1.1rem; box-shadow: var(--shadow-raised); }
+:root[data-surface="clean"]:not([data-contrast="true"]) .nb-card:not(.new):hover { box-shadow: var(--shadow-lift); }
+:root[data-surface="clean"]:not([data-contrast="true"]) .nb-card b { font-size: 1.02rem; letter-spacing: -0.01em; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .nb-card small { font-family: var(--mono); font-size: 0.75rem; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .nb-card.new { border-color: var(--line-strong); border-radius: 22px; }
+
+/* ---------- Notebooks: the title with the doodle on the page ---------- */
+.nb-hero { position: relative; display: grid; gap: 0.75rem; align-items: center; }
+.nb-hero-text { min-width: 0; }
+.nb-hero-text .eyebrow { margin-bottom: 0.25rem; }
+.nb-hero-art { position: absolute; top: -0.75rem; right: -0.5rem; width: 116px; }
+.nb-hero-text > :is(.eyebrow, h1, .lead) { padding-right: 104px; }
+@media (min-width: 760px) {
+  .nb-hero { grid-template-columns: minmax(0, 1fr) 300px; }
+  .nb-hero-art { position: relative; top: auto; right: auto; width: 300px; justify-self: end; margin: -2.5rem 0 0; }
+  .nb-hero-text > :is(.eyebrow, h1, .lead) { padding-right: 0; }
+}
+:root[data-surface="clean"]:not([data-contrast="true"]) .nb-hero h1 {
+  font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking); line-height: 1.04; font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+}
+
+/* ---------- Progress ---------- */
+.progress-stats > div[class*="tone-"] { background: var(--tile-bg); color: var(--tile-text); border-color: transparent; border-radius: 16px; padding: 0.7rem 0.85rem; }
+.progress-stats > div[class*="tone-"] dt { color: var(--tile-text); }
+.progress-stats > div[class*="tone-"] dd { color: var(--tile-num); }
+:root[data-contrast="true"] .progress-stats > div[class*="tone-"] { border-color: var(--line); }
+:root[data-surface="clean"]:not([data-contrast="true"]) .progress-stats dd { font-size: 2.1rem; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .progress-count b.display-num { font-size: clamp(3.5rem, 2.6rem + 3.6vw, 5.25rem); }
+:root[data-surface="clean"]:not([data-contrast="true"]) .progress-bar { height: 12px; border: 0; background: var(--bar-track); }
+:root[data-surface="clean"]:not([data-contrast="true"]) .progress-bar > span { background: var(--bar-peak); border-radius: 999px; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .progress-page .panel { border-color: var(--edge); }
+
+/* Covered by subject (src/pages/progress/SubjectBars.tsx): one series, the peak in ink with a honey value cap. */
+.subject-bars { width: 100%; margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
+.sb-plot { list-style: none; margin: 0; padding: 1.9rem 0 0; display: grid; grid-template-columns: repeat(var(--bars, 4), minmax(0, 1fr)); gap: 0.5rem; align-items: end; }
+.sb-col { display: grid; justify-items: center; gap: 0.3rem; min-width: 0; }
+.sb-track { position: relative; display: flex; align-items: flex-end; width: min(100%, 46px); height: 140px; border-radius: 14px; background: var(--bar-track); }
+.sb-fill { position: relative; width: 100%; border-radius: 14px; background: var(--bar-soft); }
+.sb-col.peak .sb-fill { background: var(--bar-peak); }
+.sb-cap {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 0.12rem 0.45rem; border-radius: 999px;
+  background: var(--bar-cap); color: var(--bar-cap-text); font: 600 0.74rem/1.3 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.sb-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; font-weight: 600; }
+.sb-value { font: 0.72rem/1.2 var(--mono); font-variant-numeric: tabular-nums; color: var(--text-soft); }
+:root[data-contrast="true"] .sb-track { box-shadow: inset 0 0 0 1px var(--line); }

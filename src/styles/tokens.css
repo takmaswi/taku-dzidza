@@ -162,6 +162,38 @@
   --edge: var(--line);
   /* How the artwork in public/art/kyoto/ meets the page: multiply on light, screen on dark. */
   --art-blend: multiply;
+
+  /* Shell (src/styles/shell.css): the rail, its active item, the phone dock. Paper and Linen keep honey on the active item. */
+  --rail-bg: var(--panel-fill);
+  --nav-active-bg: var(--honey);
+  --nav-active-text: var(--ink);
+  --nav-ring: none;
+  --dock-bg: var(--topbar);
+  --dock-text: var(--text-soft);
+  --dock-text-active: var(--text);
+  --dock-active-bg: var(--honey);
+  --dock-active-text: var(--ink);
+
+  /* Study tiles (Home queue, Progress counts): four fills, each with its label and number colours. */
+  --tile-mist: var(--card);
+  --tile-mist-text: var(--ink);
+  --tile-mist-num: var(--ink);
+  --tile-honey: var(--honey);
+  --tile-honey-text: var(--ink);
+  --tile-honey-num: var(--ink);
+  --tile-ultra: var(--butter);
+  --tile-ultra-text: var(--ink);
+  --tile-ultra-num: var(--ink);
+  --tile-matcha: var(--tint);
+  --tile-matcha-text: var(--ink);
+  --tile-matcha-num: var(--ink);
+
+  /* Bars (Progress, covered by subject): track, soft bars, the peak bar and its value cap. */
+  --bar-track: var(--panel-line);
+  --bar-soft: var(--butter);
+  --bar-peak: var(--ink);
+  --bar-cap: var(--honey);
+  --bar-cap-text: var(--ink);
   --speed: 1;
 
   --rail: 76px;
@@ -211,6 +243,36 @@
   --shadow-raised: var(--k-cloud);
   --shadow-lift: var(--k-cloud-lift);
   --art-blend: multiply;
+  --rail-bg: var(--k-mist);
+  --nav-active-bg: var(--k-sumi);
+  --nav-active-text: var(--white);
+  --dock-bg: var(--k-sumi);
+  --dock-text: rgb(255 255 255 / 0.72);
+  --dock-text-active: var(--white);
+  --dock-active-bg: var(--k-honey);
+  --dock-active-text: var(--k-sumi);
+  --tile-mist: var(--k-mist);
+  --tile-mist-text: var(--k-sumi);
+  --tile-mist-num: var(--k-sumi);
+  --tile-honey: var(--k-honey);
+  --tile-honey-text: var(--k-sumi);
+  --tile-honey-num: var(--k-sumi);
+  --tile-ultra: var(--k-ultra-tint);
+  --tile-ultra-text: var(--k-sumi);
+  --tile-ultra-num: var(--k-sumi);
+  --tile-matcha: var(--k-matcha);
+  --tile-matcha-text: var(--k-sumi);
+  --tile-matcha-num: var(--k-sumi);
+  --bar-track: var(--k-mist);
+  --bar-soft: var(--k-ultra-tint);
+  --bar-peak: var(--k-sumi);
+  --bar-cap: var(--k-honey);
+  --bar-cap-text: var(--k-sumi);
+  /* Anchor cards (the Home next move, the Progress countdown): sumi with a peeking stack card. */
+  --anchor-bg: var(--k-sumi);
+  --anchor-stack: var(--k-stack);
+  --anchor-text: var(--white);
+  --anchor-soft: rgb(255 255 255 / 0.72);
 }
 
 /* Dark mode in the signed in app, only when the learner turns it on. Public pages stay light. */
@@ -294,10 +356,48 @@
   --shadow-raised: none;
   --shadow-lift: 0 24px 48px -16px rgb(0 0 0 / 0.7), 0 0 0 1px var(--o-hairline);
   --art-blend: screen;
+  --rail-bg: var(--o-surface);
+  --nav-active-bg: var(--o-active);
+  --nav-active-text: var(--o-active-text);
+  --nav-ring: inset 0 0 0 1px var(--o-cobalt);
+  --dock-bg: var(--o-raised);
+  --dock-text: var(--o-soft);
+  --dock-text-active: var(--o-text);
+  --dock-active-bg: var(--k-honey);
+  --dock-active-text: var(--o-canvas);
+  --tile-mist: var(--o-tile);
+  --tile-mist-text: var(--o-text);
+  --tile-mist-num: var(--o-text);
+  --tile-honey: var(--k-honey);
+  --tile-honey-text: var(--o-canvas);
+  --tile-honey-num: var(--o-canvas);
+  --tile-ultra: var(--o-active);
+  --tile-ultra-text: var(--o-active-text);
+  --tile-ultra-num: var(--o-active-num);
+  --tile-matcha: var(--o-weak);
+  --tile-matcha-text: var(--o-weak-text);
+  --tile-matcha-num: var(--o-mint);
+  --bar-track: var(--o-surface);
+  --bar-soft: var(--o-bar);
+  --bar-peak: var(--o-cobalt);
+  --bar-cap: var(--k-honey);
+  --bar-cap-text: var(--o-canvas);
+  --anchor-bg: var(--o-raised);
+  --anchor-stack: var(--o-stack);
+  --anchor-text: var(--o-text);
+  --anchor-soft: var(--o-soft);
 }
 
 /* Linen and high contrast dark keep the artwork readable on their dark pages too. */
 :root[data-theme="dark"][data-shell="app"] { --art-blend: screen; }
+/* Linen: the mist tile and the bar track take the dark panel, with cream on them. */
+:root[data-theme="dark"][data-shell="app"][data-surface="textured"]:not([data-contrast="true"]) {
+  --tile-mist: var(--d-raised);
+  --tile-mist-text: var(--d-text);
+  --tile-mist-num: var(--d-text);
+  --bar-track: var(--d-raised);
+  --bar-peak: var(--d-text);
+}
 
 :root[data-dyslexia="true"] {
   --letter: 0.05em;
@@ -330,6 +430,16 @@
 }
 
 :root[data-contrast="true"] { --hover: rgb(17 17 17 / 0.1); }
+/* High contrast: plain white tiles with ink and a border, bars in ink. */
+:root[data-contrast="true"] {
+  --tile-mist: var(--white);
+  --tile-honey: var(--butter);
+  --tile-ultra: var(--white);
+  --tile-matcha: var(--white);
+  --bar-track: var(--white);
+  --bar-soft: var(--butter);
+  --bar-peak: var(--ink);
+}
 
 /* High contrast dark: the same plain, bordered surfaces in black and white. */
 :root[data-theme="dark"][data-shell="app"][data-contrast="true"] {
