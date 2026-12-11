@@ -1,5 +1,5 @@
 import { useAction, useMutation } from "convex/react";
-import { Layers, ListChecks, Sparkles } from "lucide-react";
+import { ListChecks, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../../../convex/_generated/api";
@@ -219,24 +219,23 @@ function Answer({
   );
 }
 
-/** Under each answer: the next step. Quiz, flashcards, a simpler explanation, how it was checked, copy and read aloud. */
+/** Under each answer: the next step. A quiz, a simpler explanation, how it was checked, copy and read aloud. Flashcards live in the Flashcards tool. */
 function AnswerActions({ notebookId, asked, text, note, onAsk }: { notebookId: Id<"notebooks">; asked: string; text: string; note?: string; onAsk: (text: string) => Promise<void> }) {
   const t = copy.thread;
   const generate = useAction(api.study.tools.generate);
   const navigate = useNavigate();
   const track = useTrack();
-  const [making, setMaking] = useState<"quiz" | "flashcards" | null>(null);
+  const [making, setMaking] = useState<"quiz" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const make = async (mode: "quiz" | "flashcards") => {
+  const make = async (mode: "quiz") => {
     setMaking(mode);
     setError(null);
     try {
-      const options = mode === "quiz" ? { count: 4, difficulty: "medium", minutes: 15 } : { count: 5, difficulty: "medium" };
-      const result = await generate({ notebookId, mode, options });
+      const result = await generate({ notebookId, mode, options: { count: 4, difficulty: "medium", minutes: 15 } });
       if (!result.ok) return setError(result.message);
       track("tool_made");
-      navigate(mode === "flashcards" ? `/n/${notebookId}/review` : `/n/${notebookId}/o/${result.outputId}`);
+      navigate(`/n/${notebookId}/o/${result.outputId}`);
     } catch (e) {
       setError(errorText(e, copy.errors.generic));
     } finally {
@@ -249,9 +248,6 @@ function AnswerActions({ notebookId, asked, text, note, onAsk }: { notebookId: I
       <span className="action-chips">
       <button type="button" className="chip" disabled={making !== null} onClick={() => void make("quiz")}>
         <ListChecks size={15} aria-hidden="true" /> {making === "quiz" ? copy.tools.making : t.quizMe}
-      </button>
-      <button type="button" className="chip" disabled={making !== null} onClick={() => void make("flashcards")}>
-        <Layers size={15} aria-hidden="true" /> {making === "flashcards" ? copy.tools.making : t.fiveCards}
       </button>
       {asked !== "" && (
         <button type="button" className="chip" disabled={making !== null} onClick={() => void onAsk(t.simplerQuestion(asked))}>

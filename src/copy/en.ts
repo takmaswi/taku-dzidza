@@ -889,7 +889,6 @@ export const copy = {
     copied: "Copied",
     aboutAnswer: "How this answer was checked",
     quizMe: "Quiz me on this",
-    fiveCards: "Make 5 flashcards",
     simpler: "Explain it simpler",
     simplerQuestion: (question: string) => `Explain more simply: ${question.replace(/^Explain more simply: /, "")}`,
   },

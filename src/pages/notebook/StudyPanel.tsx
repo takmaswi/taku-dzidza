@@ -15,7 +15,8 @@ const MODE_ICONS: Record<string, typeof Brain> = { summarise: Sparkles, flashcar
 const KIND_ICONS: Record<string, typeof Brain> = { summary: Sparkles, cards: Layers, quiz: ListChecks, mindmap: Network, scroll: ScrollText, widget: Brain };
 
 /**
- * Study tools for one notebook: the tool grid, cards due, and what was made.
+ * Study tools for one notebook: the tool grid and what was made. Cards due
+ * show as one line inside the Flashcards tool, with Start review.
  * Summaries, mind maps and widgets open here; practice papers, Scroll and
  * flashcard review open in focus mode.
  */
@@ -120,25 +121,20 @@ export function StudyPanel({ notebookId, sources, readAloud, initialTool, order 
           )}
         </div>
       )}
+      {open === "flashcards" && due !== undefined && due.total > 0 && (
+        <div className="tool-review" data-testid="cards-review">
+          <span className="soft small-text">{dueNow > 0 ? t.reviewDue(dueNow) : t.reviewNone}</span>
+          {dueNow > 0 && (
+            <button type="button" className="pill ghost small" onClick={() => navigate(`/n/${notebookId}/review`)}>
+              {t.startReview}
+            </button>
+          )}
+        </div>
+      )}
       {error !== null && (
         <p className="error" role="alert">
           {error}
         </p>
-      )}
-
-      {due !== undefined && due.total > 0 && (
-        <section className="due-card">
-          <ObjectArt name="index-cards" alt="" size={64} />
-          <div className="due-text">
-            <b>{t.reviewTitle}</b>
-            <p>{dueNow > 0 ? t.reviewDue(dueNow) : t.reviewNone}</p>
-            {dueNow > 0 && (
-              <button type="button" className="pill small" onClick={() => navigate(`/n/${notebookId}/review`)}>
-                {t.startReview}
-              </button>
-            )}
-          </div>
-        </section>
       )}
 
       <section className="made">

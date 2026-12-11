@@ -53,8 +53,10 @@ function convex(args) {
   return spawnSync(process.execPath, ["node_modules/convex/bin/main.js", ...args], { encoding: "utf8", env: convexDevEnv(), cwd: convexCwd });
 }
 spawnSync("node", ["scripts/setup-env.mjs", "--mode", "mock", "--site-url", base], { stdio: "inherit", shell: win, env: convexDevEnv(), cwd: convexCwd });
-// Production runs with plans on, which puts the trial strip on Home.
+// Production runs with plans on, which puts the trial strip on Home. The e2e journeys expect it off, so the old value comes back at the end.
+const plansBefore = convex(["env", "get", "PLANS_MODE"]).stdout.trim().split("\n").pop() ?? "";
 convex(["env", "set", "PLANS_MODE", "on"]);
+const restorePlans = () => (plansBefore === "" ? convex(["env", "remove", "PLANS_MODE"]) : convex(["env", "set", "PLANS_MODE", plansBefore]));
 const web = spawn("npx", ["vite", "--port", String(port), "--strictPort"], { stdio: "ignore", shell: win, detached: !win, env: { ...convexDevEnv(), VITE_CONVEX_URL: target.url } });
 
 function outbox(to) {
@@ -253,6 +255,14 @@ function pages(seeded) {
     { name: "chat", path: seeded.chat, ready: (p) => p.getByText("partially permeable membrane").last().waitFor() },
     { name: "notebooks", path: "/notebooks", ready: (p) => p.getByText("Form 4 Biology").first().waitFor() },
     { name: "notebook", path: seeded.notebook, ready: (p) => p.getByText("Chlorophyll absorbs the light").last().waitFor() },
+    {
+      name: "notebook-tools",
+      path: `${seeded.notebook}?tab=tools`,
+      ready: async (p) => {
+        await p.locator(".tool-tile", { hasText: "Flashcards" }).first().click();
+        await p.getByRole("button", { name: "Make flashcards" }).first().waitFor();
+      },
+    },
     { name: "progress", path: "/progress", ready: (p) => p.locator(".app-main h1").first().waitFor() },
     { name: "review", path: `${seeded.notebook}/review`, ready: (p) => p.locator("main").first().waitFor() },
     { name: "settings", path: "/settings", ready: (p) => p.locator(".app-main h1").first().waitFor() },
@@ -595,6 +605,7 @@ try {
   }
   await run();
 } finally {
+  restorePlans();
   if (win) spawnSync("taskkill", ["/pid", String(web.pid), "/T", "/F"], { stdio: "ignore" });
   else process.kill(-web.pid);
 }

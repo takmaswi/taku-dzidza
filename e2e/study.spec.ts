@@ -36,6 +36,15 @@ test("flashcards, a practice paper, Scroll and a summary", async ({ page }, info
   await page.getByRole("button", { name: "Try again" }).click();
   await exitFocus(page);
 
+  // Review stays reachable from the Flashcards tool, which holds the one line about cards due.
+  await openTools(page, info);
+  await page.locator(".tool-tile", { hasText: "Flashcards" }).click();
+  const review = page.getByTestId("cards-review");
+  await expect(review).toContainText("cards to review");
+  await review.getByRole("button", { name: "Start review" }).click();
+  await expect(page.getByTestId("flashcard")).toBeVisible();
+  await exitFocus(page);
+
   // A practice paper in exam board style, in focus mode.
   await openTools(page, info);
   await page.getByRole("button", { name: /^Practice paper/ }).click();

@@ -52,7 +52,7 @@
 .empty-state p { margin: 0; max-width: 36ch; }
 .empty-nb-head .object-art { justify-self: center; }
 @media (max-width: 699px) { .empty-nb-head .object-art { width: 104px; height: 104px; justify-self: start; margin: -0.25rem 0 -0.5rem -0.4rem; } }
-.due-today .object-art, .due-card .object-art { transform: rotate(-4deg); }
+.due-today .object-art { transform: rotate(-4deg); }
 @media (max-width: 520px) { .due-today { grid-template-columns: 56px 1fr; gap: 0.75rem; } .due-today .object-art { width: 56px; height: 56px; } }
 .making { display: flex; align-items: center; gap: 0.6rem; }
 .guardian-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
