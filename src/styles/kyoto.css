@@ -46,6 +46,13 @@
 :root[data-surface="clean"]:not([data-contrast="true"]) .home-title .thin { font-weight: 300; }
 :root[data-surface="clean"]:not([data-contrast="true"]) .home-title .highlight::after { display: none; }
 :root:not([data-surface="clean"]) .home-title .honey-stroke, :root[data-contrast="true"] .home-title .honey-stroke { display: none; }
+/* Phones: "Hi" and the name under the date, no question line and no art (docs/FIX_ROUND_2.md section 5). Computers keep the hero. */
+.home-head h1.home-hi { display: none; }
+@media (max-width: 899px) {
+  :root .app-main .home .home-hero :is(.home-title, .home-sky) { display: none; }
+  :root .app-main .home .home-hero .home-head { padding-right: 0; min-height: 0; }
+  :root .app-main .home .home-head h1.home-hi { display: block; margin: 0.1rem 0 0; font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking, -0.02em); line-height: 1.05; font-size: clamp(2rem, 8vw, 2.4rem); }
+}
 :root[data-surface="clean"]:not([data-contrast="true"]) { --home-wash: transparent; }
 
 /* ---------- Home: the study queue beside the next move ---------- */

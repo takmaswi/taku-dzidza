@@ -62,7 +62,7 @@ export async function adultSignedUp(page: Page, info: TestInfo, tag = "e2e", nam
 /** A signed up adult who skipped the quiz, on home. */
 export async function adultOnHome(page: Page, info: TestInfo, tag = "e2e", name = "Farai"): Promise<string> {
   const email = await adultSignedUp(page, info, tag, name);
-  await expect(page.getByRole("heading", { name: new RegExp(`What are we studying today, ${name}`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`What are we studying today, ${name}|^Hi ${name}$`) })).toBeVisible();
   return email;
 }
 
@@ -132,7 +132,7 @@ export async function ownerSignedIn(page: Page, info: TestInfo) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.locator("form").getByRole("button", { name: "Sign in" }).click();
-  const home = page.getByRole("heading", { name: /What are we studying today/ });
+  const home = page.getByRole("heading", { name: /What are we studying today|^Hi / });
   const wrong = page.getByText("That email and password did not match.");
   await expect(home.or(wrong)).toBeVisible();
   if (await wrong.isVisible()) {

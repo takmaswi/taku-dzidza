@@ -74,7 +74,7 @@ test("onboarding: losing focus starts in Sprint, and test anxiety hides the coun
     "We will start you with Sprint mode with short answers and break reminders and a gentle voice, no timers and scores only at the end. You can change any of it in Settings.",
   );
   await page.getByRole("button", { name: "Let's go" }).click();
-  await expect(page.getByRole("heading", { name: /What are we studying today, Nyasha/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /What are we studying today, Nyasha|^Hi Nyasha$/ })).toBeVisible();
   await page.goto("/chat");
   await expect(page.getByTestId("study-mode-chip")).toContainText("Sprint");
   await page.getByRole("button", { name: "15 minutes" }).click();

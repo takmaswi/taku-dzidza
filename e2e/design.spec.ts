@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { adultOnHome, newNotebook } from "./helpers";
+import { adultOnHome, newNotebook, phone } from "./helpers";
 
 /**
  * People stand on the page as cutouts and scenes melt into it. No photo sits
@@ -78,7 +78,8 @@ async function peopleInApp(page: Page): Promise<string[]> {
 test("no person is drawn anywhere in the signed in app in the Paper look", async ({ page }, info) => {
   await usePaperLook(page);
   await adultOnHome(page, info, "people");
-  await expect(page.locator(".home .object-art").first()).toBeVisible();
+  // A phone shows no art on Home (docs/FIX_ROUND_2.md section 5); a computer shows the sky object.
+  if (!phone(info)) await expect(page.locator(".home .object-art").first()).toBeVisible();
   expect(await peopleInApp(page)).toEqual([]);
 
   for (const [path, heading] of [
@@ -97,25 +98,25 @@ test("no person is drawn anywhere in the signed in app in the Paper look", async
   expect(await peopleInApp(page)).toEqual([]);
 });
 
-test("the sky on Home is hero size beside the greeting on a computer, and small beside it on a phone (Paper look)", async ({ page }, info) => {
+test("the sky on Home is hero size beside the greeting on a computer; a phone shows Hi and the name with no art (Paper look)", async ({ page }, info) => {
   await usePaperLook(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await adultOnHome(page, info, "sky");
   const sky = page.locator(".home-sky .object-art");
-  const greeting = page.locator(".home-head h1");
+  const greeting = page.locator(".home-head h1.home-title");
   const composer = page.locator(".home-ask .composer");
   await expect(sky).toBeVisible();
-  let [s, g] = [await sky.boundingBox(), await greeting.boundingBox()];
+  const [s, g] = [await sky.boundingBox(), await greeting.boundingBox()];
   expect(s!.width).toBeGreaterThanOrEqual(160);
   expect(s!.width).toBeLessThanOrEqual(200);
   expect(s!.x, "to the right of the greeting").toBeGreaterThan(g!.x + g!.width);
 
+  // A phone (docs/FIX_ROUND_2.md section 5): Hi and the name under the date, no question line, no art.
   await page.setViewportSize({ width: 390, height: 844 });
-  [s, g] = [await sky.boundingBox(), await greeting.boundingBox()];
-  const c = await composer.boundingBox();
-  expect(s!.width).toBeGreaterThanOrEqual(64);
-  expect(s!.width).toBeLessThanOrEqual(80);
-  expect(s!.x, "beside the greeting").toBeGreaterThanOrEqual(g!.x + g!.width - 2);
-  expect(s!.y + s!.height, "above the question box").toBeLessThanOrEqual(c!.y);
-  expect(s!.x + s!.width).toBeLessThanOrEqual(390);
+  await expect(sky).toBeHidden();
+  await expect(greeting).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "Hi Farai" })).toBeVisible();
+  await expect(page.locator(".home-head .eyebrow")).toBeVisible();
+  const hi = await page.locator(".home-head h1.home-hi").boundingBox();
+  expect(hi!.y + hi!.height, "above the question box").toBeLessThanOrEqual((await composer.boundingBox())!.y);
 });

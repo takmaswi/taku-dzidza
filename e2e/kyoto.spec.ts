@@ -14,7 +14,7 @@ const PHONE = { width: 390, height: 844 };
 
 async function shot(page: Page, name: string) {
   await page.waitForLoadState("load");
-  await expect(page.locator(".app-main h1").first()).toBeVisible();
+  await expect(page.locator(".app-main h1:visible").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   // Let a theme crossfade finish; "disabled" then ends the draw in and stills the floating art.
   await page.waitForTimeout(500);
@@ -52,7 +52,7 @@ test("Daylight and Obsidian: Home, Notebooks and Progress", async ({ page }, inf
   const hero = page.locator(".home-sky img.kyoto-art");
   await expect(hero).toBeVisible();
   await expect(hero).toHaveAttribute("src", /hero-learner-light\.webp$/);
-  const [h, g] = [await hero.boundingBox(), await page.locator(".home-head h1").boundingBox()];
+  const [h, g] = [await hero.boundingBox(), await page.locator(".home-head h1.home-title").boundingBox()];
   expect(h!.x, "to the right of the greeting").toBeGreaterThan(g!.x + g!.width - 2);
   await expect.poll(() => artPlacement(page)).toEqual([expect.objectContaining({ blend: "multiply", boxed: false, isolatedBy: null })]);
   // Every tile opens a page; the honey Today tile opens /today. With nothing set up the next move asks for the exam and topics.

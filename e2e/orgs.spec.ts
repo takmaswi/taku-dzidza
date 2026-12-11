@@ -80,7 +80,7 @@ test("added organisations wait for the owner, who lists one and merges a duplica
 test("a stranger cannot open the owner page or see its link", async ({ page }, info) => {
   await adultOnHome(page, info, "e2e-org-stranger", "Farai");
   await page.goto("/owner/organisations");
-  await expect(page.getByRole("heading", { name: /What are we studying today/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /What are we studying today|^Hi / })).toBeVisible();
   await page.goto("/settings");
   await expect(page.getByRole("link", { name: "Organisations to check" })).toHaveCount(0);
 });
@@ -147,7 +147,7 @@ test("an adult sets up a school, the owner lists it; a learner finds it by type 
   await expect(learner.getByRole("status")).toHaveText(`You joined ${school}.`);
   await learner.getByRole("button", { name: "Next" }).click();
   await learner.getByRole("button", { name: "Let's go" }).click();
-  await expect(learner.getByRole("heading", { name: /What are we studying today, Nyasha/ })).toBeVisible();
+  await expect(learner.getByRole("heading", { name: /What are we studying today, Nyasha|^Hi Nyasha$/ })).toBeVisible();
   await learner.goto("/settings");
   await expect(learner.getByRole("list", { name: "Yours" })).toContainText(`${school}Member: learner`);
 

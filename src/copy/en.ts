@@ -634,6 +634,8 @@ export const copy = {
     greeting: (name: string) => `What are we studying today, ${name}?`,
     greetingParts: (name: string) => ["What are we", "today,", `${name}?`],
     greetingWord: "studying",
+    /** The phone greeting: the name only, under the date. */
+    hi: (name: string) => `Hi ${name}`,
     queue: {
       title: "Your study queue",
       all: "All notes",

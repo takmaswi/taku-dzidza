@@ -51,7 +51,8 @@ function Sparkles4() {
  * box full width, a slim trial line, then the study tiles beside the next
  * move. The honey tile opens /today (src/pages/Today.tsx). Below
  * the fold: Taku's opening, where to carry on, starter questions and
- * notebooks. Paper and Linen keep the sky object for the time of day.
+ * notebooks. Paper and Linen keep the sky object for the time of day. Below
+ * 900px the greeting is "Hi" and the name under the date, with no art.
  */
 export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const t = copy.home;
@@ -140,6 +141,8 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
               </span>{" "}
               {rest.join(" ")}
             </h1>
+            {/* On a phone the greeting is just the name under the date (docs/FIX_ROUND_2.md section 5). */}
+            <h1 className="home-hi">{t.hi(profile.displayName)}</h1>
           </div>
           <div className={`home-sky${clean ? " kyoto" : ""}`}>
             {clean ? (

@@ -22,7 +22,7 @@ test.describe("accounts", () => {
     await page.getByLabel("Code from the email").fill(await outboxCode(email));
     await page.getByLabel("New password").fill("brandnewpassword26");
     await page.getByRole("button", { name: "Set new password" }).click();
-    await expect(page.getByRole("heading", { name: /What are we studying today/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /What are we studying today|^Hi / })).toBeVisible();
 
     // The old password no longer works, the new one does.
     await page.getByRole("link", { name: "Settings" }).first().click();
@@ -35,7 +35,7 @@ test.describe("accounts", () => {
     await expect(page.getByRole("alert")).toBeVisible();
     await page.getByLabel("Password", { exact: true }).fill("brandnewpassword26");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.getByRole("heading", { name: /What are we studying today/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /What are we studying today|^Hi / })).toBeVisible();
   });
 
   test("a wrong email code is refused, and Google stays hidden without its keys", async ({ page }, info) => {

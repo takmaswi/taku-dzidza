@@ -250,7 +250,7 @@ async function shoot(page, dir, file) {
 
 function pages(seeded) {
   return [
-    { name: "home", path: "/", ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "home", path: "/", ready: (p) => p.locator(".app-main h1:visible").first().waitFor() },
     { name: "chat-empty", path: "/chat", ready: (p) => p.locator(".app-main textarea").first().waitFor() },
     { name: "chat", path: seeded.chat, ready: (p) => p.getByText("partially permeable membrane").last().waitFor() },
     { name: "notebooks", path: "/notebooks", ready: (p) => p.getByText("Form 4 Biology").first().waitFor() },
@@ -263,9 +263,9 @@ function pages(seeded) {
         await p.getByRole("button", { name: "Make flashcards" }).first().waitFor();
       },
     },
-    { name: "progress", path: "/progress", ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "progress", path: "/progress", ready: (p) => p.locator(".app-main h1:visible").first().waitFor() },
     { name: "review", path: `${seeded.notebook}/review`, ready: (p) => p.locator("main").first().waitFor() },
-    { name: "settings", path: "/settings", ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "settings", path: "/settings", ready: (p) => p.locator(".app-main h1:visible").first().waitFor() },
     { name: "labs", path: "/labs", ready: (p) => p.locator("h1").first().waitFor() },
     { name: "lab", path: "/labs/circle-theorems", ready: (p) => p.locator("main svg").first().waitFor() },
     {
@@ -280,8 +280,8 @@ function pages(seeded) {
     },
     { name: "signin", path: "/signin", signedOut: true, ready: (p) => p.getByLabel("Email").waitFor() },
     { name: "landing", path: "/", signedOut: true, ready: (p) => p.locator("h1").first().waitFor() },
-    { name: "market", path: "/market", ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
-    { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
+    { name: "market", path: "/market", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
+    { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
     { name: "settings-studies", path: "/settings#studies", ready: (p) => p.locator("#studies").first().waitFor() },
     {
       // A 300px keyboard on a phone: the subject box focused in Settings, Your studies.
@@ -301,9 +301,9 @@ function pages(seeded) {
         if (vp !== null) await p.setViewportSize({ width: vp.width, height: vp.height + 300 });
       },
     },
-    { name: "home-empty", path: "/", empty: true, ready: (p) => p.locator(".app-main h1").first().waitFor() },
-    { name: "today-empty", path: "/today", empty: true, ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
-    { name: "progress-empty", path: "/progress", empty: true, ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
+    { name: "home-empty", path: "/", empty: true, ready: (p) => p.locator(".app-main h1:visible").first().waitFor() },
+    { name: "today-empty", path: "/today", empty: true, ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
+    { name: "progress-empty", path: "/progress", empty: true, ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
     { name: "onboarding", path: "/", onboarding: true, ready: (p) => p.getByRole("button", { name: "Skip" }).first().waitFor() },
   ];
 }
@@ -313,7 +313,7 @@ async function states(page, look) {
   const dir = join(out, "states");
   const file = (n) => `${n}-${look.name}-1366.png`;
   await page.goto(`${base}/`);
-  await page.locator(".app-main h1").first().waitFor();
+  await page.locator(".app-main h1:visible").first().waitFor();
   await page.waitForTimeout(700);
   const rail = page.locator("nav.rail a, nav.rail button").filter({ hasText: "Notebooks" }).first();
   if (await rail.isVisible()) {
@@ -361,7 +361,7 @@ async function motionStates(browser, page, look, email) {
   const slow = (rate) => cdp.send("Animation.setPlaybackRate", { playbackRate: rate });
   await slow(0.1);
   await page.goto(`${base}/`);
-  await page.locator(".app-main h1").first().waitFor();
+  await page.locator(".app-main h1:visible").first().waitFor();
   await page.waitForTimeout(3500);
   await shoot(page, dir, file("beam"));
   if (process.env.SHOTS_PROBE) console.log("PROBE beam", await page.evaluate(() => {
@@ -401,7 +401,7 @@ async function motionStates(browser, page, look, email) {
   await slow(1);
   // The rail's honey pill should slide to the new item across a route change: sample its top every frame.
   await page.goto(`${base}/`);
-  await page.locator(".app-main h1").first().waitFor();
+  await page.locator(".app-main h1:visible").first().waitFor();
   await page.waitForTimeout(600);
   await page.evaluate(() => {
     const tops = [];
@@ -432,7 +432,7 @@ async function motionStates(browser, page, look, email) {
     const found = [];
     for (const path of ["/", "/notebooks", "/progress", "/labs"]) {
       await p.goto(`${base}${path}`);
-      await p.locator(".app-main h1, main h1").first().waitFor();
+      await p.locator(".app-main h1:visible, main h1:visible").first().waitFor();
       await p.waitForTimeout(1200);
       const running = await p.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => {
         const el = a.effect && a.effect.target;
