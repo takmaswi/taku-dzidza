@@ -91,7 +91,7 @@ export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profi
           <p className="soft">{t.fromExam.line}</p>
           <div className="field">
             <label htmlFor="topics-exam">{t.fromExam.label}</label>
-            <input id="topics-exam" name="exam" type="text" enterKeyHint="next" maxLength={80} defaultValue={examLabel ?? profile.studying ?? ""} required />
+            <input id="topics-exam" name="exam" type="text" enterKeyHint="done" maxLength={80} defaultValue={examLabel ?? profile.studying ?? ""} required />
           </div>
           <button type="submit" className="pill small" disabled={busy}>
             {busy ? t.fromExam.busy : t.fromExam.go}
