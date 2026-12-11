@@ -17,10 +17,11 @@ import { SettingsStudies } from "../components/SettingsStudies";
 import { Switch } from "../components/Switch";
 import { ThemePicker } from "../components/ThemePicker";
 import { copy } from "../copy/en";
+import { previewContrast } from "../theme";
 
 type Access = Doc<"profiles">["accessibility"];
-// High contrast is chosen with the looks in Appearance, beside light and dark.
-const ACCESS_KEYS: (keyof Access)[] = ["dyslexia", "largeText", "readAloud", "shortChunks", "reducedMotion"];
+// High contrast is its own switch here, on top of whichever look is picked in Appearance.
+const ACCESS_KEYS: (keyof Access)[] = ["highContrast", "dyslexia", "largeText", "readAloud", "shortChunks", "reducedMotion"];
 
 export default function Settings({ profile, email }: { profile: Doc<"profiles">; email: string }) {
   const owner = useQuery(api.plans.codes.isOwner);
@@ -113,7 +114,7 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
         <section className="panel">
           <h2>{copy.theme.appearance}</h2>
           <p className="soft small-text">{copy.theme.appearanceLine}</p>
-          <ThemePicker access={access} onAccess={setAccess} />
+          <ThemePicker />
         </section>
 
         <section className="panel">
@@ -149,6 +150,8 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
                 onChange={(value) => {
                   const next = { ...access, [key]: value };
                   setAccess(next);
+                  // High contrast shows at once; the account copy follows.
+                  if (key === "highContrast") previewContrast(value);
                   void setAccessibility({ accessibility: next });
                 }}
               />

@@ -1,49 +1,32 @@
-import { useMutation } from "convex/react";
 import { Check } from "lucide-react";
-import { api } from "../../convex/_generated/api";
-import type { Doc } from "../../convex/_generated/dataModel";
 import { copy } from "../copy/en";
-import { previewLook, setThemeMode, type Look, type ThemeMode } from "../theme";
-import { useThemeMode } from "./ThemeToggle";
-
-type Access = Doc<"profiles">["accessibility"];
-
-const OPTIONS: { look: Look; mode: ThemeMode }[] = [
-  { look: "warm", mode: "light" },
-  { look: "warm", mode: "dark" },
-  { look: "contrast", mode: "light" },
-  { look: "contrast", mode: "dark" },
-];
+import { LOOKS, lookOf, setSurface, setThemeMode, type Look } from "../theme";
+import { useSurface, useThemeMode } from "./ThemeToggle";
 
 /**
- * Four looks as small pictures of the app: Warm and High contrast, each in
- * light and dark. Light or dark is kept on this device; high contrast is an
- * accessibility setting on the account, so it follows the learner.
+ * Four looks as small pictures of the app: Kyoto Light (the default), Kyoto
+ * Obsidian, Paper and Linen. A look is light or dark on a clean or textured
+ * surface, both kept on this device. High contrast is not a look: it is an
+ * accessibility switch in Settings that sits on top of whichever look is picked.
  */
-export function ThemePicker({ access, onAccess }: { access: Access; onAccess?: (next: Access) => void }) {
+export function ThemePicker() {
   const t = copy.theme;
-  const setAccessibility = useMutation(api.accounts.profiles.setAccessibility);
   const mode = useThemeMode();
-  const look: Look = access.highContrast ? "contrast" : "warm";
+  const surface = useSurface();
+  const current: Look = lookOf(mode, surface);
 
-  const pick = (o: { look: Look; mode: ThemeMode }) => {
+  const pick = (o: (typeof LOOKS)[number]) => {
+    if (o.surface !== surface) setSurface(o.surface);
     if (o.mode !== mode) setThemeMode(o.mode);
-    if (o.look !== look) {
-      previewLook(o.look);
-      const next = { ...access, highContrast: o.look === "contrast" };
-      onAccess?.(next);
-      void setAccessibility({ accessibility: next });
-    }
   };
 
   return (
     <div className="looks" role="radiogroup" aria-label={t.pickTitle}>
-      {OPTIONS.map((o) => {
-        const on = o.look === look && o.mode === mode;
-        const name = `${t.looks[o.look].name}, ${t.modes[o.mode].toLowerCase()}`;
+      {LOOKS.map((o) => {
+        const on = o.look === current;
         return (
-          <button key={`${o.look}-${o.mode}`} type="button" role="radio" aria-checked={on} className="look" aria-label={name} onClick={() => pick(o)} data-testid={`look-${o.look}-${o.mode}`}>
-            <span className={`look-art look-${o.look}-${o.mode}`} aria-hidden="true">
+          <button key={o.look} type="button" role="radio" aria-checked={on} className="look" aria-label={t.looks[o.look].name} title={t.looks[o.look].line} onClick={() => pick(o)} data-testid={`look-${o.look}`}>
+            <span className={`look-art look-${o.look}`} aria-hidden="true">
               <span className="la-rail" />
               <span className="la-card">
                 <span className="la-line w1" />
@@ -53,7 +36,7 @@ export function ThemePicker({ access, onAccess }: { access: Access; onAccess?: (
               <span className="la-bubble" />
             </span>
             <span className="look-name">
-              <b>{t.looks[o.look].name}</b> {t.modes[o.mode]}
+              <b>{t.looks[o.look].name}</b>
             </span>
             {on && (
               <span className="look-tick">
@@ -68,7 +51,7 @@ export function ThemePicker({ access, onAccess }: { access: Access; onAccess?: (
 }
 
 /** The first time the app opens on a device: choose a look, then carry on. Esc or Continue keeps whatever is picked. */
-export function ThemeWelcome({ access, onDone }: { access: Access; onDone: () => void }) {
+export function ThemeWelcome({ onDone }: { onDone: () => void }) {
   const t = copy.theme;
   return (
     <>
@@ -76,7 +59,7 @@ export function ThemeWelcome({ access, onDone }: { access: Access; onDone: () =>
       <div className="look-dialog" role="dialog" aria-modal="true" aria-labelledby="look-title" data-testid="look-dialog" onKeyDown={(e) => e.key === "Escape" && onDone()}>
         <h2 id="look-title">{t.pickTitle}</h2>
         <p className="soft">{t.pickLead}</p>
-        <ThemePicker access={access} />
+        <ThemePicker />
         <div className="actions">
           <button type="button" className="pill" onClick={onDone} autoFocus>
             {t.pickDone}

@@ -2,6 +2,8 @@
 @import "@fontsource/inter/latin-500.css";
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
+@import "@fontsource/plus-jakarta-sans/latin-300.css";
+@import "@fontsource/plus-jakarta-sans/latin-800.css";
 @import "./tokens.css";
 
 * { box-sizing: border-box; }
@@ -72,8 +74,8 @@ b, strong { font-weight: 600; }
 .icon-button:active { transform: scale(0.94); }
 
 /* Surfaces: the page is paper; panels are card stock (near white, a 1 px inner highlight, a soft shadow); raised is white. */
-.panel { background: var(--panel-fill); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-edge), var(--shadow-panel); padding: 1.25rem; }
-.raised { background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-raised); padding: 1.25rem; }
+.panel { background: var(--panel-fill); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--card-edge), var(--shadow-panel); padding: 1.25rem; }
+.raised { background: var(--raised); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-raised); padding: 1.25rem; }
 .lift { transition: transform calc(0.25s * var(--speed)) var(--ease), box-shadow 0.25s; }
 .lift:hover { transform: translateY(calc(-3px * var(--speed))); box-shadow: var(--shadow-lift); }
 .grid { display: grid; gap: 1rem; }

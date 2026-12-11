@@ -206,7 +206,6 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
         </header>
         {ready && welcome && me?.profile != null && (
           <ThemeWelcome
-            access={me.profile.accessibility}
             onDone={() => {
               markLookPicked();
               setWelcome(false);

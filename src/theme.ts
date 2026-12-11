@@ -29,6 +29,31 @@ export function setThemeMode(mode: ThemeMode): void {
   else apply();
 }
 
+/**
+ * The surface under light or dark: clean (Kyoto, the default) or textured
+ * (the cotton paper and charcoal linen looks). Kept on this device, like light and dark.
+ */
+export type Surface = "clean" | "textured";
+const SURFACE_KEY = "takudzidza-surface";
+
+export function getSurface(): Surface {
+  try {
+    return localStorage.getItem(SURFACE_KEY) === "textured" ? "textured" : "clean";
+  } catch {
+    return "clean";
+  }
+}
+
+export function setSurface(surface: Surface): void {
+  try {
+    localStorage.setItem(SURFACE_KEY, surface);
+  } catch {
+    // Storage can be blocked; the choice still holds for this visit.
+  }
+  document.documentElement.dataset.surface = surface;
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
 export function onThemeChange(listener: () => void): () => void {
   window.addEventListener(THEME_EVENT, listener);
   return () => window.removeEventListener(THEME_EVENT, listener);
@@ -39,14 +64,29 @@ export function applyTheme(profile: Pick<Doc<"profiles">, "accessibility"> | nul
   const root = document.documentElement;
   const a = profile?.accessibility;
   root.dataset.theme = root.dataset.theme ?? getThemeMode();
+  root.dataset.surface = root.dataset.surface ?? getSurface();
   root.dataset.dyslexia = String(a?.dyslexia ?? false);
   root.dataset.large = String(a?.largeText ?? false);
   root.dataset.contrast = String(a?.highContrast ?? false);
   root.dataset.motion = a?.reducedMotion ? "off" : "on";
 }
 
-/** The two looks. Warm is the default; high contrast lives in the account's accessibility settings. Each has light and dark. */
-export type Look = "warm" | "contrast";
+/**
+ * The four looks: light or dark, on a clean or a textured surface.
+ * High contrast is not a look: it is an accessibility setting on the account that sits on top of any of them.
+ */
+export type Look = "kyoto-light" | "kyoto-obsidian" | "paper" | "linen";
+export const LOOKS: readonly { look: Look; mode: ThemeMode; surface: Surface }[] = [
+  { look: "kyoto-light", mode: "light", surface: "clean" },
+  { look: "kyoto-obsidian", mode: "dark", surface: "clean" },
+  { look: "paper", mode: "light", surface: "textured" },
+  { look: "linen", mode: "dark", surface: "textured" },
+];
+
+export function lookOf(mode: ThemeMode, surface: Surface): Look {
+  return LOOKS.find((l) => l.mode === mode && l.surface === surface)?.look ?? "kyoto-light";
+}
+
 const PICKED_KEY = "takudzidza-look-chosen";
 
 /** True once the learner has chosen a look on this device (the first run picker shows until then). */
@@ -66,7 +106,7 @@ export function markLookPicked(): void {
   }
 }
 
-/** Shows a look at once, before the account copy comes back. */
-export function previewLook(look: Look): void {
-  document.documentElement.dataset.contrast = String(look === "contrast");
+/** Shows high contrast at once, before the account copy comes back. */
+export function previewContrast(on: boolean): void {
+  document.documentElement.dataset.contrast = String(on);
 }

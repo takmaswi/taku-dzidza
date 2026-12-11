@@ -160,10 +160,11 @@ body:has(.composer textarea:focus) .tabbar { display: none; }
 .look-tick { position: absolute; top: 0.85rem; right: 0.85rem; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); }
 /* A tiny picture of the app in that look: rail, a card with two lines and a button, a chat bubble. */
 .look-art { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 11px; overflow: hidden; --p: #fff8ec; --r: #fffdf8; --c: #fffdf8; --l: #f1e3bf; --t: #111111; --s: #8a7e6c; --b: #111111; --a: #f2c766; }
-.look-art.look-warm-light { background: url("/art/textures/paper-cotton.webp") 0 0 / 256px, var(--p); }
-.look-art.look-warm-dark { --p: #121212; --r: #1b1a18; --c: #262523; --l: #3b3936; --t: #fff8ec; --s: #8f887d; --b: #262523; --a: #f2c766; background: url("/art/textures/linen-charcoal.webp") 0 0 / 256px, var(--p); }
-.look-art.look-contrast-light { --p: #ffffff; --r: #ffffff; --c: #ffffff; --l: #111111; --t: #111111; --s: #111111; --b: #111111; --a: #f8e2a8; background: var(--p); }
-.look-art.look-contrast-dark { --p: #000000; --r: #000000; --c: #0d0d0d; --l: #ffffff; --t: #ffffff; --s: #ffffff; --b: #ffffff; --a: #ffd27a; background: var(--p); }
+.look-art.look-kyoto-light { --p: var(--k-canvas); --r: var(--k-mist); --c: var(--k-canvas); --l: var(--k-hairline); --t: var(--k-sumi); --s: var(--k-soft); --b: var(--k-sumi); --a: var(--k-ultra); background: var(--p); }
+.look-art.look-kyoto-light .la-card { box-shadow: var(--k-cloud); border-color: transparent; }
+.look-art.look-kyoto-obsidian { --p: var(--o-canvas); --r: var(--o-surface); --c: var(--o-raised); --l: var(--o-hairline); --t: var(--o-text); --s: var(--o-soft); --b: var(--o-stack); --a: var(--k-honey); background: var(--p); }
+.look-art.look-paper { background: url("/art/textures/paper-cotton.webp") 0 0 / 256px, var(--p); }
+.look-art.look-linen { --p: #121212; --r: #1b1a18; --c: #262523; --l: #3b3936; --t: #fff8ec; --s: #8f887d; --b: #262523; --a: #f2c766; background: url("/art/textures/linen-charcoal.webp") 0 0 / 256px, var(--p); }
 .la-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 17%; background: var(--r); border-right: 1px solid var(--l); }
 .la-rail::after { content: ""; position: absolute; left: 22%; right: 22%; top: 22%; height: 14%; border-radius: 5px; background: var(--a); }
 .la-card { position: absolute; left: 24%; right: 7%; top: 12%; height: 42%; border-radius: 8px; background: var(--c); border: 1px solid var(--l); }

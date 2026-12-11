@@ -14,28 +14,39 @@ test.describe("looks", () => {
   // A new device: the picker has not been seen.
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("the first run picker offers four looks, and high contrast has a dark mode", async ({ page }, info) => {
+  test("the first run picker offers four looks, and high contrast is its own switch on top of any look", async ({ page }, info) => {
     await page.setViewportSize(DESKTOP);
     await adultOnHome(page, info, "looks");
+    const html = page.locator("html");
+    // Kyoto Light is the default: light on the clean surface.
+    await expect(html).toHaveAttribute("data-theme", "light");
+    await expect(html).toHaveAttribute("data-surface", "clean");
     const dialog = page.getByTestId("look-dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("radio")).toHaveCount(4);
-    await dialog.getByTestId("look-contrast-dark").click();
-    const html = page.locator("html");
-    await expect(html).toHaveAttribute("data-contrast", "true");
+    await dialog.getByTestId("look-kyoto-obsidian").click();
     await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(html).toHaveAttribute("data-surface", "clean");
     await dialog.getByRole("button", { name: "Continue" }).click();
     await expect(dialog).toBeHidden();
-    // The sun and moon still switch light and dark while high contrast is on.
+    // The sun and moon switch light and dark and keep the surface.
     await page.getByRole("button", { name: "Switch to light mode" }).first().click();
     await expect(html).toHaveAttribute("data-theme", "light");
-    await expect(html).toHaveAttribute("data-contrast", "true");
+    await expect(html).toHaveAttribute("data-surface", "clean");
     await page.reload();
     await expect(page.getByTestId("look-dialog")).toBeHidden();
-    // Settings shows the same four, with high contrast light picked.
+    // Settings shows the same four, with Kyoto Light picked; Paper is the textured light look.
     await page.goto("/settings");
-    await expect(page.getByTestId("look-contrast-light")).toHaveAttribute("aria-checked", "true");
-    await page.getByTestId("look-warm-light").click();
+    await expect(page.getByTestId("look-kyoto-light")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("look-paper").click();
+    await expect(html).toHaveAttribute("data-surface", "textured");
+    // High contrast layers on top of the look, light or dark.
+    await page.getByRole("switch", { name: "High contrast" }).check();
+    await expect(html).toHaveAttribute("data-contrast", "true");
+    await page.getByTestId("look-linen").click();
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(html).toHaveAttribute("data-contrast", "true");
+    await page.getByRole("switch", { name: "High contrast" }).uncheck();
     await expect(html).toHaveAttribute("data-contrast", "false");
   });
 });

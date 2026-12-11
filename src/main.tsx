@@ -4,11 +4,14 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { BrowserRouter } from "react-router";
 import App from "./App";
-import { getThemeMode } from "./theme";
+import { getSurface, getThemeMode } from "./theme";
+import { startMotion } from "./motion";
 import { startErrorTracking } from "./observability";
 import "./styles/app.css";
 
 document.documentElement.dataset.theme = getThemeMode();
+document.documentElement.dataset.surface = getSurface();
+startMotion();
 void startErrorTracking();
 
 const url = import.meta.env.VITE_CONVEX_URL as string | undefined;

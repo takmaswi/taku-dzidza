@@ -1,10 +1,15 @@
 import { useId, useSyncExternalStore } from "react";
 import { copy } from "../copy/en";
-import { getThemeMode, onThemeChange, setThemeMode, type ThemeMode } from "../theme";
+import { getSurface, getThemeMode, onThemeChange, setThemeMode, type Surface, type ThemeMode } from "../theme";
 
 /** The learner's light or dark choice. Light unless they switch. */
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore(onThemeChange, getThemeMode, () => "light");
+}
+
+/** The learner's surface: clean (Kyoto) unless they pick Paper or Linen. */
+export function useSurface(): Surface {
+  return useSyncExternalStore(onThemeChange, getSurface, () => "clean");
 }
 
 /**

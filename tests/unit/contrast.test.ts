@@ -88,6 +88,54 @@ const DARK: [string, string][] = [
   ["d-text", "d-page"],
 ];
 
+/** Kyoto Light (data-surface="clean"): sumi and soft text on porcelain and mist, the Ultramarine button and tints, the tiles. */
+const KYOTO_LIGHT: [string, string][] = [
+  ["k-sumi", "k-canvas"],
+  ["k-sumi", "k-mist"],
+  ["k-soft", "k-canvas"],
+  ["k-soft", "k-mist"],
+  ["white", "k-ultra"],
+  ["k-ultra", "k-canvas"],
+  ["k-ultra", "k-mist"],
+  ["k-ultra-ink", "k-canvas"],
+  ["k-ultra-ink", "k-mist"],
+  ["k-ultra-ink", "k-ultra-tint"],
+  ["k-sumi", "k-ultra-tint"],
+  ["k-sumi", "k-honey"],
+  ["k-sumi", "k-matcha"],
+  ["k-sumi", "k-coral"],
+  ["white", "k-sumi"],
+  ["white", "k-stack"],
+  ["k-honey", "k-sumi"],
+  ["msasa", "k-canvas"],
+  ["sage", "k-canvas"],
+];
+
+/** Kyoto Obsidian: white and soft text on carbon and graphite, cobalt text, the honey button, the tiles. */
+const OBSIDIAN: [string, string][] = [
+  ["o-text", "o-canvas"],
+  ["o-text", "o-surface"],
+  ["o-text", "o-raised"],
+  ["o-text", "o-stack"],
+  ["o-text", "o-tile"],
+  ["o-text", "o-active"],
+  ["o-soft", "o-canvas"],
+  ["o-soft", "o-surface"],
+  ["o-soft", "o-raised"],
+  ["o-soft", "o-stack"],
+  ["o-cobalt-text", "o-canvas"],
+  ["o-cobalt-text", "o-surface"],
+  ["o-cobalt-text", "o-raised"],
+  ["o-active-text", "o-active"],
+  ["o-active-num", "o-active"],
+  ["o-weak-text", "o-weak"],
+  ["o-mint", "o-weak"],
+  ["o-mint", "o-raised"],
+  ["o-canvas", "k-honey"],
+  ["o-canvas", "o-mint"],
+  ["d-danger", "o-raised"],
+];
+
 /** High contrast dark, where AAA (7) is the bar for text. */
 const HC_DARK: [string, string][] = [
   ["hc-text", "hc-page"],
@@ -107,6 +155,25 @@ describe("contrast", () => {
       expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  for (const [fg, bg] of KYOTO_LIGHT) {
+    test(`Kyoto Light: ${fg} on ${bg} is at least 4.5`, () => {
+      expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  for (const [fg, bg] of OBSIDIAN) {
+    test(`Kyoto Obsidian: ${fg} on ${bg} is at least 4.5`, () => {
+      expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  test("the Kyoto pairs kept off text really fail AA", () => {
+    // Why soft text is #626977, coral carries sumi text, and Obsidian buttons are honey rather than cobalt.
+    expect(ratio("#6b7280", token("k-mist"))).toBeLessThan(4.5);
+    expect(ratio(token("white"), token("k-coral"))).toBeLessThan(4.5);
+    expect(ratio(token("white"), token("o-cobalt"))).toBeLessThan(4.5);
+  });
 
   for (const [fg, bg] of HC_DARK) {
     test(`high contrast: ${fg} on ${bg} is at least 7`, () => {

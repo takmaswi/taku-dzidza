@@ -4,7 +4,10 @@
  * section 4). Dark is opt in only, set by the learner (data-theme="dark"),
  * in both looks, warm and high contrast (data-contrast="true"),
  * never by the phone or computer setting. Neither mode uses brown surfaces
- * or brown text. No blue or cool tone anywhere (tests/unit/palette.test.ts). Every
+ * or brown text. The warm looks (Paper and Linen, data-surface="textured")
+ * have no blue or cool tone; the Kyoto looks (data-surface="clean", the
+ * default) add Ultramarine, Cobalt and Matcha, defined only in this file and
+ * allowed by name in tests/unit/palette.test.ts. Every
  * text and background pair in use is checked in tests/unit/contrast.test.ts,
  * which reads the hex values from this file. Honey is a fill only, never
  * text. Suffix amber is for the logo and line marks, never body text.
@@ -54,6 +57,44 @@
   --hc-danger: #ffb4a3;
   --hc-ok: #cfe3b8;
 
+  /* Kyoto Light (docs/KYOTO_UI_HANDOFF.md): porcelain, cool mist, sumi navy, Ultramarine, Warm Honey, Soft Matcha. */
+  --k-canvas: #ffffff;
+  --k-mist: #f4f6f9;
+  --k-sumi: #101420;
+  --k-stack: #1c2336;
+  /* Soft text: the handoff's grey is 4.47 to 1 on mist, under AA, so a touch deeper (tests/unit/contrast.test.ts). */
+  --k-soft: #626977;
+  --k-ultra: #3a5bff;
+  --k-ultra-tint: #dce5ff;
+  --k-ultra-ink: #1d35b5;
+  --k-honey: #f5c04e;
+  --k-matcha: #d2eed9;
+  /* Coral is a fill with sumi text: white on it is 2.8 to 1. */
+  --k-coral: #ff6b4a;
+  --k-hairline: rgb(16 20 32 / 0.08);
+  --k-cloud: 0 12px 32px -12px rgb(16 20 32 / 0.1), 0 2px 6px -1px rgb(16 20 32 / 0.04);
+  --k-cloud-lift: 0 22px 48px -16px rgb(16 20 32 / 0.18), 0 4px 12px -2px rgb(16 20 32 / 0.06);
+
+  /* Kyoto Obsidian: OLED carbon, graphite cards with specular hairlines, Cobalt, Warm Honey, Mint. */
+  --o-canvas: #07080a;
+  --o-surface: #111216;
+  --o-raised: #181a20;
+  --o-stack: #21242c;
+  --o-text: #ffffff;
+  --o-soft: #9ca3af;
+  --o-cobalt: #4d73ff;
+  --o-cobalt-tint: rgb(77 115 255 / 0.2);
+  --o-cobalt-text: #93b0ff;
+  --o-mint: #4fe3b5;
+  --o-tile: #14161b;
+  --o-active: #151d38;
+  --o-active-text: #dce5ff;
+  --o-active-num: #7da0ff;
+  --o-weak: #102620;
+  --o-weak-text: #a7f3d0;
+  --o-bar: #283254;
+  --o-hairline: rgb(255 255 255 / 0.09);
+
   --text: var(--ink);
   --text-soft: var(--grey);
   --heading: var(--ink);
@@ -98,6 +139,9 @@
   --muted-text: var(--grey);
 
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Display: headings and big numbers in the Kyoto looks, light 300 against heavy 800. */
+  --display: "Plus Jakarta Sans", var(--font);
+  --display-tracking: -0.03em;
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --radius: 20px;
   --radius-sm: 14px;
@@ -112,6 +156,12 @@
   --shadow-raised: none;
   --shadow-lift: none;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Tactile spring for hover and press (src/styles/motion.css). */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The border on panels; the Kyoto Light look is borderless and lets the cloud shadow carry the edge. */
+  --edge: var(--line);
+  /* How the artwork in public/art/kyoto/ meets the page: multiply on light, screen on dark. */
+  --art-blend: multiply;
   --speed: 1;
 
   --rail: 76px;
@@ -120,6 +170,47 @@
   --sources-folded: 56px;
   --tools: 340px;
   --reading: 720px;
+}
+
+/* Kyoto Light, the default look in the signed in app: crisp porcelain, borderless cloud depth. */
+:root[data-shell="app"][data-surface="clean"]:not([data-theme="dark"]):not([data-contrast="true"]) {
+  --text: var(--k-sumi);
+  --text-soft: var(--k-soft);
+  --heading: var(--k-sumi);
+  --on-tint: var(--k-sumi);
+  --accent-text: var(--k-ultra-ink);
+  --tint: var(--k-ultra-tint);
+  --honey: var(--k-honey);
+  --panel: var(--k-mist);
+  --raised: var(--k-canvas);
+  --sunken: var(--k-mist);
+  --line: var(--k-hairline);
+  --line-strong: rgb(16 20 32 / 0.16);
+  --edge: transparent;
+  --primary: var(--k-ultra);
+  --on-primary: var(--white);
+  --dark-fill: var(--k-sumi);
+  --on-dark: var(--white);
+  --pick: var(--k-ultra-tint);
+  --pick-line: var(--k-ultra);
+  --pick-fill: var(--k-ultra-tint);
+  --pick-soft: var(--k-ultra-ink);
+  --bubble: var(--k-sumi);
+  --on-bubble: var(--white);
+  --mark-line: var(--k-honey);
+  --topbar: rgb(255 255 255 / 0.82);
+  --scrim: rgb(16 20 32 / 0.42);
+  --hover: rgb(16 20 32 / 0.05);
+  --page-bg: var(--k-canvas);
+  --panel-fill: var(--k-canvas);
+  --card-edge: 0 0 0 0 transparent;
+  --muted-fill: var(--k-mist);
+  --muted-line: var(--k-mist);
+  --muted-text: var(--k-soft);
+  --shadow-panel: var(--k-cloud);
+  --shadow-raised: var(--k-cloud);
+  --shadow-lift: var(--k-cloud-lift);
+  --art-blend: multiply;
 }
 
 /* Dark mode in the signed in app, only when the learner turns it on. Public pages stay light. */
@@ -159,6 +250,54 @@
   --shadow-raised: none;
   --shadow-lift: none;
 }
+
+/* Kyoto Obsidian: the dark look on the clean surface. Pitch black OLED carbon, graphite cards with crisp hairlines. */
+:root[data-theme="dark"][data-shell="app"][data-surface="clean"]:not([data-contrast="true"]) {
+  color-scheme: dark;
+  --text: var(--o-text);
+  --text-soft: var(--o-soft);
+  --heading: var(--o-text);
+  --accent-text: var(--o-cobalt-text);
+  --tint: var(--o-active);
+  --on-tint: var(--o-active-text);
+  --honey: var(--k-honey);
+  --panel: var(--o-surface);
+  --raised: var(--o-raised);
+  --sunken: var(--o-canvas);
+  --line: var(--o-hairline);
+  --line-strong: rgb(255 255 255 / 0.18);
+  --edge: var(--o-hairline);
+  /* Primary actions are Warm Honey with carbon text: white on Cobalt is under AA (4 to 1). Cobalt marks what is active. */
+  --primary: var(--k-honey);
+  --on-primary: var(--o-canvas);
+  --dark-fill: var(--o-stack);
+  --on-dark: var(--o-text);
+  --pick: var(--o-active);
+  --pick-line: var(--o-cobalt);
+  --pick-fill: var(--o-active);
+  --pick-soft: var(--o-active-text);
+  --bubble: var(--o-stack);
+  --on-bubble: var(--o-text);
+  --danger: var(--d-danger);
+  --ok: var(--o-mint);
+  --mark-line: var(--k-honey);
+  --topbar: rgb(7 8 10 / 0.82);
+  --scrim: rgb(0 0 0 / 0.6);
+  --hover: rgb(255 255 255 / 0.06);
+  --page-bg: var(--o-canvas);
+  --panel-fill: var(--o-raised);
+  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --muted-fill: var(--o-raised);
+  --muted-line: var(--o-hairline);
+  --muted-text: var(--o-soft);
+  --shadow-panel: none;
+  --shadow-raised: none;
+  --shadow-lift: 0 24px 48px -16px rgb(0 0 0 / 0.7), 0 0 0 1px var(--o-hairline);
+  --art-blend: screen;
+}
+
+/* Linen and high contrast dark keep the artwork readable on their dark pages too. */
+:root[data-theme="dark"][data-shell="app"] { --art-blend: screen; }
 
 :root[data-dyslexia="true"] {
   --letter: 0.05em;
