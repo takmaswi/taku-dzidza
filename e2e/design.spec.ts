@@ -103,7 +103,7 @@ test("the sky on Home is hero size beside the greeting on a computer, and small 
   await adultOnHome(page, info, "sky");
   const sky = page.locator(".home-sky .object-art");
   const greeting = page.locator(".home-head h1");
-  const composer = page.locator(".home-hero .composer");
+  const composer = page.locator(".home-ask .composer");
   await expect(sky).toBeVisible();
   let [s, g] = [await sky.boundingBox(), await greeting.boundingBox()];
   expect(s!.width).toBeGreaterThanOrEqual(160);
