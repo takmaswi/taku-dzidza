@@ -35,6 +35,8 @@ export function enterHintFor(el: HTMLElement): string {
 const PHONE = "(max-width: 899px)";
 /** How long a phone keyboard takes to slide up before the field is brought into view. */
 const KEYBOARD_MS = 320;
+/** How long after a field loses focus the dock comes back: long enough for the tap that moved focus to land. */
+const DOCK_BACK_MS = 250;
 
 /**
  * Phone keyboard (docs/FIX_ROUND_2.md section 4). While a text field has
@@ -50,6 +52,7 @@ export function useTyping(): void {
     const phone = window.matchMedia(PHONE);
     let field: HTMLElement | null = null;
     let timer: number | undefined;
+    let back: number | undefined;
 
     const centre = () => {
       window.clearTimeout(timer);
@@ -67,7 +70,11 @@ export function useTyping(): void {
     const onOut = (e: FocusEvent) => {
       if (isTextField(e.relatedTarget)) return;
       field = null;
-      delete root.dataset.typing;
+      // The dock takes room in the page, so it comes back once the tap that moved focus has landed, as the keyboard slides away.
+      window.clearTimeout(back);
+      back = window.setTimeout(() => {
+        if (!isTextField(document.activeElement)) delete root.dataset.typing;
+      }, DOCK_BACK_MS);
     };
     const onResize = () => {
       if (field !== null) centre();
@@ -89,6 +96,7 @@ export function useTyping(): void {
     window.visualViewport?.addEventListener("resize", onResize);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(back);
       document.removeEventListener("focusin", onIn);
       document.removeEventListener("focusout", onOut);
       document.removeEventListener("keydown", onKey);
