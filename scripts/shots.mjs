@@ -16,6 +16,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+/* global document, window, getComputedStyle, innerHeight, innerWidth, requestAnimationFrame, MutationObserver -- used inside page.evaluate, which runs in the browser */
 import { chromium } from "@playwright/test";
 import { requireLocalDeployment } from "./lib/convex-target.mjs";
 import { convexDevEnv } from "./lib/local-backend.mjs";
