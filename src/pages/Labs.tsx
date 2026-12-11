@@ -93,7 +93,7 @@ function LabPreviewThumb({ slug }: { slug: LabSlug }) {
 }
 
 export default function Labs() {
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const [filter, setFilter] = useState<"all" | LabSubject>("all");
   const [progress, setProgress] = useState(() => loadLabProgress());
   // Signed in, the hub follows the learner's look (docs/UI_RESCUE_PLAN.md section 6); the public hub is light.
@@ -189,6 +189,9 @@ export default function Labs() {
       </main>
     </>
   );
+
+  // Until sign in is known, show nothing rather than the light public hub flashing before the learner's look.
+  if (isLoading) return null;
 
   if (isAuthenticated) {
     return (

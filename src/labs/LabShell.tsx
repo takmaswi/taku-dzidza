@@ -34,8 +34,8 @@ interface LabShellProps {
 }
 
 /**
- * Shared Dark Studio Workbench shell for every Virtual Lab:
- * - Defaults to Dark Studio (warm charcoal + honey/cream/sage) with a 1 tap Light/Dark toggle.
+ * Shared workbench shell for every Virtual Lab:
+ * - Signed in, it follows the learner's look and theme toggle; the public lab is light.
  * - Left: interactive stage + tabular numeric telemetry strip.
  * - Right: optional Predict first -> What this shows -> Try this -> controls -> 3 step Challenge loop.
  */
@@ -53,7 +53,7 @@ export function LabShell({
   onReset,
   onChallengeChange,
 }: LabShellProps) {
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const l = copy.labs;
   // Opened from a chat, a notebook or Progress: closing the lab goes back there. Only paths inside the app count.
   const [params] = useSearchParams();
@@ -70,6 +70,8 @@ export function LabShell({
   const [result, setResult] = useState<"idle" | "ok" | "miss">("idle");
   const [solved, setSolved] = useState<Set<string>>(() => new Set(loadLabProgress()[slug] ?? []));
   const [doneAll, setDoneAll] = useState(false);
+  // Confetti plays once, at the moment the last challenge is done, not each time the finished tab is reopened.
+  const [cheer, setCheer] = useState(false);
 
   // Optional Predict before you touch state
   const [predictSkipped, setPredictSkipped] = useState(false);
@@ -87,6 +89,7 @@ export function LabShell({
 
   const switchTab = (next: "explore" | "challenge") => {
     setTab(next);
+    setCheer(false);
     setResult("idle");
     setShowHint(false);
   };
@@ -112,6 +115,7 @@ export function LabShell({
       setIdx(idx + 1);
     } else {
       setDoneAll(true);
+      setCheer(true);
     }
   };
 
@@ -256,7 +260,7 @@ export function LabShell({
                 <CheckCircle2 size={16} aria-hidden="true" style={{ verticalAlign: "-3px", marginRight: "6px" }} />
                 {l.completedTitle}
               </strong>
-              <Confetti />
+              {cheer && <Confetti />}
               <p>{l.completedLine}</p>
             </div>
             <div className="actions">
@@ -364,6 +368,9 @@ export function LabShell({
       </aside>
     </div>
   );
+
+  // Until sign in is known, show nothing rather than the light public lab flashing before the learner's look.
+  if (isLoading) return null;
 
   return (
     <div className="lab-studio" data-lab-theme={labTheme} data-testid="lab-studio">
