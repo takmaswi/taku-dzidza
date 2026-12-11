@@ -31,6 +31,12 @@ import { AttachButton, AttachTray, SentAttachments } from "../components/Attach"
 import { isPlanText, PlanNudge } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
 import { LabPill } from "../labs/LabPill";
+import { m } from "motion/react";
+import { StarterCards } from "./chat/StarterCards";
+
+/** How long each example question shows in the empty chat's placeholder. */
+const PLACEHOLDER_MS = 3200;
+const GLIDE = { type: "tween", duration: 0.42, ease: [0.23, 1, 0.32, 1] } as const;
 
 /** Replies this old that never finished have lost their server, so the dots stop. */
 const STUCK_MS = 3 * 60 * 1000;
@@ -112,6 +118,16 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
   const starters = personal === null ? copy.home.starters[profile.studyingFor ?? "olevel"] : personal.suggestions.flatMap((s) => (s.ask === null ? [] : [s.ask]));
   const last = messages[messages.length - 1];
   const empty = id === undefined && messages.length === 0 && pending === null;
+  // The empty chat's placeholder cycles through the starter questions below it, until the learner types.
+  const [shown, setShown] = useState(0);
+  const cycling = empty && message === "" && starters.length > 0;
+  useEffect(() => {
+    if (!cycling) return;
+    const timer = window.setInterval(() => setShown((n) => n + 1), PLACEHOLDER_MS);
+    return () => window.clearInterval(timer);
+  }, [cycling]);
+  const turn = shown % (starters.length + 1);
+  const placeholder = cycling && turn > 0 ? t.tryThis(prettyPlain(starters[turn - 1])) : t.placeholder;
   const latestTaku = messages.findLastIndex((m) => m.role !== "learner");
   // The reply Taku is still writing, if any: the Stop button ends it.
   const writing = messages.find((m) => m.role === "taku" && m.streaming === true);
@@ -206,19 +222,14 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
           </Sheet>
         )}
         <section className="ws-center">
-          <div className="chat-pane">
+          <div className={`chat-pane${empty ? " is-empty" : ""}`}>
             <Thread follow={`${messages.length}:${last?.text.length ?? 0}:${last?.parts?.length ?? 0}:${pending ?? ""}`} testId="chat-thread" pin={!empty}>
               {empty && (
-                <div className="chat-empty rise">
+                <div className="chat-empty">
+                  <BrandMark className="chat-empty-mark" />
                   <h2>{t.emptyTitle}</h2>
                   <p className="lead soft">{t.emptyBody}</p>
-                  <div className="chips">
-                    {starters.map((s) => (
-                      <button key={s} type="button" className="chip" onClick={() => void submit(s)}>
-                        <Sparkles size={14} aria-hidden="true" /> {prettyPlain(s)}
-                      </button>
-                    ))}
-                  </div>
+                  <StarterCards starters={starters} onPick={(s) => void submit(s)} disabled={pending !== null} />
                 </div>
               )}
               {messages.map((m, i) => {
@@ -264,13 +275,14 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                 </>
               )}
             </Thread>
-            <div className="dock">
+            {/* The question box sits under the welcome until the first message, then glides to the bottom. */}
+            <m.div className="dock" layout="position" transition={GLIDE}>
               <StudyBar mode={studyMode} onMode={setStudyMode} score={testScore(messages)} calm={calmTests(profile)} />
               <PickedChips picked={picked} onRemove={(nb) => changePicked(pickedIds.filter((p) => p !== nb))} />
               <Composer
                 id="chat-input"
                 label={t.placeholder}
-                placeholder={t.placeholder}
+                placeholder={placeholder}
                 value={message}
                 onChange={setMessage}
                 onSend={() => void submit(message, true)}
@@ -292,7 +304,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                   {error ?? files.problem}
                 </p>
               )}
-            </div>
+            </m.div>
           </div>
         </section>
         {picking && <NotebookPickerSheet picked={pickedIds} onChange={changePicked} onClose={() => setPicking(false)} />}

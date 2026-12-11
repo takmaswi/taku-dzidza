@@ -46,7 +46,7 @@ test("no image sits inside an arch, a circle or a box frame", async ({ page }, i
   expect(await framedImages(page)).toEqual([]);
 
   await page.goto("/chat");
-  await expect(page.getByRole("heading", { name: "Ask anything you are studying" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we working on?" })).toBeVisible();
   expect(await framedImages(page)).toEqual([]);
 
   await page.goto("/");
@@ -82,7 +82,7 @@ test("no person is drawn anywhere in the signed in app in the Paper look", async
   expect(await peopleInApp(page)).toEqual([]);
 
   for (const [path, heading] of [
-    ["/chat", "Ask anything you are studying"],
+    ["/chat", "What are we working on?"],
     ["/notebooks", "Notebooks"],
     ["/settings", "Settings"],
   ] as const) {

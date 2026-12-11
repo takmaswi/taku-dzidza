@@ -10,6 +10,7 @@ import { useDepth } from "./studySession";
 import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { copy } from "../copy/en";
 import { Menu, MenuChoice, Sheet } from "./ui";
+import { Beam } from "./motion/Beam";
 
 export type AnswerMode = "answer" | "guide";
 export type SourceMode = "only_mine" | "mine_plus";
@@ -95,6 +96,9 @@ export function Composer({
   const t = copy.composer;
   const area = useRef<HTMLTextAreaElement>(null);
   const [options, setOptions] = useState<null | "style" | "depth">(null);
+  // Each time the question box gains focus from outside, a honey and Ultramarine light runs once round its edge,
+  // then the steady focus ring stays (src/styles/motion.css, .beam).
+  const [glow, setGlow] = useState(0);
   const [savedDepth, setDepth] = useDepth();
   const plan = useQuery(api.plans.gate.status, guest === undefined ? {} : "skip");
   const depth = guest === undefined ? savedDepth : "fast";
@@ -153,12 +157,16 @@ export function Composer({
     <form
       className="composer"
       onSubmit={submit}
+      onFocus={(e) => {
+        if (e.target instanceof HTMLTextAreaElement && !e.currentTarget.contains(e.relatedTarget as Node | null)) setGlow((n) => n + 1);
+      }}
       onPointerDown={(e) => {
         // A tap on a chip, a menu choice or send keeps focus where it is. Moving it would bring the
         // tab bar and keyboard back mid tap, the box would jump, and the tap would miss.
         if (!(e.target instanceof HTMLTextAreaElement) && e.currentTarget.contains(e.target as Node)) e.preventDefault();
       }}
     >
+      {glow > 0 && <Beam key={glow} on />}
       {tray}
       <label htmlFor={id} className="sr-only">
         {label}

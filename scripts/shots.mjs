@@ -439,6 +439,45 @@ async function buildCrashPlan(page) {
   await page.getByText("Your crash plan").first().waitFor({ timeout: 120_000 });
 }
 
+/** Ask Taku (docs/UI_RESCUE_PLAN.md section 5): the welcome, the focus beam, send when ready, and the box gliding down. */
+async function askStates(page, look) {
+  const dir = join(out, "ask");
+  const file = (n) => `${n}-${look.name}-1366.png`;
+  await page.goto(`${base}/chat`);
+  const box = page.locator("#chat-input");
+  await box.waitFor();
+  await page.waitForTimeout(900);
+  await shoot(page, dir, file("welcome"));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
+  await box.focus();
+  await page.waitForTimeout(3000);
+  await shoot(page, dir, file("focus-beam"));
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+  await box.fill("Explain osmosis simply");
+  await page.waitForTimeout(400);
+  await shoot(page, dir, file("send-ready"));
+  await page.evaluate(() => {
+    const tops = [];
+    window.__dockTops = tops;
+    const t0 = performance.now();
+    const tick = () => {
+      const dock = document.querySelector(".chat-pane .dock");
+      if (dock) tops.push(Math.round(dock.getBoundingClientRect().top));
+      if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await box.press("Enter");
+  await page.waitForTimeout(1300);
+  const tops = await page.evaluate(() => [...new Set(window.__dockTops)]);
+  console.log(`  ask box tops while the first message goes: ${tops.join(" ")}`);
+  await page.getByText("partially permeable membrane").last().waitFor();
+  await page.waitForTimeout(800);
+  await shoot(page, dir, file("answered"));
+}
+
 async function run() {
   const browser = await chromium.launch();
   try {
@@ -486,6 +525,13 @@ async function run() {
               console.log(`  today failed: ${String(e).split("\n")[0]}`);
               await shoot(page, join(out, "today"), `error-${look.name}.png`).catch(() => undefined);
             }
+          }
+          if (vp.name === "1366" && onlyPages !== null && onlyPages.has("ask")) {
+            const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());
+            await askStates(page, look).catch(async (e) => {
+              console.log(`  ask failed: ${String(e).split("\n")[0]}`);
+              await shoot(page, join(out, "ask"), `error-${look.name}.png`).catch(() => undefined);
+            });
           }
           if (vp.name === "1366" && onlyPages !== null && onlyPages.has("fold")) {
             const page = contexts.main.pages()[0] ?? (await contexts.main.newPage());

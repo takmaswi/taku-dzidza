@@ -710,9 +710,11 @@ export const copy = {
     examAdded: "Added to Progress",
     title: "Ask Taku",
     newChat: "New chat",
-    emptyTitle: "Ask anything you are studying",
+    emptyTitle: "What are we working on?",
     emptyBody: "Taku explains from general knowledge here. For answers from your own notes, with the page shown, tap Use my notebooks.",
     placeholder: "Message Taku",
+    /** The empty chat's placeholder cycles through the real starter questions below it. */
+    tryThis: (question: string) => `Try: ${question}`,
     send: "Send",
     thinking: "Taku is thinking",
     you: "You",

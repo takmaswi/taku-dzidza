@@ -182,6 +182,9 @@
   --beam-tail: var(--k-ultra);
   --orbit-cobalt: var(--k-ultra);
   --sparkle-mint: var(--o-mint);
+  /* The send button once there is text (src/styles/workspace.css): Ultramarine in Daylight, Cobalt in Obsidian. */
+  --send-ready: var(--k-ultra);
+  --send-ready-text: var(--white);
   /* The border on panels and cards. Every look keeps a visible edge or a fill unlike the page (tests/unit/edges.test.ts). */
   --edge: var(--line);
   /* Keyboard focus and the outline of text fields: both at 3:1 or more in every look (WCAG 1.4.11). */
@@ -316,6 +319,8 @@
   --spotlight: rgb(245 192 78 / 0.08);
   --beam-tail: var(--o-cobalt);
   --orbit-cobalt: var(--o-cobalt);
+  --send-ready: var(--o-cobalt);
+  --send-ready-text: var(--o-canvas);
   color-scheme: dark;
   --field-line: var(--linen-field-line);
   --text: var(--d-text);

@@ -55,7 +55,7 @@
 }
 
 /* The beam's host holds it: a pill or card with a beam inside is the box the light runs round. */
-:is(.pill, .lift):has(> .beam) { position: relative; }
+:is(.pill, .lift, .composer):has(> .beam) { position: relative; }
 
 /* ---------- Sliding active pill (src/components/motion/SlidingPill.tsx) ---------- */
 .slide-pill { position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: var(--nav-active-bg); box-shadow: var(--nav-ring); }
@@ -142,9 +142,15 @@
 
   /* Thinking: three honey dots breathing. */
   :root:not([data-motion="off"]) .typing span { animation: breathe 1.3s ease-in-out infinite; }
+  :root:not([data-motion="off"]) .typing span:nth-child(2) { animation-delay: 0.18s; }
+  :root:not([data-motion="off"]) .typing span:nth-child(3) { animation-delay: 0.36s; }
 
-  /* New messages fade in and rise 6px. */
-  :root:not([data-motion="off"]) .msg-in { animation: msg-in 240ms var(--ease-out) backwards; }
+  /* New messages fade in and rise 6px; the Open in Virtual Lab pill slides in under a finished answer. */
+  :root:not([data-motion="off"]) :is(.msg-in, .thread .msg.rise) { animation: msg-in 240ms var(--ease-out) backwards; }
+  :root:not([data-motion="off"]) .answer-actions .lab-pill { animation: pill-in 300ms 120ms var(--ease-out) backwards; }
+
+  /* Send, the moment there is text: the arrow nudges up once. */
+  :root:not([data-motion="off"]) .composer .send:not(:disabled) svg { animation: nudge 320ms var(--ease-out); }
 }
 
 /* Light and dark: a circle opens from the sun and moon button (src/theme.ts). clip-path is the one property here that is not transform
@@ -166,4 +172,6 @@
 @keyframes badge-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
 @keyframes breathe { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
 @keyframes msg-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pill-in { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes nudge { 0% { transform: translateY(4px); opacity: 0.5; } 60% { transform: translateY(-2px); opacity: 1; } 100% { transform: none; } }
 @keyframes look-circle { from { clip-path: circle(0 at var(--look-x, 50%) var(--look-y, 50%)); } to { clip-path: circle(150vmax at var(--look-x, 50%) var(--look-y, 50%)); } }

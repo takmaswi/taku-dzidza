@@ -68,7 +68,7 @@ test("phone notebook: all three chips on one row, no tab bar, and the chat takes
 
   // Ask Taku has no tab bar either, and its empty state has no object: the heading sits just under the top bar.
   await page.goto("/chat");
-  const heading = page.getByRole("heading", { name: "Ask anything you are studying" });
+  const heading = page.getByRole("heading", { name: "What are we working on?" });
   await expect(heading).toBeVisible();
   await expect(page.locator("nav.tabbar")).toHaveCount(0);
   await expect(page.locator(".chat-empty .object-art")).toHaveCount(0);

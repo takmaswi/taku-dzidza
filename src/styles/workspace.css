@@ -145,10 +145,8 @@
 @media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
 :root[data-motion="off"] .stage { animation: none; }
 .typing { display: inline-flex; gap: 5px; padding: 0.4rem 0; }
-.typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-soft); animation: blink 1.2s infinite; }
-.typing span:nth-child(2) { animation-delay: 0.15s; }
-.typing span:nth-child(3) { animation-delay: 0.3s; }
-@keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+/* Thinking: three honey dots that breathe, inside the motion gate (src/styles/motion.css). Still, they simply sit there. */
+.typing span { width: 8px; height: 8px; border-radius: 50%; background: var(--honey); }
 
 /* ---------- The question box ---------- */
 .composer {
@@ -290,6 +288,8 @@
 
 /* Ask Taku with notebooks picked (Step 8): the picked ones above the question box, each removable. */
 .chip-menu .chip.chip-on { background: var(--tint); color: var(--on-tint); }
+/* Use my notebooks, while notebooks are on: the chip fills honey. */
+:root:not([data-contrast="true"]) .chip-menu .chip.chip-on { background: var(--honey); border-color: var(--honey); color: var(--ink); }
 .picked-chips { list-style: none; margin: 0 0 0.4rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .picked-chip { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; padding: 0.15rem 0.2rem 0.15rem 0.6rem; border-radius: 999px; background: var(--tint); color: var(--on-tint); font-size: 0.82rem; font-weight: 600; }
 .picked-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
@@ -366,3 +366,32 @@
 /* Stop, while Taku is writing: the same place as send, solid so it is easy to find. */
 .send.stop { background: var(--ink); color: #fff; }
 :root[data-theme="dark"] .send.stop { background: var(--honey); color: var(--ink); }
+
+/* ---------- Ask Taku, empty (docs/UI_RESCUE_PLAN.md section 5): a centred welcome with the question box under it ---------- */
+.chat-empty-mark { width: 44px; height: 44px; }
+.chat-empty .starter-cards { width: 100%; }
+:root[data-surface="clean"]:not([data-contrast="true"]) .chat-empty h2 {
+  font-family: var(--display); font-weight: 800; letter-spacing: var(--display-tracking); font-size: clamp(1.6rem, 1.15rem + 1.5vw, 2.3rem); line-height: 1.08;
+}
+/* Wide screens: the welcome and the question box sit together in the middle; the first message sends the box to the bottom. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .chat-pane.is-empty { justify-content: center; padding-bottom: 7vh; }
+  .chat-pane.is-empty .thread-wrap { flex: none; }
+  .chat-pane.is-empty .thread-scroll { position: static; overflow: visible; padding-bottom: 0.75rem; }
+  .chat-pane.is-empty .chat-empty { justify-items: center; text-align: center; }
+  .chat-pane.is-empty .chat-empty .lead { max-width: 52ch; }
+}
+/* The starter questions as small cards with a subject icon. */
+.starter-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; margin-top: 0.4rem; }
+@media (min-width: 640px) { .starter-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.starter-card {
+  display: flex; align-items: center; gap: 0.65rem; min-height: 52px; padding: 0.6rem 0.85rem 0.6rem 0.6rem; border-radius: 16px;
+  border: 1px solid var(--edge); background: var(--raised); color: var(--text); box-shadow: var(--shadow-raised);
+  font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer;
+}
+.starter-card:disabled { opacity: 0.6; cursor: default; }
+.starter-icon { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--on-tint); }
+/* Send, once there is something to send: Ultramarine in Daylight, Cobalt in Obsidian. */
+:root[data-surface="clean"]:not([data-contrast="true"]) .composer .send:not(:disabled) { background: var(--send-ready); color: var(--send-ready-text); }
+/* When the chips fill the row, send drops to the next line and stays on the right, where the thumb and the eye expect it. */
+.composer-bar > .send { margin-left: auto; }
