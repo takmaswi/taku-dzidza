@@ -17,8 +17,10 @@ const BANNED = [/#2b2d42/i, /#5c677d/i, /rgba?\(\s*43[\s,]+45[\s,]+66\b/, /rgba?
 const KYOTO_ALLOWED = new Set([
   // Daylight: sumi navy, peeking stack, mist, soft text, Ultramarine and its tint and ink, Soft Matcha.
   "101420", "1c2336", "f4f6f9", "626977", "3a5bff", "dce5ff", "1d35b5", "d2eed9",
+  // Daylight edges: the grey page, the card hairline, the secondary button line and the field outline.
+  "f6f7f9", "e4e7ec", "c5cad3", "8a909c",
   // Obsidian: carbon, surface, graphite, stack, soft text, Cobalt and its text, Mint, the tiles and the bar.
-  "07080a", "111216", "181a20", "21242c", "9ca3af", "4d73ff", "93b0ff", "4fe3b5", "14161b", "151d38", "7da0ff", "102620", "a7f3d0", "283254",
+  "07080a", "111216", "1a1d24", "21242c", "9ca3af", "4d73ff", "93b0ff", "4fe3b5", "14161b", "151d38", "7da0ff", "102620", "a7f3d0", "283254", "6b7280",
   // rgb() forms: sumi hairlines and cloud shadows, the cobalt tint, the carbon top bar.
   "16,20,32", "77,115,255", "7,8,10",
 ]);

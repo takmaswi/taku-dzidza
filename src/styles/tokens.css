@@ -72,13 +72,19 @@
   /* Coral is a fill with sumi text: white on it is 2.8 to 1. */
   --k-coral: #ff6b4a;
   --k-hairline: rgb(16 20 32 / 0.08);
+  /* Daylight edges (docs/UI_RESCUE_PLAN.md section 2): a soft grey page so white cards stand off it, a visible hairline,
+     a resting line for secondary buttons, and a field outline that reaches 3:1 on white (tests/unit/edges.test.ts). */
+  --k-page: #f6f7f9;
+  --k-line: #e4e7ec;
+  --k-button-line: #c5cad3;
+  --k-field-line: #8a909c;
   --k-cloud: 0 12px 32px -12px rgb(16 20 32 / 0.1), 0 2px 6px -1px rgb(16 20 32 / 0.04);
   --k-cloud-lift: 0 22px 48px -16px rgb(16 20 32 / 0.18), 0 4px 12px -2px rgb(16 20 32 / 0.06);
 
   /* Kyoto Obsidian: OLED carbon, graphite cards with specular hairlines, Cobalt, Warm Honey, Mint. */
   --o-canvas: #07080a;
   --o-surface: #111216;
-  --o-raised: #181a20;
+  --o-raised: #1a1d24;
   --o-stack: #21242c;
   --o-text: #ffffff;
   --o-soft: #9ca3af;
@@ -94,6 +100,12 @@
   --o-weak-text: #a7f3d0;
   --o-bar: #283254;
   --o-hairline: rgb(255 255 255 / 0.09);
+  /* Obsidian depth, from the reference mock: a deep drop and a one pixel highlight along the top edge. */
+  --o-surface-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.48), inset 0 1px 0 0 rgb(255 255 255 / 0.09);
+  --o-field-line: #6b7280;
+  /* Field outlines in the warm looks, at 3:1 on their fields: Paper on white card stock, Linen on its raised charcoal. */
+  --paper-field-line: #9a8a6c;
+  --linen-field-line: #857e73;
 
   --text: var(--ink);
   --text-soft: var(--grey);
@@ -158,8 +170,14 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Tactile spring for hover and press (src/styles/motion.css). */
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* The border on panels; the Kyoto Light look is borderless and lets the cloud shadow carry the edge. */
+  /* The border on panels and cards. Every look keeps a visible edge or a fill unlike the page (tests/unit/edges.test.ts). */
   --edge: var(--line);
+  /* Keyboard focus and the outline of text fields: both at 3:1 or more in every look (WCAG 1.4.11). */
+  --focus-ring: var(--text);
+  --field-line: var(--paper-field-line);
+  /* Secondary buttons: their resting line and the line on hover. */
+  --button-line: var(--line-strong);
+  --button-line-hover: var(--text);
   /* How the artwork in public/art/kyoto/ meets the page: multiply on light, screen on dark. */
   --art-blend: multiply;
 
@@ -215,10 +233,14 @@
   --honey: var(--k-honey);
   --panel: var(--k-mist);
   --raised: var(--k-canvas);
-  --sunken: var(--k-mist);
-  --line: var(--k-hairline);
-  --line-strong: rgb(16 20 32 / 0.16);
-  --edge: transparent;
+  --sunken: var(--k-page);
+  --line: var(--k-line);
+  --line-strong: var(--k-button-line);
+  --edge: var(--k-line);
+  --focus-ring: var(--k-ultra);
+  --field-line: var(--k-field-line);
+  --button-line: var(--k-button-line);
+  --button-line-hover: var(--k-ultra);
   --primary: var(--k-ultra);
   --on-primary: var(--white);
   --dark-fill: var(--k-sumi);
@@ -233,7 +255,7 @@
   --topbar: rgb(255 255 255 / 0.82);
   --scrim: rgb(16 20 32 / 0.42);
   --hover: rgb(16 20 32 / 0.05);
-  --page-bg: var(--k-canvas);
+  --page-bg: var(--k-page);
   --panel-fill: var(--k-canvas);
   --card-edge: 0 0 0 0 transparent;
   --muted-fill: var(--k-mist);
@@ -243,7 +265,7 @@
   --shadow-raised: var(--k-cloud);
   --shadow-lift: var(--k-cloud-lift);
   --art-blend: multiply;
-  --rail-bg: var(--k-mist);
+  --rail-bg: var(--k-canvas);
   --nav-active-bg: var(--k-sumi);
   --nav-active-text: var(--white);
   --dock-bg: var(--k-sumi);
@@ -251,7 +273,7 @@
   --dock-text-active: var(--white);
   --dock-active-bg: var(--k-honey);
   --dock-active-text: var(--k-sumi);
-  --tile-mist: var(--k-mist);
+  --tile-mist: var(--k-canvas);
   --tile-mist-text: var(--k-sumi);
   --tile-mist-num: var(--k-sumi);
   --tile-honey: var(--k-honey);
@@ -278,6 +300,7 @@
 /* Dark mode in the signed in app, only when the learner turns it on. Public pages stay light. */
 :root[data-theme="dark"][data-shell="app"]:not([data-contrast="true"]) {
   color-scheme: dark;
+  --field-line: var(--linen-field-line);
   --text: var(--d-text);
   --text-soft: var(--d-soft);
   --heading: var(--d-text);
@@ -329,6 +352,10 @@
   --line: var(--o-hairline);
   --line-strong: rgb(255 255 255 / 0.18);
   --edge: var(--o-hairline);
+  --focus-ring: var(--o-cobalt);
+  --field-line: var(--o-field-line);
+  --button-line: rgb(255 255 255 / 0.18);
+  --button-line-hover: var(--o-cobalt);
   /* Primary actions are Warm Honey with carbon text: white on Cobalt is under AA (4 to 1). Cobalt marks what is active. */
   --primary: var(--k-honey);
   --on-primary: var(--o-canvas);
@@ -348,13 +375,13 @@
   --hover: rgb(255 255 255 / 0.06);
   --page-bg: var(--o-canvas);
   --panel-fill: var(--o-raised);
-  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.09);
   --muted-fill: var(--o-raised);
   --muted-line: var(--o-hairline);
   --muted-text: var(--o-soft);
-  --shadow-panel: none;
-  --shadow-raised: none;
-  --shadow-lift: 0 24px 48px -16px rgb(0 0 0 / 0.7), 0 0 0 1px var(--o-hairline);
+  --shadow-panel: var(--o-surface-shadow);
+  --shadow-raised: var(--o-surface-shadow);
+  --shadow-lift: 0 24px 48px -16px rgb(0 0 0 / 0.7), inset 0 1px 0 0 rgb(255 255 255 / 0.12);
   --art-blend: screen;
   --rail-bg: var(--o-surface);
   --nav-active-bg: var(--o-active);
@@ -412,6 +439,10 @@
 
 :root[data-contrast="true"] {
   --text-soft: var(--ink);
+  --focus-ring: var(--ink);
+  --field-line: var(--ink);
+  --button-line: var(--ink);
+  --button-line-hover: var(--ink);
   --line: var(--ink);
   --line-strong: var(--ink);
   --panel: var(--white);
@@ -454,6 +485,10 @@
   --sunken: var(--hc-page);
   --line: var(--hc-text);
   --line-strong: var(--hc-text);
+  --focus-ring: var(--hc-accent);
+  --field-line: var(--hc-text);
+  --button-line: var(--hc-text);
+  --button-line-hover: var(--hc-accent);
   --primary: var(--hc-accent);
   --on-primary: var(--ink);
   --dark-fill: var(--hc-text);

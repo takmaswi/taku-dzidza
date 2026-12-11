@@ -53,7 +53,7 @@
 .queue-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .queue-tile {
   display: grid; grid-template-rows: auto 1fr auto; gap: 0.25rem; height: 100%; min-height: 118px; padding: 0.95rem 1.05rem 1rem;
-  border-radius: 22px; border: 1px solid transparent; background: var(--tile-bg); color: var(--tile-text); text-decoration: none;
+  border-radius: 22px; border: 1px solid var(--edge); background: var(--tile-bg); color: var(--tile-text); text-decoration: none; box-shadow: var(--shadow-raised);
   transition: transform calc(0.25s * var(--speed)) var(--ease), box-shadow 0.25s;
 }
 .queue-tile:hover { transform: translateY(calc(-3px * var(--speed))); box-shadow: var(--shadow-raised); }
@@ -97,7 +97,7 @@
 }
 
 /* ---------- Progress ---------- */
-.progress-stats > div[class*="tone-"] { background: var(--tile-bg); color: var(--tile-text); border-color: transparent; border-radius: 16px; padding: 0.7rem 0.85rem; }
+.progress-stats > div[class*="tone-"] { background: var(--tile-bg); color: var(--tile-text); border-color: var(--edge); border-radius: 16px; padding: 0.7rem 0.85rem; }
 .progress-stats > div[class*="tone-"] dt { color: var(--tile-text); }
 .progress-stats > div[class*="tone-"] dd { color: var(--tile-num); }
 :root[data-contrast="true"] .progress-stats > div[class*="tone-"] { border-color: var(--line); }

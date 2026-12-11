@@ -152,10 +152,11 @@
 
 /* ---------- The question box ---------- */
 .composer {
-  background: var(--raised); border: 1px solid var(--line); border-radius: 22px; padding: 0.55rem 0.55rem 0.5rem 0.9rem;
+  background: var(--raised); border: 1px solid var(--edge); border-radius: 22px; padding: 0.55rem 0.55rem 0.5rem 0.9rem;
   box-shadow: var(--shadow-raised); transition: border-color 0.2s, box-shadow 0.2s;
 }
-.composer:focus-within { border-color: var(--mid); box-shadow: var(--shadow-lift); }
+/* The question box on focus: a steady 2px ring in the look's focus colour (Ultramarine in Daylight). */
+.composer:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring), var(--shadow-lift); }
 .composer textarea {
   display: block; width: 100%; border: 0; padding: 0.35rem 0.1rem; min-height: 44px; max-height: 30dvh; resize: none; box-shadow: none;
   background: transparent; font-size: 1rem; field-sizing: content;

@@ -92,6 +92,9 @@ const DARK: [string, string][] = [
 const KYOTO_LIGHT: [string, string][] = [
   ["k-sumi", "k-canvas"],
   ["k-sumi", "k-mist"],
+  ["k-sumi", "k-page"],
+  ["k-soft", "k-page"],
+  ["k-ultra-ink", "k-page"],
   ["k-soft", "k-canvas"],
   ["k-soft", "k-mist"],
   ["white", "k-ultra"],
