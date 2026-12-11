@@ -8,7 +8,11 @@ import { adultOnHome } from "./helpers";
  */
 test("a learner types topics, ticks one, marks one weak and practises it", async ({ page }, info) => {
   await adultOnHome(page, info, "progress");
-  await page.goto("/progress");
+  // Today with nothing set up: one setup card into Progress.
+  await page.goto("/today");
+  await expect(page.getByTestId("today-setup")).toContainText("Add your exam and topics so Taku can plan your days");
+  await page.getByRole("link", { name: "Set up on Progress" }).click();
+  await expect(page).toHaveURL(/\/progress/);
   await expect(page.getByRole("heading", { name: "Progress", level: 1 })).toBeVisible();
   await expect(page.getByText("Add your topics below and Taku will tell you how fast to go.")).toBeVisible();
 
@@ -33,12 +37,13 @@ test("a learner types topics, ticks one, marks one weak and practises it", async
   await expect(page).toHaveURL(/\/chat\?mode=test/);
   await expect(page.locator("#chat-input")).toHaveValue("Test me on Risk and return, one question at a time.");
 
-  // Home: the next move is the top of today's list, and the honey tile opens the list (src/pages/home/today.ts).
+  // Home: the next move is the top of today's list, and the honey tile opens /today (src/pages/Today.tsx).
   await page.goto("/");
   const card = page.getByTestId("next-move");
   await expect(card.getByText("Start with Risk and return, your weakest topic")).toBeVisible();
   await expect(card.getByRole("link", { name: /Practise/ })).toBeVisible();
   await page.getByTestId("today-tile").click();
+  await expect(page).toHaveURL(/\/today$/);
   const today = page.getByTestId("today-list");
   await expect(today.getByText("Risk and return")).toBeVisible();
   await expect(today.getByText("Weak spot")).toBeVisible();

@@ -26,17 +26,18 @@ const plan = {
   ],
 };
 
-describe("Today on Home", () => {
-  test("with a crash plan, today's plan topics come first and the cards line is last", () => {
+describe("Today", () => {
+  test("with a crash plan, today's plan topics are the list and flashcards are a separate last line", () => {
     const t = buildToday({ ...base, plan });
     expect(t.items).toEqual([
       { kind: "topic", title: "Lenses", weak: false, done: false },
       { kind: "topic", title: "Moments", weak: false, done: false },
-      { kind: "cards", count: 9, notebookId: "nb1", done: false },
     ]);
+    expect(t.cards).toEqual({ count: 9, notebookId: "nb1" });
     expect(t.planDay).toEqual({ planId: "plan1", index: 1, done: false });
     expect(t.top).toEqual({ kind: "topic", title: "Lenses", weak: false, done: false });
-    expect(todayCount(t)).toBe(3);
+    expect(t.setup).toBeNull();
+    expect(todayCount(t)).toBe(2);
   });
 
   test("a plan day with no topics is a revision day", () => {
@@ -53,28 +54,48 @@ describe("Today on Home", () => {
   test("with no plan: up to three topics, weak first, then to do in order, never a covered one", () => {
     const t = buildToday(base);
     expect(t.items.filter((i) => i.kind === "topic").map((i) => (i.kind === "topic" ? i.title : ""))).toEqual(["Circle theorems", "Lenses", "Forces on a ramp"]);
-    expect(t.items.at(-1)).toEqual({ kind: "cards", count: 9, notebookId: "nb1", done: false });
+    expect(t.items.every((i) => i.kind === "topic")).toBe(true);
+    expect(t.cards).toEqual({ count: 9, notebookId: "nb1" });
     expect(t.top).toEqual({ kind: "topic", title: "Circle theorems", weak: true, done: false });
-    expect(todayCount(t)).toBe(4);
+    expect(todayCount(t)).toBe(3);
   });
 
   test("with no exam the list still builds and the countdown is absent", () => {
     const t = buildToday({ ...base, exam: null });
     expect(t.exam).toBeNull();
-    expect(t.items.length).toBe(4);
+    expect(t.items.length).toBe(3);
+    expect(t.setup).toBeNull();
   });
 
-  test("nothing due: no topics and no cards gives an empty list, not all done", () => {
+  test("an exam but no topics asks for the topics", () => {
     const t = buildToday({ ...base, topics: [], weak: [], due: { count: 0, notebookId: null } });
     expect(t.items).toEqual([]);
     expect(t.top).toBeNull();
     expect(t.allDone).toBe(false);
+    expect(t.setup).toBe("topics");
     expect(todayCount(t)).toBe(0);
+  });
+
+  test("no exam and no topics asks for both, and flashcards never become the next move", () => {
+    const t = buildToday({ ...base, exam: null, topics: [], weak: [] });
+    expect(t.setup).toBe("exam-and-topics");
+    expect(t.items).toEqual([]);
+    expect(t.top).toBeNull();
+    expect(t.cards).toEqual({ count: 9, notebookId: "nb1" });
+  });
+
+  test("every topic covered and no plan: nothing to do, but no setup either", () => {
+    const covered = topics.map((t) => ({ ...t, status: "covered" as const }));
+    const t = buildToday({ ...base, topics: covered, weak: [] });
+    expect(t.items).toEqual([]);
+    expect(t.setup).toBeNull();
   });
 
   test("still loading counts as nothing yet", () => {
     const t = buildToday({ ...base, topics: undefined, weak: undefined, due: undefined, plan: undefined });
     expect(t.items).toEqual([]);
+    expect(t.setup).toBeNull();
+    expect(t.cards).toBeNull();
   });
 
   test("all done: the plan day ticked and no cards due", () => {
@@ -85,9 +106,10 @@ describe("Today on Home", () => {
     expect(t.allDone).toBe(true);
   });
 
-  test("a ticked plan day with cards still due is not all done: the cards are next", () => {
+  test("a ticked plan day with cards still due is all done: the cards stay a small line, never the next move", () => {
     const t = buildToday({ ...base, plan: { ...plan, days: plan.days.map((d) => ({ ...d, done: true })) } });
-    expect(t.allDone).toBe(false);
-    expect(t.top).toEqual({ kind: "cards", count: 9, notebookId: "nb1", done: false });
+    expect(t.allDone).toBe(true);
+    expect(t.top).toBeNull();
+    expect(t.cards).toEqual({ count: 9, notebookId: "nb1" });
   });
 });

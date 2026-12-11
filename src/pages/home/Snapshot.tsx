@@ -12,16 +12,17 @@ type Move = { text: string; to: string; label: string };
 export function itemAction(item: TodayItem): Omit<Move, "text"> {
   const t = copy.home.today;
   if (item.kind === "topic") return { to: practiseLink(item.title), label: t.practise };
-  if (item.kind === "cards") return { to: item.notebookId !== null ? `/n/${item.notebookId}/review` : "/notebooks", label: t.review };
   return { to: "/progress", label: t.openProgress };
 }
 
-function moveFor(today: Today, hasTopics: boolean, weakest: string | null): Move {
+/** The top of today's list, or what to set up. Never flashcards: they stay a small line on Today. */
+function moveFor(today: Today, weakest: string | null): Move {
   const t = copy.home.today;
   const top = today.top;
-  if (top === null) return { text: today.allDone ? t.allDone : hasTopics ? copy.home.snapshot.next : t.empty, to: "/progress", label: t.openProgress };
+  if (today.setup !== null) return { text: t.setup[today.setup], to: "/progress#setup", label: t.setupAction };
+  if (top === null) return { text: today.allDone ? t.allDone : copy.home.snapshot.next, to: "/today", label: t.openToday };
   const topic = (title: string, weak: boolean) => (title === weakest ? t.startWeakest(title) : weak ? t.startWeak(title) : t.start(title));
-  const text = top.kind === "topic" ? topic(top.title, top.weak) : top.kind === "cards" ? copy.home.snapshot.cards(top.count) : t.revise;
+  const text = top.kind === "topic" ? topic(top.title, top.weak) : t.revise;
   return { text, ...itemAction(top) };
 }
 
@@ -34,7 +35,7 @@ export function Snapshot({ today, loading }: { today: Today; loading: boolean })
   const t = copy.home.snapshot;
   const summary = useQuery(api.study.topics.summary);
   if (loading || summary === undefined) return null;
-  const move = moveFor(today, summary.counts.total > 0, summary.weakest);
+  const move = moveFor(today, summary.weakest);
   return (
     <section className="panel snapshot" aria-labelledby="snapshot" data-testid="next-move">
       <h2 id="snapshot" className="progress-label">

@@ -12,8 +12,6 @@ interface StudyQueueProps {
   notebooks: readonly { updatedAt: number }[] | undefined;
   /** How many things are on today's list, once it has loaded. */
   todayCount: number | undefined;
-  todayOpen: boolean;
-  onToday: () => void;
   now: number;
 }
 
@@ -39,18 +37,18 @@ function TileBody({ tile, first }: { tile: Tile; first: boolean }) {
 
 /**
  * The 2x2 study queue on Home: every notebook, today's list (the honey tile,
- * which opens the list on Home), notebooks touched in the last seven days and
+ * which opens /today), notebooks touched in the last seven days and
  * weak topics. Numbers sit bottom right and count up the first time Home
  * opens in a visit; they show a dot until they load.
  */
-export function StudyQueue({ notebooks, todayCount, todayOpen, onToday, now }: StudyQueueProps) {
+export function StudyQueue({ notebooks, todayCount, now }: StudyQueueProps) {
   const t = copy.home.queue;
   const summary = useQuery(api.study.topics.summary);
   const first = useFirstView("home-queue");
   const active = notebooks?.filter((n) => now - n.updatedAt <= WEEK_MS).length;
   const named = (n: number | undefined, label: string) => (n === undefined ? label : t.label(n, label));
-  const link = (tile: Tile, to: string): ReactNode => (
-    <Link to={to} className={`queue-tile tone-${tile.tone}`} aria-label={named(tile.n, tile.label)} data-ripple>
+  const link = (tile: Tile, to: string, testId?: string): ReactNode => (
+    <Link to={to} className={`queue-tile tone-${tile.tone}`} aria-label={named(tile.n, tile.label)} data-testid={testId} data-ripple>
       <TileBody tile={tile} first={first} />
     </Link>
   );
@@ -61,20 +59,7 @@ export function StudyQueue({ notebooks, todayCount, todayOpen, onToday, now }: S
   return (
     <ul className="queue-tiles" data-testid="study-queue">
       <li>{link(all, "/notebooks")}</li>
-      <li>
-        <button
-          type="button"
-          className={`queue-tile tone-honey${todayOpen ? " open" : ""}`}
-          aria-label={todayCount === undefined ? t.today : todayOpen ? copy.home.today.close : copy.home.today.open(todayCount)}
-          aria-expanded={todayOpen}
-          aria-controls="today-list"
-          onClick={onToday}
-          data-testid="today-tile"
-          data-ripple
-        >
-          <TileBody tile={today} first={first} />
-        </button>
-      </li>
+      <li>{link(today, "/today", "today-tile")}</li>
       <li>{link(recent, "/notebooks")}</li>
       <li>{link(weak, "/progress")}</li>
     </ul>

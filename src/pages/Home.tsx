@@ -21,11 +21,9 @@ import { copy } from "../copy/en";
 import { AttachButton, AttachTray } from "../components/Attach";
 import { TrialCard } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
-import { Fold } from "../components/motion/Fold";
 import { useStaggerIn } from "../components/motion/hooks";
 import { Snapshot } from "./home/Snapshot";
 import { StudyQueue } from "./home/StudyQueue";
-import { TodayPanel } from "./home/TodayPanel";
 import { useToday } from "./home/useToday";
 import { todayCount } from "./home/today";
 
@@ -51,7 +49,7 @@ function Sparkles4() {
  * Home is one screen at 1366 by 768 (docs/UI_RESCUE_PLAN.md section 3): a
  * compact greeting in display type with the drawn learner beside it, the ask
  * box full width, a slim trial line, then the study tiles beside the next
- * move. The honey tile opens today's list (src/pages/home/today.ts). Below
+ * move. The honey tile opens /today (src/pages/Today.tsx). Below
  * the fold: Taku's opening, where to carry on, starter questions and
  * notebooks. Paper and Linen keep the sky object for the time of day.
  */
@@ -73,7 +71,6 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
   const sky = skyFor(new Date(now).getHours());
   const clean = useSurface() === "clean";
   const { today: todayList, loading: todayLoading } = useToday(profile, now);
-  const [todayOpen, setTodayOpen] = useState(false);
   const gridIn = useStaggerIn<HTMLDivElement>("home-grid");
   const startersIn = useStaggerIn<HTMLDivElement>("home-starters");
   const notebooksIn = useStaggerIn<HTMLDivElement>("home-notebooks");
@@ -210,12 +207,9 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
           <h2 id="home-queue" className="sr-only">
             {t.queue.title}
           </h2>
-          <StudyQueue notebooks={notebooks} todayCount={todayLoading ? undefined : todayCount(todayList)} todayOpen={todayOpen} onToday={() => setTodayOpen((o) => !o)} now={now} />
+          <StudyQueue notebooks={notebooks} todayCount={todayLoading ? undefined : todayCount(todayList)} now={now} />
           <Snapshot today={todayList} loading={todayLoading} />
         </section>
-        <Fold show={todayOpen} className="home-today-fold">
-          <TodayPanel today={todayList} />
-        </Fold>
 
         {personal !== null && (
           <section className="panel taku-opening rise" aria-labelledby="taku-opening">
