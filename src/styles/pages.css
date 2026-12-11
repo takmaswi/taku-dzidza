@@ -285,6 +285,7 @@
 .crash-build { display: grid; gap: 0.3rem; justify-items: start; }
 .weak-list, .topic-rows, .crash-days { list-style: none; margin: 0; padding: 0; width: 100%; }
 .weak-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.weak-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
 .topic-groups { display: grid; gap: 1rem; width: 100%; }
 .topic-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.75rem; }
 .topic-group-head h3 { margin: 0; font-size: 1rem; }

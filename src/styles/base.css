@@ -107,6 +107,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
   transition: transform calc(0.15s * var(--speed)) var(--ease), border-color 0.15s, background 0.15s;
 }
 .chip:hover { border-color: var(--line-strong); transform: translateY(calc(-1px * var(--speed))); }
+/* Open in Virtual Lab: a quiet chip beside an answer, a notebook name or a weak topic. */
+.lab-pill { padding: 0.3rem 0.75rem; font-size: 0.83rem; color: var(--text-soft); background: transparent; white-space: nowrap; flex: none; }
+.lab-pill:hover { color: var(--text); }
 
 /* Choice cards: icon tile, title, one line, a tick on the selected one. */
 .choices { display: grid; gap: 0.75rem; }

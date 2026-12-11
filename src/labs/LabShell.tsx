@@ -1,10 +1,11 @@
 import { useConvexAuth } from "convex/react";
 import { ArrowLeft, CheckCircle2, Circle, Compass, Lightbulb, Moon, RotateCcw, Sun, Target, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { BrandMark } from "../components/BrandMark";
 import { copy } from "../copy/en";
 import { useMediaQuery } from "./LabControl";
+import { safeFrom } from "./links";
 import { getLabTheme, loadLabProgress, saveLabSolved, saveLabTheme, type LabTheme } from "./progress";
 import type { LabChallengeConfig, LabPredictionConfig, LabSlug, LabTelemetryItem } from "./types";
 
@@ -51,6 +52,10 @@ export function LabShell({
 }: LabShellProps) {
   const { isAuthenticated } = useConvexAuth();
   const l = copy.labs;
+  // Opened from a chat, a notebook or Progress: closing the lab goes back there. Only paths inside the app count.
+  const [params] = useSearchParams();
+  const from = safeFrom(params.get("from"));
+  const exitTo = from ?? "/labs";
   const [labTheme, setLabTheme] = useState<LabTheme>(() => getLabTheme());
   const [tab, setTab] = useState<"explore" | "challenge">("explore");
   const [idx, setIdx] = useState(0);
@@ -257,8 +262,8 @@ export function LabShell({
               <button type="button" className="pill small" onClick={restartAll}>
                 {l.restartChallenges}
               </button>
-              <Link to="/labs" className="pill ghost small">
-                {l.backToHub}
+              <Link to={exitTo} className="pill ghost small">
+                {from === null ? l.backToHub : l.backToFrom}
               </Link>
             </div>
           </div>
@@ -376,7 +381,7 @@ export function LabShell({
     <div className="lab-studio" data-lab-theme={labTheme} data-testid="lab-studio">
       <header className="topbar">
         {isAuthenticated ? (
-          <Link to="/labs" className="pill ghost small focus-exit">
+          <Link to={exitTo} className="pill ghost small focus-exit" data-testid="lab-exit">
             <X size={16} aria-hidden="true" /> {copy.focus.exit}
           </Link>
         ) : (
@@ -384,9 +389,9 @@ export function LabShell({
             <Link to="/" className="topbar-mark" aria-label={`${copy.appName}, ${copy.nav.home}`}>
               <BrandMark />
             </Link>
-            <Link to="/labs" className="pill ghost small">
+            <Link to={exitTo} className="pill ghost small" data-testid="lab-exit">
               <ArrowLeft size={15} aria-hidden="true" />
-              <span className="hide-narrow">{l.backToHub}</span>
+              <span className="hide-narrow">{from === null ? l.backToHub : l.backToFrom}</span>
             </Link>
           </>
         )}

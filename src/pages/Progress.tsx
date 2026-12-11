@@ -9,6 +9,7 @@ import { coveredPercent, pace, type Pace } from "../../convex/study/topicRules";
 import { AppShell } from "../components/Layout";
 import { gapsLink, practiseLink } from "../components/progressLinks";
 import { copy } from "../copy/en";
+import { LabPill } from "../labs/LabPill";
 import { AddTopics } from "./progress/AddTopics";
 import { CrashButton, CrashPlan } from "./progress/CrashPlan";
 import { TopicList } from "./progress/TopicList";
@@ -158,9 +159,12 @@ export default function Progress({ profile }: { profile: Doc<"profiles"> }) {
                   {weak.slice(0, 8).map((w) => (
                     <li key={w}>
                       <span>{w}</span>
-                      <Link to={practiseLink(w)} className="pill ghost small">
-                        {t.practise}
-                      </Link>
+                      <span className="weak-actions">
+                        <LabPill text={w} from="/progress" />
+                        <Link to={practiseLink(w)} className="pill ghost small">
+                          {t.practise}
+                        </Link>
+                      </span>
                     </li>
                   ))}
                 </ul>

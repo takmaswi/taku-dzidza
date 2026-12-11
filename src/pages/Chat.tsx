@@ -30,6 +30,7 @@ import { SourcePage } from "./notebook/SourcePage";
 import { AttachButton, AttachTray, SentAttachments } from "../components/Attach";
 import { isPlanText, PlanNudge } from "../plans/PlanPrompt";
 import { useAttachments } from "../components/useAttach";
+import { LabPill } from "../labs/LabPill";
 
 /** Replies this old that never finished have lost their server, so the dots stop. */
 const STUCK_MS = 3 * 60 * 1000;
@@ -244,6 +245,7 @@ export default function Chat({ profile }: { profile: Doc<"profiles"> }) {
                         <button type="button" className="chip" onClick={() => void submit(copy.thread.simplerQuestion(previousQuestion(messages, m)))} disabled={pending !== null}>
                           <Sparkles size={15} aria-hidden="true" /> {copy.thread.simpler}
                         </button>
+                        {i === latestTaku && id !== undefined && <LabPill text={`${previousQuestion(messages, m)} ${data?.chat.title ?? ""}`} from={`/chat/${id}`} />}
                         <span className="answer-tools">
                           <CopyAndRead text={[m.text, ...(m.parts ?? []).map((p) => p.text)].filter((x) => x !== "").join(" ")} />
                         </span>

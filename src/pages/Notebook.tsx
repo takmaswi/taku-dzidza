@@ -21,6 +21,7 @@ import { BackToSources, SourceList } from "./notebook/sources";
 import { StudyPanel } from "./notebook/StudyPanel";
 import { toolFromParam } from "./notebook/tools";
 import { useSources } from "./notebook/useSources";
+import { LabPill } from "../labs/LabPill";
 
 /**
  * One notebook as a workspace (SPEC.md 3.2). Wide screens: sources rail,
@@ -122,7 +123,7 @@ export default function Notebook({ profile }: { profile: Doc<"profiles"> }) {
   const studyPanel = <StudyPanel notebookId={notebookId} sources={data.sources} readAloud={profile.accessibility.readAloud} initialTool={initialTool} order={toolOrder(profile)} />;
 
   return (
-    <AppShell scroll="panes" tabs={false} bar={<NotebookBar notebook={notebook} count={data.sources.length} wide={wide} railOpen={railOpen} toolsOpen={toolsOpen} onSources={() => (wide ? setRail(railOpen ? "folded" : "open") : setSheet("sources"))} onTools={toggleTools} />}>
+    <AppShell scroll="panes" tabs={false} bar={<NotebookBar notebook={notebook} count={data.sources.length} sourceTitles={data.sources.map((s) => s.title)} wide={wide} railOpen={railOpen} toolsOpen={toolsOpen} onSources={() => (wide ? setRail(railOpen ? "folded" : "open") : setSheet("sources"))} onTools={toggleTools} />}>
       {sources.inputs}
       <div
         className={`workspace${railOpen ? " rail-open" : " rail-folded"}${toolsOpen ? " tools-open" : ""}${dragging ? " dragging" : ""}`}
@@ -252,7 +253,7 @@ function ClearParams({ onDone }: { onDone: () => void }) {
   return null;
 }
 
-function NotebookBar({ notebook, count, wide, railOpen, toolsOpen, onSources, onTools }: { notebook: Doc<"notebooks">; count: number; wide: boolean; railOpen: boolean; toolsOpen: boolean; onSources: () => void; onTools: () => void }) {
+function NotebookBar({ notebook, count, sourceTitles, wide, railOpen, toolsOpen, onSources, onTools }: { notebook: Doc<"notebooks">; count: number; sourceTitles: readonly string[]; wide: boolean; railOpen: boolean; toolsOpen: boolean; onSources: () => void; onTools: () => void }) {
   const t = copy.notebook;
   const rename = useMutation(api.notebooks.notebooks.rename);
   const clearChat = useMutation(api.notebooks.notebooks.clearChat);
@@ -319,6 +320,7 @@ function NotebookBar({ notebook, count, wide, railOpen, toolsOpen, onSources, on
         </span>
       </button>
       <span className="spacer" />
+      <LabPill text={`${notebook.title} ${sourceTitles.join(" ")}`} from={`/n/${notebook._id}`} compact />
       {wide && (
         <Link to="/contact" className="pill ghost small">
           <Mail size={16} aria-hidden="true" /> {copy.menu.help}
