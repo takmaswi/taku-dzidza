@@ -278,8 +278,9 @@
   --shadow-lift: var(--k-cloud-lift);
   --art-blend: multiply;
   --rail-bg: var(--k-canvas);
-  --nav-active-bg: var(--k-sumi);
-  --nav-active-text: var(--white);
+  /* The active rail item is a solid honey pill, as in the reference mock (docs/UI_RESCUE_PLAN.md section 4). */
+  --nav-active-bg: var(--k-honey);
+  --nav-active-text: var(--k-sumi);
   --dock-bg: var(--k-sumi);
   --dock-text: rgb(255 255 255 / 0.72);
   --dock-text-active: var(--white);
@@ -400,9 +401,9 @@
   --shadow-lift: 0 24px 48px -16px rgb(0 0 0 / 0.7), inset 0 1px 0 0 rgb(255 255 255 / 0.12);
   --art-blend: screen;
   --rail-bg: var(--o-surface);
-  --nav-active-bg: var(--o-active);
-  --nav-active-text: var(--o-active-text);
-  --nav-ring: inset 0 0 0 1px var(--o-cobalt);
+  --nav-active-bg: var(--k-honey);
+  --nav-active-text: var(--o-canvas);
+  --nav-ring: none;
   --dock-bg: var(--o-raised);
   --dock-text: var(--o-soft);
   --dock-text-active: var(--o-text);

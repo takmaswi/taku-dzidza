@@ -6,6 +6,8 @@ import { api } from "../../convex/_generated/api";
 import { useFlags } from "../classes/flags";
 import { copy } from "../copy/en";
 import { BrandMark, Lockup } from "./BrandMark";
+import { OrbitRing } from "./motion/OrbitRing";
+import { SlidingPill } from "./motion/SlidingPill";
 import { SignedInContext } from "./signedIn";
 import { lookPicked, markLookPicked } from "../theme";
 import { ThemeWelcome } from "./ThemePicker";
@@ -60,30 +62,71 @@ export type LockedTab = "notebooks" | "progress" | "market" | "settings";
  */
 export type GuestNav = { tab: "home" | "chat"; onTab: (tab: "home" | "chat") => void; onLocked: (tab: LockedTab) => void };
 
-type NavItem = { tab: Tab; to: string; label: string; short?: string; Icon: typeof Home; badge?: number; locked?: boolean; onClick?: () => void; raised?: boolean };
+type NavItem = { tab: Tab; to: string; label: string; short?: string; Icon: typeof Home; badge?: number; locked?: boolean; onClick?: () => void; orbit?: boolean };
 
+/**
+ * The last count each badge showed in this visit. The shell remounts on every page, so a badge only pops
+ * (src/styles/motion.css, .badge.pop) when its number really changes, not each time a page opens.
+ */
+const lastBadge = new Map<string, number>();
+
+function useBadgePop(key: string, count: number | undefined): number {
+  const [pops, setPops] = useState(0);
+  useEffect(() => {
+    if (count === undefined) return;
+    const before = lastBadge.get(key);
+    lastBadge.set(key, count);
+    if (before !== undefined && before !== count) setPops((n) => n + 1);
+  }, [key, count]);
+  return pops;
+}
+
+/**
+ * One item of the rail or the phone dock. The active item holds the honey pill, which slides from the item
+ * it left (SlidingPill, shared layout). Ask Taku wears the orbital ring: small around its icon on the rail,
+ * a round honey button inside the ring on the dock.
+ */
 function NavEntry({ item, active, rail }: { item: NavItem; active: boolean; rail: boolean }) {
-  const { to, label, short, Icon, badge, locked, onClick, raised } = item;
+  const { to, label, short, Icon, badge, locked, onClick, orbit } = item;
+  const pops = useBadgePop(`${rail ? "rail" : "dock"}-${item.tab}`, badge);
+  const dockOrbit = orbit === true && !rail;
   const inner = (
     <>
-      <span className="nav-icon" aria-hidden="true">
-        <Icon size={20} />
-      </span>
+      {rail && active && <SlidingPill id="rail-pill" />}
+      {dockOrbit ? (
+        <span className="nav-icon dock-orbit" aria-hidden="true">
+          <OrbitRing />
+          <span className="dock-core">
+            <Icon size={22} />
+          </span>
+        </span>
+      ) : (
+        <span className="nav-icon" aria-hidden="true">
+          {!rail && active && <SlidingPill id="dock-pill" />}
+          {orbit === true && <OrbitRing className="rail-orbit" />}
+          <Icon size={20} />
+        </span>
+      )}
       {rail ? <span>{short ?? label}</span> : (short ?? label)}
-      {badge !== undefined && badge > 0 && <span className="badge">{badge}</span>}
+      {badge !== undefined && badge > 0 && (
+        <span key={pops} className={pops > 0 ? "badge pop" : "badge"}>
+          {badge}
+        </span>
+      )}
       {locked === true && <Lock size={11} className="nav-lock" aria-hidden="true" />}
     </>
   );
+  const className = [active ? "active" : "", dockOrbit ? "dock-ask" : ""].join(" ").trim() || undefined;
   const name = locked === true ? `${label}, ${copy.guest.locked}` : short === undefined ? undefined : label;
   if (onClick !== undefined) {
     return (
-      <button type="button" className={[active ? "active" : "", raised === true ? "raised" : ""].join(" ").trim() || undefined} aria-current={active ? "page" : undefined} aria-label={name} onClick={onClick}>
+      <button type="button" className={className} aria-current={active ? "page" : undefined} aria-label={name} onClick={onClick}>
         {inner}
       </button>
     );
   }
   return (
-    <Link to={to} className={[active ? "active" : "", raised === true ? "raised" : ""].join(" ").trim() || undefined} aria-current={active ? "page" : undefined} aria-label={name}>
+    <Link to={to} className={className} aria-current={active ? "page" : undefined} aria-label={name}>
       {inner}
     </Link>
   );
@@ -109,16 +152,16 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
   const due = useQuery(api.study.cards.dueCount, ready ? { now } : "skip");
   const { pathname } = useLocation();
   const n = copy.nav;
-  const dueCount = due?.count ?? 0;
+  const dueCount = due?.count;
   const name = me?.profile?.displayName ?? "";
   const flags = useFlags();
   // The marketplace shows only while MARKETPLACE_MODE lets this account in (convex/lib/features.ts).
   // Desktop rail always shows Labs. Phone tab bar keeps five tabs at most (Android and Apple guidance),
-  // Ask Taku raised in the middle when Market is on: Labs fills slot 5 while Market is off, otherwise reached from Notebooks and Home.
+  // Ask Taku in the middle as a round honey button in its orbit: Labs fills slot 5 while Market is off, otherwise reached from Notebooks and Home.
   const baseSignedIn: NavItem[] = [
     { tab: "home", to: "/", label: n.home, Icon: Home },
     { tab: "notebooks", to: "/notebooks", label: n.notebooks, Icon: BookOpen },
-    { tab: "chat", to: "/chat", label: n.chat, Icon: MessageCircle, raised: flags.market },
+    { tab: "chat", to: "/chat", label: n.chat, Icon: MessageCircle, orbit: true },
     { tab: "progress", to: "/progress", label: n.progress, Icon: ChartNoAxesColumn, badge: dueCount },
   ];
   const labsItem: NavItem = { tab: "labs", to: "/labs", label: n.labs, Icon: FlaskConical };
@@ -129,7 +172,7 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
   const guestItems: NavItem[] = [
     { tab: "home", to: "/try", label: n.home, Icon: Home, onClick: () => guest?.onTab("home") },
     { tab: "notebooks", to: "/try", label: n.notebooks, Icon: BookOpen, locked: true, onClick: lock("notebooks") },
-    { tab: "chat", to: "/try", label: n.chat, Icon: MessageCircle, onClick: () => guest?.onTab("chat"), raised: true },
+    { tab: "chat", to: "/try", label: n.chat, Icon: MessageCircle, onClick: () => guest?.onTab("chat"), orbit: true },
     { tab: "progress", to: "/try", label: n.progress, Icon: ChartNoAxesColumn, locked: true, onClick: lock("progress") },
     { tab: "market", to: "/try", label: copy.market.nav, short: copy.market.navShort, Icon: Store, locked: true, onClick: lock("market") },
   ];
@@ -140,8 +183,6 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
   const railActive = railItems.findIndex((i) => i.tab === current);
   const tabActive = tabItems.findIndex((i) => i.tab === current);
   const [welcome, setWelcome] = useState(() => !lookPicked());
-  const railIndicator = { ["--active" as string]: Math.max(railActive, 0), opacity: railActive < 0 ? 0 : 1 } as CSSProperties;
-  const tabIndicator = { ["--active" as string]: Math.max(tabActive, 0), opacity: tabActive < 0 ? 0 : 1 } as CSSProperties;
   const tabCount = { ["--tabs" as string]: tabItems.length } as CSSProperties;
 
   return (
@@ -152,7 +193,6 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
             <BrandMark />
           </Link>
           <div className="rail-items">
-            <span className="rail-indicator" style={railIndicator} aria-hidden="true" />
             {railItems.map((item, i) => (
               <NavEntry key={item.tab} item={item} active={i === railActive} rail />
             ))}
@@ -217,7 +257,6 @@ export function AppShell({ children, bar, title, scroll = "page", tabs = true, g
         </main>
         {nav && tabs && (
           <nav className="tabbar" aria-label="Main" style={tabCount}>
-            <span className="tab-indicator" style={tabIndicator} aria-hidden="true" />
             {tabItems.map((item, i) => (
               <NavEntry key={item.tab} item={item} active={i === tabActive} rail={false} />
             ))}

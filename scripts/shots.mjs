@@ -339,6 +339,26 @@ async function motionStates(browser, page, look, email) {
     await page.waitForTimeout(800);
   }
   await slow(1);
+  // The rail's honey pill should slide to the new item across a route change: sample its top every frame.
+  await page.goto(`${base}/`);
+  await page.locator(".app-main h1").first().waitFor();
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const tops = [];
+    window.__pillTops = tops;
+    const t0 = performance.now();
+    const tick = () => {
+      const pill = document.querySelector(".rail-items .slide-pill");
+      if (pill) tops.push(Math.round(pill.getBoundingClientRect().top));
+      if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.locator("nav.rail a[href='/progress']").click();
+  await page.waitForTimeout(1300);
+  const tops = await page.evaluate(() => [...new Set(window.__pillTops)]);
+  console.log(`  rail pill tops while moving Home to Progress: ${tops.join(" ")}`);
+
   const gate = {};
   for (const [name, options] of [["reduced", { reducedMotion: "reduce" }], ["off", {}]]) {
     const ctx = await lookContext(browser, look, VIEWPORTS[0], email);

@@ -88,6 +88,18 @@
     :root:not([data-motion="off"]) .spotlight:hover::after { opacity: 1; transition: opacity var(--dur-hover) var(--ease-out); }
   }
 
+  /* Rail and dock (docs/UI_RESCUE_PLAN.md section 4): on hover the icon rises 2px and grows to 1.08 while a soft pill fades in
+     behind; a press gives to 0.96. Ask Taku's orbit turns on hover and press, and the dock's honey core sinks to 0.9. */
+  :root:not([data-motion="off"]) :is(.rail-items, .tabbar) .nav-icon > svg:not(.orbit-ring), :root:not([data-motion="off"]) .dock-core { transition: transform var(--dur-hover) var(--ease-out); }
+  :root:not([data-motion="off"]) :is(.rail-items, .tabbar) :is(a, button):active { transform: scale(0.96); transition-duration: 120ms; }
+  :root:not([data-motion="off"]) .tabbar .dock-ask:active { transform: none; }
+  :root:not([data-motion="off"]) .tabbar .dock-ask:active .dock-core { transform: scale(0.9); }
+  :root:not([data-motion="off"]) :is(.rail-items, .tabbar) :is(a, button):active .orbit-ring { transform: rotate(96deg) scale(0.98); }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-motion="off"]) .rail-items :is(a, button):hover .nav-icon > svg:not(.orbit-ring) { transform: translateY(-2px) scale(1.08); }
+    :root:not([data-motion="off"]) :is(.rail-items, .tabbar) :is(a, button):hover .orbit-ring { transform: rotate(58deg); }
+  }
+
   :root:not([data-motion="off"]) .ripple { animation: ripple-out 560ms var(--ease-out) forwards; }
 
   /* The beam runs once: when it mounts switched on, or on hover of a card that asks for it. */
