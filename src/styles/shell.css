@@ -153,7 +153,7 @@ body:has(.composer textarea:focus) .tabbar { display: none; }
 /* A tiny picture of the app in that look: rail, a card with two lines and a button, a chat bubble. */
 .look-art { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 11px; overflow: hidden; --p: #fff8ec; --r: #fffdf8; --c: #fffdf8; --l: #f1e3bf; --t: #111111; --s: #8a7e6c; --b: #111111; --a: #f2c766; }
 .look-art.look-kyoto-light { --p: var(--k-canvas); --r: var(--k-mist); --c: var(--k-canvas); --l: var(--k-hairline); --t: var(--k-sumi); --s: var(--k-soft); --b: var(--k-sumi); --a: var(--k-ultra); background: var(--p); }
-.look-art.look-kyoto-light .la-card { box-shadow: var(--k-cloud); border-color: transparent; }
+.look-art.look-kyoto-light .la-card { border-color: var(--k-hairline); }
 .look-art.look-kyoto-obsidian { --p: var(--o-canvas); --r: var(--o-surface); --c: var(--o-raised); --l: var(--o-hairline); --t: var(--o-text); --s: var(--o-soft); --b: var(--o-stack); --a: var(--k-honey); background: var(--p); }
 .look-art.look-paper { background: url("/art/textures/paper-cotton.webp") 0 0 / 256px, var(--p); }
 .look-art.look-linen { --p: #121212; --r: #1b1a18; --c: #262523; --l: #3b3936; --t: #fff8ec; --s: #8f887d; --b: #262523; --a: #f2c766; background: url("/art/textures/linen-charcoal.webp") 0 0 / 256px, var(--p); }
@@ -184,7 +184,7 @@ body:has(.composer textarea:focus) .tabbar { display: none; }
   .tabbar .nav-lock { top: 0.15rem; right: calc(50% - 1.6rem); }
   .tabbar .badge { top: 0.05rem; right: calc(50% - 1.75rem); }
 }
-:root[data-contrast="true"] .tabbar .slide-pill { background: var(--pick); box-shadow: inset 0 0 0 1.5px var(--text); }
+:root[data-contrast="true"] .tabbar .slide-pill { background: var(--pick); box-shadow: inset 0 0 0 2px var(--text); }
 /* Wide screens: the active item's honey pill (src/components/motion/SlidingPill.tsx) slides between rail items. */
 @media (min-width: 900px) {
   .rail-items :is(a, button).active { color: var(--nav-active-text); }
@@ -224,9 +224,9 @@ html, body { overflow-x: clip; }
   .tabbar .dock-ask .nav-icon.dock-orbit { width: 64px; height: 64px; margin-top: -30px; margin-bottom: -4px; border-radius: 50%; color: var(--dock-text); }
   .dock-core {
     position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--dock-active-bg); color: var(--dock-active-text); box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.4);
+    background: var(--dock-active-bg); color: var(--dock-active-text);
   }
-  .tabbar .dock-ask.active .dock-core { box-shadow: 0 0 0 2px var(--dock-bg), 0 0 0 3.5px var(--dock-active-bg); }
+  .tabbar .dock-ask.active .dock-core { outline: 1.5px solid var(--dock-active-bg); outline-offset: 2px; }
   .tabbar .dock-ask .nav-lock { display: none; }
 }
 /* On the rail, Ask Taku's icon sits in a small orbit. On the honey pill the honey arc takes the ink colour. */
@@ -251,7 +251,7 @@ html, body { overflow-x: clip; }
   :root[data-surface="clean"]:not([data-contrast="true"]) .rail-items { gap: 0.25rem; }
   :root[data-surface="clean"]:not([data-contrast="true"]) .rail-items :is(a, button) { border-radius: 18px; }
   :root[data-surface="clean"]:not([data-contrast="true"]) .rail-items :is(a, button):not(.active):hover { background: var(--hover); color: var(--text); }
-  :root[data-surface="clean"]:not([data-contrast="true"]) .rail .avatar { box-shadow: 0 0 0 2px var(--rail-bg), 0 0 0 4px var(--k-honey); }
+  :root[data-surface="clean"]:not([data-contrast="true"]) .rail .avatar { outline: 2px solid var(--k-honey); outline-offset: 2px; }
   :root[data-surface="clean"]:not([data-contrast="true"]) .topbar { border-bottom-color: transparent; }
 }
 @media (max-width: 899px) {

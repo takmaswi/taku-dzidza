@@ -176,7 +176,7 @@
 
 @keyframes ripple-out { 0% { transform: scale(0.08); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
 @keyframes honey-draw { to { stroke-dashoffset: 0; } }
-@keyframes honey-shimmer { 0%, 100% { filter: none; } 50% { filter: brightness(1.12) saturate(1.1) drop-shadow(0 0 6px rgb(245 192 78 / 0.45)); } }
+@keyframes honey-shimmer { 0%, 100% { filter: none; } 50% { filter: brightness(1.12) saturate(1.1); } }
 @keyframes float-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes twinkle { 0%, 100% { opacity: 0.95; transform: scale(1) rotate(0deg); } 50% { opacity: 0.5; transform: scale(0.82) rotate(12deg); } }
 @keyframes beam-show { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }

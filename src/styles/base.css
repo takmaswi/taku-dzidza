@@ -100,7 +100,7 @@ textarea { resize: vertical; }
 /* Focus on a field: its outline turns into a 2px ring in the look's focus colour. */
 /* A 2px ring on a focused field (docs/UI_RESCUE_PLAN.md section 2): the 1.5px border plus half a pixel outside it.
    Keyboard focus elsewhere keeps the 3px :focus-visible outline above. */
-input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); outline: none; box-shadow: 0 0 0 0.5px var(--focus-ring); }
+input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); outline-offset: 0; box-shadow: none; }
 .check { display: flex; gap: 0.7rem; align-items: flex-start; font-weight: 400; margin-bottom: 0.8rem; }
 .check input { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; accent-color: var(--text); flex: none; }
 

@@ -63,17 +63,17 @@
 .queue-label { grid-row: 2; grid-column: 1; align-self: end; font-weight: 600; font-size: 0.9rem; line-height: 1.2; }
 .queue-num { grid-row: 2; grid-column: 2; align-self: end; color: var(--tile-num); font-size: clamp(1.8rem, 1.4rem + 1vw, 2.3rem); line-height: 0.9; }
 /* The honey tile while today's list is open below it. */
-.queue-tile.open { box-shadow: inset 0 0 0 2px var(--tile-text), var(--shadow-raised); }
+.queue-tile.open { box-shadow: inset 0 0 0 2px var(--tile-text); }
 :root[data-contrast="true"] .queue-tile { border-color: var(--line); }
 .home-queue .snapshot { align-content: start; }
 .home-queue .snapshot p { margin: 0; }
 .snapshot-move { font-weight: 500; }
 
-/* ---------- Anchor cards: sumi (graphite in Obsidian) with a peeking stack card under them ---------- */
+/* ---------- Anchor cards: sumi (graphite in Obsidian) on a flat surface with a hairline ---------- */
 :root[data-surface="clean"]:not([data-contrast="true"]) :is(.snapshot, .progress-exam.anchor) {
   --text: var(--anchor-text); --heading: var(--anchor-text); --text-soft: var(--anchor-soft);
   background: var(--anchor-bg); color: var(--anchor-text); border-color: var(--edge);
-  box-shadow: 0 14px 0 -7px var(--anchor-stack), var(--shadow-lift); margin-bottom: 8px;
+  box-shadow: none;
 }
 :root[data-surface="clean"]:not([data-contrast="true"]) .snapshot-exam b { font-family: var(--display); font-weight: 800; letter-spacing: -0.01em; font-size: 1.15rem; }
 :root[data-surface="clean"]:not([data-contrast="true"]) .snapshot .lead, :root[data-surface="clean"]:not([data-contrast="true"]) .snapshot > p:not(.snapshot-exam) { font-size: 1.02rem; }
@@ -126,7 +126,7 @@
 }
 .sb-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; font-weight: 600; }
 .sb-value { font: 0.72rem/1.2 var(--mono); font-variant-numeric: tabular-nums; color: var(--text-soft); }
-:root[data-contrast="true"] .sb-track { box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-contrast="true"] .sb-track { outline: 1px solid var(--line); outline-offset: -1px; }
 
 /* ---------- Home: the command bar, the slim trial line, today's list (docs/UI_RESCUE_PLAN.md section 3) ---------- */
 /* The composer's real choices are round chips; the one whose menu is open fills honey. */

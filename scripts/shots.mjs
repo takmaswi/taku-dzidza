@@ -14,7 +14,7 @@
 // Each shot also looks for anything drawn in the bottom centre of the screen
 // that is not the phone dock (the grey pill hunt, plan section 0) and prints it.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 /* global document, window, getComputedStyle, innerHeight, innerWidth, requestAnimationFrame, MutationObserver -- used inside page.evaluate, which runs in the browser */
 import { chromium } from "@playwright/test";
@@ -189,7 +189,28 @@ async function seed(browser) {
   await fp.getByRole("button", { name: "Skip" }).first().waitFor();
   await fresh.close();
   console.log("seed: onboarding account");
-  return { email, onboardingEmail, notebook, chat };
+
+  // A third account past onboarding with nothing set up: the empty states.
+  const blank = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  await blank.addInitScript(() => localStorage.setItem("takudzidza-look-chosen", "yes"));
+  const bp = await blank.newPage();
+  bp.setDefaultTimeout(60_000);
+  const emptyEmail = `shots-empty-${Date.now()}@example.com`;
+  await signUp(bp, emptyEmail, "Tendai");
+  await bp.getByRole("heading", { name: /Tendai/ }).waitFor();
+  await blank.close();
+  console.log("seed: empty account");
+  return { email, onboardingEmail, emptyEmail, notebook, chat };
+}
+
+/** The seeded accounts live on in the local backend, so a run reuses them (shots/seed.json) unless SHOTS_RESEED is set. */
+async function seedOnce(browser) {
+  const file = join("shots", "seed.json");
+  if (process.env.SHOTS_RESEED === undefined && existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
+  const seeded = await seed(browser);
+  mkdirSync("shots", { recursive: true });
+  writeFileSync(file, JSON.stringify(seeded, null, 2));
+  return seeded;
 }
 
 /** Anything painted in the bottom centre that is not the dock, a sheet or the page content flow. */
@@ -248,6 +269,13 @@ function pages(seeded) {
       after: (p) => p.evaluate(() => (sessionStorage.removeItem("shots-look-dialog"), localStorage.setItem("takudzidza-look-chosen", "yes"))),
     },
     { name: "signin", path: "/signin", signedOut: true, ready: (p) => p.getByLabel("Email").waitFor() },
+    { name: "landing", path: "/", signedOut: true, ready: (p) => p.locator("h1").first().waitFor() },
+    { name: "market", path: "/market", ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
+    { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
+    { name: "settings-studies", path: "/settings#studies", ready: (p) => p.locator("#studies").first().waitFor() },
+    { name: "home-empty", path: "/", empty: true, ready: (p) => p.locator(".app-main h1").first().waitFor() },
+    { name: "today-empty", path: "/today", empty: true, ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
+    { name: "progress-empty", path: "/progress", empty: true, ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
     { name: "onboarding", path: "/", onboarding: true, ready: (p) => p.getByRole("button", { name: "Skip" }).first().waitFor() },
   ];
 }
@@ -482,7 +510,7 @@ async function askStates(page, look) {
 async function run() {
   const browser = await chromium.launch();
   try {
-    const seeded = await seed(browser).catch(async (e) => {
+    const seeded = await seedOnce(browser).catch(async (e) => {
       for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: join("shots", `seed-error-${Date.now()}.png`) }).catch(() => undefined);
       throw e;
     });
@@ -495,11 +523,12 @@ async function run() {
           main: await lookContext(browser, look, vp, seeded.email),
           onboarding: await lookContext(browser, look, vp, seeded.onboardingEmail),
           signedOut: await lookContext(browser, look, vp, undefined),
+          empty: await lookContext(browser, look, vp, seeded.emptyEmail),
         };
         try {
           for (const pg of pages(seeded)) {
             if (onlyPages !== null && !onlyPages.has(pg.name)) continue;
-            const ctx = pg.signedOut ? contexts.signedOut : pg.onboarding ? contexts.onboarding : contexts.main;
+            const ctx = pg.signedOut ? contexts.signedOut : pg.onboarding ? contexts.onboarding : pg.empty ? contexts.empty : contexts.main;
             const page = ctx.pages()[0] ?? (await ctx.newPage());
             page.setDefaultTimeout(45_000);
             try {

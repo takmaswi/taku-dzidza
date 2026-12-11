@@ -78,8 +78,6 @@
   --k-line: #e4e7ec;
   --k-button-line: #c5cad3;
   --k-field-line: #8a909c;
-  --k-cloud: 0 12px 32px -12px rgb(16 20 32 / 0.1), 0 2px 6px -1px rgb(16 20 32 / 0.04);
-  --k-cloud-lift: 0 22px 48px -16px rgb(16 20 32 / 0.18), 0 4px 12px -2px rgb(16 20 32 / 0.06);
 
   /* Kyoto Obsidian: OLED carbon, graphite cards with specular hairlines, Cobalt, Warm Honey, Mint. */
   --o-canvas: #07080a;
@@ -101,7 +99,6 @@
   --o-bar: #283254;
   --o-hairline: rgb(255 255 255 / 0.09);
   /* Obsidian depth, from the reference mock: a deep drop and a one pixel highlight along the top edge. */
-  --o-surface-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.48), inset 0 1px 0 0 rgb(255 255 255 / 0.09);
   --o-field-line: #6b7280;
   /* Field outlines in the warm looks, at 3:1 on their fields: Paper on white card stock, Linen on its raised charcoal. */
   --paper-field-line: #9a8a6c;
@@ -142,7 +139,7 @@
   --page-bg: var(--paper-tex) 0 0 / 512px 512px, var(--cream);
   /* Panels: card stock, a whisper of the paper's tooth under a near white wash. */
   --panel-fill: linear-gradient(rgb(255 253 248 / 0.86), rgb(255 253 248 / 0.86)), var(--paper-tex) 0 0 / 512px 512px, var(--card);
-  --card-edge: inset 0 0 0 1px rgb(255 255 255 / 0.9);
+  --card-edge: none;
   --pick-fill: var(--cloth-tex) 0 0 / 512px 512px, var(--cloth-honey);
   --pick-soft: var(--cloth-soft);
   /* Buttons that cannot be pressed yet: a quiet warm fill, never a faded black or a faded honey. */
@@ -272,13 +269,13 @@
   --hover: rgb(16 20 32 / 0.05);
   --page-bg: var(--k-page);
   --panel-fill: var(--k-canvas);
-  --card-edge: 0 0 0 0 transparent;
+  --card-edge: none;
   --muted-fill: var(--k-mist);
   --muted-line: var(--k-mist);
   --muted-text: var(--k-soft);
-  --shadow-panel: var(--k-cloud);
-  --shadow-raised: var(--k-cloud);
-  --shadow-lift: var(--k-cloud-lift);
+  --shadow-panel: none;
+  --shadow-raised: none;
+  --shadow-lift: none;
   --art-blend: multiply;
   --rail-bg: var(--k-canvas);
   /* The active rail item is a solid honey pill, as in the reference mock (docs/UI_RESCUE_PLAN.md section 4). */
@@ -308,7 +305,6 @@
   --bar-cap-text: var(--k-sumi);
   /* Anchor cards (the Home next move, the Progress countdown): sumi with a peeking stack card. */
   --anchor-bg: var(--k-sumi);
-  --anchor-stack: var(--k-stack);
   --anchor-text: var(--white);
   --anchor-soft: rgb(255 255 255 / 0.72);
 }
@@ -347,7 +343,7 @@
   --hover: rgb(255 248 236 / 0.07);
   --page-bg: var(--linen-tex) 0 0 / 512px 512px, var(--d-page);
   --panel-fill: var(--d-panel);
-  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --card-edge: none;
   --pick-fill: var(--d-pick);
   --pick-soft: var(--d-soft);
   --muted-fill: var(--d-raised);
@@ -397,13 +393,13 @@
   --hover: rgb(255 255 255 / 0.06);
   --page-bg: var(--o-canvas);
   --panel-fill: var(--o-raised);
-  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.09);
+  --card-edge: none;
   --muted-fill: var(--o-raised);
   --muted-line: var(--o-hairline);
   --muted-text: var(--o-soft);
-  --shadow-panel: var(--o-surface-shadow);
-  --shadow-raised: var(--o-surface-shadow);
-  --shadow-lift: 0 24px 48px -16px rgb(0 0 0 / 0.7), inset 0 1px 0 0 rgb(255 255 255 / 0.12);
+  --shadow-panel: none;
+  --shadow-raised: none;
+  --shadow-lift: none;
   --art-blend: screen;
   --rail-bg: var(--o-surface);
   --nav-active-bg: var(--k-honey);
@@ -432,7 +428,6 @@
   --bar-cap: var(--k-honey);
   --bar-cap-text: var(--o-canvas);
   --anchor-bg: var(--o-raised);
-  --anchor-stack: var(--o-stack);
   --anchor-text: var(--o-text);
   --anchor-soft: var(--o-soft);
 }
@@ -472,7 +467,7 @@
   --sunken: var(--white);
   /* High contrast is flat: no paper, no cloth, no bevel. */
   --page-bg: var(--white);
-  --card-edge: 0 0 0 0 transparent;
+  --card-edge: none;
   --pick-fill: var(--butter);
   --pick-soft: var(--ink);
   --muted-fill: var(--white);
@@ -529,7 +524,7 @@
   --hover: rgb(255 255 255 / 0.14);
   --page-bg: var(--hc-page);
   --panel-fill: var(--hc-page);
-  --card-edge: 0 0 0 0 transparent;
+  --card-edge: none;
   --muted-fill: var(--hc-page);
   --muted-line: var(--hc-text);
   --muted-text: var(--hc-text);
