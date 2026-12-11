@@ -91,7 +91,7 @@ export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profi
           <p className="soft">{t.fromExam.line}</p>
           <div className="field">
             <label htmlFor="topics-exam">{t.fromExam.label}</label>
-            <input id="topics-exam" name="exam" type="text" maxLength={80} defaultValue={examLabel ?? profile.studying ?? ""} required />
+            <input id="topics-exam" name="exam" type="text" enterKeyHint="next" maxLength={80} defaultValue={examLabel ?? profile.studying ?? ""} required />
           </div>
           <button type="submit" className="pill small" disabled={busy}>
             {busy ? t.fromExam.busy : t.fromExam.go}
@@ -129,7 +129,7 @@ export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profi
           <p className="soft">{t.typed.line}</p>
           <div className="field">
             <label htmlFor="topics-subject">{t.typed.subject}</label>
-            <input id="topics-subject" name="subject" type="text" maxLength={60} defaultValue={subjects[0] ?? ""} list="topics-subjects" />
+            <input id="topics-subject" name="subject" type="text" enterKeyHint="next" maxLength={60} defaultValue={subjects[0] ?? ""} list="topics-subjects" />
             <datalist id="topics-subjects">
               {subjects.map((s) => (
                 <option key={s} value={s} />
@@ -138,7 +138,7 @@ export function AddTopics({ profile, examLabel, onAdded }: { profile: Doc<"profi
           </div>
           <div className="field">
             <label htmlFor="topics-typed">{t.typed.label}</label>
-            <textarea id="topics-typed" name="topics" rows={6} placeholder={t.typed.placeholder} required />
+            <textarea id="topics-typed" name="topics" rows={6} enterKeyHint="enter" placeholder={t.typed.placeholder} required />
           </div>
           <button type="submit" className="pill small" disabled={busy}>
             {t.typed.go}

@@ -14,7 +14,7 @@ export function StudyingField({ value, onChange, id = "studying" }: { value: str
   return (
     <div className="field">
       <label htmlFor={id}>{t.studyingLabel}</label>
-      <input id={id} type="text" maxLength={80} placeholder={t.studyingPlaceholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input id={id} type="text" maxLength={80} enterKeyHint="next" placeholder={t.studyingPlaceholder} value={value} onChange={(e) => onChange(e.target.value)} />
       <div className="chips" role="group" aria-label={t.suggestions}>
         {STUDYING_SUGGESTIONS.map((s) => (
           <button key={s} type="button" className="chip" aria-pressed={value === s} onClick={() => onChange(s)}>
@@ -55,6 +55,7 @@ export function SubjectsField({ studying, value, onChange, id = "subjects" }: { 
           id={id}
           type="text"
           maxLength={60}
+          enterKeyHint="done"
           placeholder={t.subjectsPlaceholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -90,7 +91,7 @@ export function DatesField({ value, onChange }: { value: ExamDate[]; onChange: (
         <div key={i} className="date-row">
           <div className="field">
             <label htmlFor={`exam-label-${i}`}>{t.dateLabel}</label>
-            <input id={`exam-label-${i}`} type="text" maxLength={60} placeholder={t.datePlaceholder} value={r.label} onChange={(e) => set(i, { label: e.target.value })} />
+            <input id={`exam-label-${i}`} type="text" maxLength={60} enterKeyHint="next" placeholder={t.datePlaceholder} value={r.label} onChange={(e) => set(i, { label: e.target.value })} />
           </div>
           <div className="field">
             <label htmlFor={`exam-date-${i}`}>{t.dateDay}</label>

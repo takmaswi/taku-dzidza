@@ -66,7 +66,7 @@ export default function Notebooks() {
           <form onSubmit={submit} className="panel stack rise new-notebook">
             <div className="field" style={{ margin: 0 }}>
               <label htmlFor="title">{h.newName}</label>
-              <input id="title" name="title" type="text" placeholder={h.newPlaceholder} maxLength={80} required autoFocus />
+              <input id="title" name="title" type="text" enterKeyHint="done" placeholder={h.newPlaceholder} maxLength={80} required autoFocus />
             </div>
             {error !== null && <p className="error">{error}</p>}
             <div className="actions">

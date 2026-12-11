@@ -60,7 +60,7 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
           >
             <div className="field">
               <label htmlFor="name">{t.name}</label>
-              <input id="name" type="text" value={name} maxLength={40} onChange={(e) => (setName(e.target.value), setSaved(false))} />
+              <input id="name" type="text" enterKeyHint="done" value={name} maxLength={40} onChange={(e) => (setName(e.target.value), setSaved(false))} />
             </div>
             <button className="pill small" type="submit">
               {saved ? t.saved : t.save}
@@ -199,7 +199,7 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
           <p>{t.deleteBody}</p>
           <div className="field">
             <label htmlFor="confirmEmail">{t.deleteConfirm}</label>
-            <input id="confirmEmail" type="email" value={confirm} placeholder={email} onChange={(e) => setConfirm(e.target.value)} />
+            <input id="confirmEmail" type="email" enterKeyHint="done" value={confirm} placeholder={email} onChange={(e) => setConfirm(e.target.value)} />
           </div>
           {error !== null && (
             <p className="error" role="alert">

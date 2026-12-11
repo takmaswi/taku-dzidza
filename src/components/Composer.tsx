@@ -175,6 +175,7 @@ export function Composer({
         id={id}
         ref={area}
         rows={1}
+        enterKeyHint="send"
         value={value}
         placeholder={placeholder}
         maxLength={QUESTION_MAX_CHARS}

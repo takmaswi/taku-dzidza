@@ -134,11 +134,11 @@ export default function SignIn() {
               <form onSubmit={submit} key={mode}>
                 <div className="field">
                   <label htmlFor="email">{t.email}</label>
-                  <input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
+                  <input id="email" name="email" type="email" autoComplete="email" inputMode="email" enterKeyHint="next" required />
                 </div>
                 <div className="field">
                   <label htmlFor="password">{t.password}</label>
-                  <input id="password" name="password" type="password" autoComplete={mode === "signIn" ? "current-password" : "new-password"} required minLength={10} />
+                  <input id="password" name="password" type="password" autoComplete={mode === "signIn" ? "current-password" : "new-password"} enterKeyHint="done" required minLength={10} />
                   {mode === "signUp" && <small>{t.passwordHint}</small>}
                   {mode === "signIn" && options?.emailCodes === true && (
                     <button className="auth-forgot" type="button" onClick={() => setStep("forgot")}>
@@ -178,7 +178,7 @@ export default function SignIn() {
               <form onSubmit={verify}>
                 <div className="field">
                   <label htmlFor="code">{t.code}</label>
-                  <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" required />
+                  <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" required />
                 </div>
                 {feedback}
                 <div className="actions">
@@ -200,7 +200,7 @@ export default function SignIn() {
               <form onSubmit={forgot}>
                 <div className="field">
                   <label htmlFor="email">{t.email}</label>
-                  <input id="email" name="email" type="email" autoComplete="email" required />
+                  <input id="email" name="email" type="email" autoComplete="email" enterKeyHint="done" required />
                 </div>
                 {feedback}
                 <div className="actions">
@@ -222,11 +222,11 @@ export default function SignIn() {
               <form onSubmit={reset}>
                 <div className="field">
                   <label htmlFor="code">{t.code}</label>
-                  <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" required />
+                  <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="next" required />
                 </div>
                 <div className="field">
                   <label htmlFor="newPassword">{t.newPassword}</label>
-                  <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required minLength={10} />
+                  <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" enterKeyHint="done" required minLength={10} />
                   <small>{t.passwordHint}</small>
                 </div>
                 {feedback}

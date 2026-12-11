@@ -188,7 +188,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
           <form onSubmit={newNotebook} className="panel new-notebook rise">
             <div className="field">
               <label htmlFor="title">{t.newName}</label>
-              <input id="title" name="title" type="text" placeholder={t.newPlaceholder} maxLength={80} required autoFocus />
+              <input id="title" name="title" type="text" enterKeyHint="done" placeholder={t.newPlaceholder} maxLength={80} required autoFocus />
             </div>
             <div className="actions">
               <button className="pill" type="submit">

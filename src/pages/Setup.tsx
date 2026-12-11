@@ -59,7 +59,7 @@ export default function Setup() {
         <form onSubmit={submit}>
           <div className="field">
             <label htmlFor="displayName">{t.name}</label>
-            <input id="displayName" name="displayName" type="text" autoComplete="given-name" maxLength={40} required />
+            <input id="displayName" name="displayName" type="text" autoComplete="given-name" enterKeyHint="done" maxLength={40} required />
           </div>
           <fieldset className="field" style={{ border: 0, padding: 0, margin: "0 0 1rem" }}>
             <legend style={{ fontWeight: 600, marginBottom: "0.35rem" }}>{t.birth}</legend>

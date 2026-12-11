@@ -8,6 +8,7 @@ import { canStudyState } from "./access";
 import { storedJoinCode, useClearStoredJoin, useFlagsLoaded } from "./classes/flags";
 import { copy } from "./copy/en";
 import { applyTheme } from "./theme";
+import { useTyping } from "./components/useTyping";
 import { deviceId } from "./device";
 import { GUEST_CHAT_KEY, GUEST_TOKEN_KEY } from "./plans/guestOpen";
 
@@ -67,6 +68,7 @@ const LabPage = lazy(() => import("./pages/LabPage"));
  * the app.
  */
 export default function App() {
+  useTyping();
   return (
     <Suspense fallback={<p className="app-loading">{copy.loading}</p>}>
       <Routes>

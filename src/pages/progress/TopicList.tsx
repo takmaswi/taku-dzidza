@@ -63,7 +63,7 @@ function TopicRow({ topic, first, last }: { topic: TopicView; first: boolean; la
           <label className="sr-only" htmlFor={`topic-${topic._id}`}>
             {t.topicName}
           </label>
-          <input id={`topic-${topic._id}`} name="title" type="text" defaultValue={topic.title} maxLength={100} required autoFocus />
+          <input id={`topic-${topic._id}`} name="title" type="text" enterKeyHint="done" defaultValue={topic.title} maxLength={100} required autoFocus />
           <button type="submit" className="pill small">
             {t.save}
           </button>

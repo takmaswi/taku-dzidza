@@ -50,7 +50,11 @@
 .tabbar :is(a, button) { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.35rem 0.1rem; text-decoration: none; color: var(--dock-text); font-size: 0.7rem; font-weight: 500; }
 .tabbar :is(a, button).active { color: var(--dock-text-active); font-weight: 600; }
 .badge { position: absolute; top: 0.1rem; right: 22%; min-width: 1.1rem; height: 1.1rem; border-radius: 999px; background: var(--msasa); color: var(--white); font-size: 0.65rem; font-weight: 600; display: grid; place-items: center; padding: 0 0.25rem; }
-body:has(.composer textarea:focus) .tabbar { display: none; }
+/* While a text field has focus the keyboard needs the room (src/components/useTyping.ts). The :has rule covers the moment before the app script runs. */
+:root[data-typing="true"] .tabbar, body:has(.composer textarea:focus) .tabbar { display: none; }
+@media (max-width: 899px) {
+  :is(input, textarea, [contenteditable="true"]) { scroll-margin-block: 5rem 6rem; }
+}
 .rail { display: none; }
 /* A guest's locked tabs (src/plans/GuestTry.tsx): a small lock by the icon. */
 .nav-lock { position: absolute; top: 0.3rem; right: calc(50% - 1.05rem); color: var(--text-soft); }

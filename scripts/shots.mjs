@@ -283,6 +283,24 @@ function pages(seeded) {
     { name: "market", path: "/market", ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
     { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
     { name: "settings-studies", path: "/settings#studies", ready: (p) => p.locator("#studies").first().waitFor() },
+    {
+      // A 300px keyboard on a phone: the subject box focused in Settings, Your studies.
+      name: "typing",
+      path: "/settings",
+      ready: async (p) => {
+        const box = p.locator("#settings-subjects");
+        await box.scrollIntoViewIfNeeded();
+        await box.focus();
+        const vp = p.viewportSize();
+        if (vp !== null) await p.setViewportSize({ width: vp.width, height: vp.height - 300 });
+        await p.waitForTimeout(700);
+      },
+      after: async (p) => {
+        await p.locator("#settings-subjects").blur();
+        const vp = p.viewportSize();
+        if (vp !== null) await p.setViewportSize({ width: vp.width, height: vp.height + 300 });
+      },
+    },
     { name: "home-empty", path: "/", empty: true, ready: (p) => p.locator(".app-main h1").first().waitFor() },
     { name: "today-empty", path: "/today", empty: true, ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
     { name: "progress-empty", path: "/progress", empty: true, ready: (p) => p.locator(".app-main h1, .app-main h2").first().waitFor() },
