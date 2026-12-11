@@ -63,7 +63,7 @@ export default function LearnerClass() {
               <ul className="plain-list">
                 {nb.outputs.map((o) => (
                   <li key={o.outputId}>
-                    <Link to={`/class/${id}/o/${o.outputId}`} className="link">
+                    <Link to={`/class/${id}/o/${o.outputId}`} className="pill ghost small">
                       <FileText size={14} aria-hidden="true" /> {o.title}
                     </Link>
                   </li>

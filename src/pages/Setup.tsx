@@ -42,7 +42,7 @@ export default function Setup() {
           <a className="pill" href="https://amayi-learn.vercel.app">
             {copy.tooYoung.link}
           </a>{" "}
-          <button type="button" className="link" onClick={() => void signOut()}>
+          <button type="button" className="pill ghost" onClick={() => void signOut()}>
             {copy.menu.signOut}
           </button>
         </div>

@@ -181,14 +181,14 @@ export default function Settings({ profile, email }: { profile: Doc<"profiles">;
               />
             </div>
           )}
-          <p className="actions" style={{ marginTop: "1rem" }}>
-            <Link to="/upgrade">{copy.plans.title}</Link>
-            <Link to="/upgrade#code">{copy.codes.settingsLink}</Link>
-            {owner === true && <Link to="/owner/codes">{copy.codes.owner.link}</Link>}
-            <Link to="/contact">{copy.menu.help}</Link>
-            <Link to="/privacy">{copy.legal.privacyLink}</Link>
-            <Link to="/terms">{copy.legal.termsLink}</Link>
-          </p>
+          <div className="actions" style={{ marginTop: "1rem" }}>
+            <Link to="/upgrade" className="pill ghost small">{copy.plans.title}</Link>
+            <Link to="/upgrade#code" className="pill ghost small">{copy.codes.settingsLink}</Link>
+            {owner === true && <Link to="/owner/codes" className="pill ghost small">{copy.codes.owner.link}</Link>}
+            <Link to="/contact" className="pill ghost small">{copy.menu.help}</Link>
+            <Link to="/privacy" className="pill ghost small">{copy.legal.privacyLink}</Link>
+            <Link to="/terms" className="pill ghost small">{copy.legal.termsLink}</Link>
+          </div>
           <button type="button" className="pill ghost" onClick={() => void signOut()}>
             {copy.menu.signOut}
           </button>

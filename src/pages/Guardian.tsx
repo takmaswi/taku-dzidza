@@ -71,7 +71,7 @@ export default function Guardian({ state }: { state: Doc<"profiles">["consentSta
         )}
         {flags.teacher && <GuardianCodeForm />}
         {/* Settings is not open yet at this point, so sign out stays here. */}
-        <button type="button" className="link" onClick={() => void signOut()}>
+        <button type="button" className="pill ghost" onClick={() => void signOut()}>
           {copy.menu.signOut}
         </button>
       </div>

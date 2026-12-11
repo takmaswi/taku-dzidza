@@ -185,7 +185,7 @@ export default function SignIn() {
                   <button className="pill" type="submit" disabled={busy}>
                     {busy ? t.working : t.confirm}
                   </button>
-                  <button className="link" type="button" disabled={busy} onClick={resend}>
+                  <button className="pill ghost small" type="button" disabled={busy} onClick={resend}>
                     {t.resend}
                   </button>
                 </div>
@@ -207,7 +207,7 @@ export default function SignIn() {
                   <button className="pill" type="submit" disabled={busy}>
                     {busy ? t.working : t.sendCode}
                   </button>
-                  <button className="link" type="button" onClick={() => setStep("form")}>
+                  <button className="pill ghost small" type="button" onClick={() => setStep("form")}>
                     {t.back}
                   </button>
                 </div>
@@ -234,7 +234,7 @@ export default function SignIn() {
                   <button className="pill" type="submit" disabled={busy}>
                     {busy ? t.working : t.setPassword}
                   </button>
-                  <button className="link" type="button" onClick={() => setStep("form")}>
+                  <button className="pill ghost small" type="button" onClick={() => setStep("form")}>
                     {t.back}
                   </button>
                 </div>

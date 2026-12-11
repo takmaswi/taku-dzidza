@@ -151,7 +151,7 @@ export default function Consent() {
                 </button>
                 {codeSent && (
                   <button
-                    className="link"
+                    className="pill ghost"
                     type="button"
                     disabled={busy}
                     onClick={(e) => {

@@ -59,6 +59,13 @@ convex(["env", "set", "PLANS_MODE", "on"]);
 const restorePlans = () => (plansBefore === "" ? convex(["env", "remove", "PLANS_MODE"]) : convex(["env", "set", "PLANS_MODE", plansBefore]));
 const web = spawn("npx", ["vite", "--port", String(port), "--strictPort"], { stdio: "ignore", shell: win, detached: !win, env: { ...convexDevEnv(), VITE_CONVEX_URL: target.url } });
 
+/** Waits for an element and scrolls it to the middle of the screen. */
+async function centreOn(p, locator) {
+  await locator.first().waitFor();
+  await locator.first().evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await p.waitForTimeout(300);
+}
+
 function outbox(to) {
   const r = convex(["run", "accounts/outbox:latest", JSON.stringify({ to })]);
   return JSON.parse(r.stdout.trim().split("\n").pop() || "null");
@@ -280,6 +287,8 @@ function pages(seeded) {
     },
     { name: "signin", path: "/signin", signedOut: true, ready: (p) => p.getByLabel("Email").waitFor() },
     { name: "landing", path: "/", signedOut: true, ready: (p) => p.locator("h1").first().waitFor() },
+    { name: "privacy", path: "/privacy", signedOut: true, ready: (p) => p.locator("h1").first().waitFor() },
+    { name: "market-sell", path: "/market/sell", ready: (p) => p.locator(".app-main h1:visible").first().waitFor() },
     { name: "market", path: "/market", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
     {
       // A subject nobody sells yet: the invitation to be its first seller.
@@ -302,6 +311,10 @@ function pages(seeded) {
     },
     { name: "today", path: "/today", ready: (p) => p.locator(".app-main h1:visible, .app-main h2:visible").first().waitFor() },
     { name: "settings-studies", path: "/settings#studies", ready: (p) => p.locator("#studies").first().waitFor() },
+    // Section 8: the buttons that were underlined text, scrolled to the middle of the screen.
+    { name: "settings-links", path: "/settings", ready: (p) => centreOn(p, p.getByRole("link", { name: "Your plan" })) },
+    { name: "settings-orgs", path: "/settings", ready: (p) => centreOn(p, p.getByRole("button", { name: "Not listed? Add it" })) },
+    { name: "home-notebooks", path: "/", ready: (p) => centreOn(p, p.getByRole("link", { name: "See all" })) },
     {
       // A 300px keyboard on a phone: the subject box focused in Settings, Your studies.
       name: "typing",

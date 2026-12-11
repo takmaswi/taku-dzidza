@@ -339,7 +339,7 @@ export default function Home({ profile }: { profile: Doc<"profiles"> }) {
         <section className="home-section">
           <div className="row-between">
             <h2>{t.notebooksTitle}</h2>
-            <Link to="/notebooks" className="link">
+            <Link to="/notebooks" className="pill ghost small">
               {t.seeAll}
             </Link>
           </div>

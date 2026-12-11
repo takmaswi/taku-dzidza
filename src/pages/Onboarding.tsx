@@ -80,7 +80,7 @@ export default function Onboarding({ profile }: { profile: Doc<"profiles"> }) {
         <div className="progress" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-label={t.stepLabel(step + 1, total)}>
           <span style={{ width: `${((step + 1) / total) * 100}%` }} />
         </div>
-        <button type="button" className="link" onClick={() => void skip({})}>
+        <button type="button" className="pill ghost small" onClick={() => void skip({})}>
           {t.skip}
         </button>
       </header>

@@ -223,7 +223,7 @@ export function LabShell({
                   <span>{l.predictEyebrow}</span>
                   <button
                     type="button"
-                    className="link small-text"
+                    className="pill ghost small"
                     onClick={() => setPredictSkipped(true)}
                   >
                     {l.skipPredict}

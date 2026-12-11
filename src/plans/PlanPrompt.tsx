@@ -89,7 +89,7 @@ export function PlanSheetHost() {
           <Link to="/upgrade" className="pill ghost" onClick={close}>
             {t.fullPlans}
           </Link>
-          <button type="button" className="link soft" onClick={close}>
+          <button type="button" className="pill ghost" onClick={close}>
             {copy.guest.prompt.later}
           </button>
         </div>

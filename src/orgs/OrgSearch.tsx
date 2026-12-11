@@ -68,7 +68,7 @@ export function OrgSearch({ types, onPick, pickLabel }: { types?: OrgType[]; onP
         (adding ? (
           <AddOrgForm initialName={text} types={types} onDone={() => setAdding(false)} />
         ) : (
-          <button type="button" className="link" onClick={() => setAdding(true)}>
+          <button type="button" className="pill ghost small" onClick={() => setAdding(true)}>
             {t.notListed}
           </button>
         ))}

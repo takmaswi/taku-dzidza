@@ -59,7 +59,7 @@ export function ChatList({ chats, current, canLoadMore, onLoadMore, onPick }: { 
         ) : null,
       )}
       {canLoadMore && q === "" && (
-        <button type="button" className="link" onClick={onLoadMore}>
+        <button type="button" className="pill ghost small" onClick={onLoadMore}>
           {t.older}
         </button>
       )}

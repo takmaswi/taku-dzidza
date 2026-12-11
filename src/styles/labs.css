@@ -674,7 +674,7 @@
   color: var(--accent-text);
 }
 
-.lab-predict-head .link {
+.lab-predict-head .pill {
   font-size: 0.8rem;
   color: var(--text-soft);
 }

@@ -30,9 +30,11 @@ export default function Sell() {
         {me !== undefined && me.seller === null && <BecomeSeller />}
         {me?.seller != null && <ProfileEditor />}
         {me?.seller != null && <Listings commissionPercent={me.commissionPercent} />}
-        <p className="small-text">
-          <Link to="/market/terms">{t.readTerms}</Link>
-        </p>
+        <div className="actions">
+          <Link to="/market/terms" className="pill ghost small">
+            {t.readTerms}
+          </Link>
+        </div>
         <MarketFaq />
       </div>
     </AppShell>

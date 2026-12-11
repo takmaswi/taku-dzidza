@@ -22,9 +22,11 @@ export default function Legal({ page }: { page: "privacy" | "terms" }) {
             ))}
           </section>
         ))}
-        <p className="actions">
-          <Link to={page === "privacy" ? "/terms" : "/privacy"}>{page === "privacy" ? copy.legal.termsLink : copy.legal.privacyLink}</Link>
-        </p>
+        <div className="actions">
+          <Link to={page === "privacy" ? "/terms" : "/privacy"} className="pill ghost small">
+            {page === "privacy" ? copy.legal.termsLink : copy.legal.privacyLink}
+          </Link>
+        </div>
       </article>
     </Layout>
   );

@@ -57,7 +57,7 @@
 .making { display: flex; align-items: center; gap: 0.6rem; }
 .guardian-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .guardian-head h1 { margin: 0; }
-.guardian > .link { display: block; justify-self: start; }
+.guardian > .pill { justify-self: start; }
 
 /* Review done: the medal settles in, then honey confetti falls from it once. */
 .review-done { position: relative; overflow: visible; }

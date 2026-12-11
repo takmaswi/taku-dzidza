@@ -327,7 +327,7 @@ export default function GuestTry() {
                 {t.prompt.have}
               </Link>
             </div>
-            <button type="button" className="link soft" onClick={() => setPrompt(null)}>
+            <button type="button" className="pill ghost" onClick={() => setPrompt(null)}>
               {t.prompt.later}
             </button>
           </div>
