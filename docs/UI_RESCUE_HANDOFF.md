@@ -4,7 +4,7 @@
 
 ## Where things stand
 
-- The UI rescue (docs/UI_RESCUE_PLAN.md, all ten steps) is merged to main and live at https://taku-dzidza.takmaswi.workers.dev.
+- The UI rescue (docs/UI_RESCUE_PLAN.md, all ten steps) is merged to main and live at https://takudzidza.com.
 - Takunda asked for it to go live now, to test with a real account on the live site. Anything Takunda dislikes comes back in a later run.
 - No Convex changes in this work, so no Convex deploy was needed.
 - Before the push: build, typecheck, lint (0 errors), the 688 unit tests and the 24 red team tests all passed locally.
